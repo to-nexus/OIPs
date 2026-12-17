@@ -14,10 +14,16 @@ The source was inspected on 2026-10-29.
 | [contracts/const.go][contracts-const-go] | System contract addresses. |
 | [core/state_transition.go][core-state-transition-go] | The ordinary transaction precheck that the system path does not use. |
 
+## Validator Suspension RPC Checks on 2026-12-17
+
+The [OIP-58 release tests](../oip-58/verification.md#release-tests) included `TestIsSystemTransaction` in go-cross v1.5.0.
+The engine classified the zero-price legacy call as a system transaction and excluded the dynamic-fee call.
+The [nonce conflict checks](../oip-58/verification.md#local-rpc-checks) used ordinary transfers to consume the sender's nonces.
+
 ## Verification Limits
 
 Import, assembly, tracing, and replay of identical blocks were not compared.
-No Go or Solidity test was run for this record; linked test files are starting points for verification, not a reported passing run.
+The original inspection at `4c0838f` did not run Go or Solidity tests.
 No historical replay, network activation, deployed binary, or minimum release was verified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156

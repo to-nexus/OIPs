@@ -79,6 +79,7 @@ Code installation and contract initialization are separate state transitions, so
 This describes the existing registry rather than authorizing an upgrade.
 Changing runtime bytes, storage writes, initialization arguments, or their position relative to transactions can change the state root.
 Administrative proxy upgrades after installation are separate from this fork registry.
+The StakeHub source recorded for Breakpoint supports the operator's `suspend` call but lacks the `suspendByValidator` entry point required by [OIP-58](oip-58.md).
 
 ## Test Cases
 

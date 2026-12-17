@@ -80,6 +80,7 @@ OIPs and [ORCs](ORCs/README.md#proposals) share a single proposal number sequenc
 | [OIP-55](OIPs/oip-55.md) | Validator Registration and Key Authorization | Standards Track | Core | Draft |
 | [OIP-56](OIPs/oip-56.md) | Validator Lifecycle and Maintenance | Standards Track | Core | Draft |
 | [OIP-57](OIPs/oip-57.md) | Delegation Pool Staking and Reward Accounting | Standards Track | Core | Draft |
+| [OIP-58](OIPs/oip-58.md) | Istanbul Validator Suspension RPC | Standards Track | Interface | Draft |
 
 ## License
 

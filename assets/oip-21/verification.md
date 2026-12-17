@@ -36,6 +36,11 @@ The [OIP-55 comparison](../oip-55/verification.md#source-revisions) distinguishe
 The [OIP-57 release checks](../oip-57/verification.md#release-tests) ran `TestInitSystemContract` in go-cross v1.5.0.
 The Breakpoint fixture passed the same pool address to StakeHub and RewardHub without initializing the pool itself.
 
+## Validator Suspension RPC Checks on 2026-12-17
+
+The [OIP-58 comparison](../oip-58/verification.md#release-boundary) found `suspendByValidator` absent in [StakeHub at 5cbc608][stakehub-sol-5cbc608] and v2.0.8, and present in v2.0.9 and v2.0.12.
+Code at the proxy address alone does not establish which entry points are available.
+
 ## Verification Limits
 
 Initializer argument vectors and runtime hashes were not reproduced for any network.
