@@ -74,11 +74,10 @@ The Adventure predicate itself does not check `ShanghaiTime`.
 Clients must preserve the separate Shanghai checks used for coinbase warming, contract-creation transaction metering, and initcode-size validation, as well as the inherited Shanghai instruction table.
 Enabling only the Adventure opcodes is not a complete implementation of this profile.
 
-For continuous Istanbul block production with the reference client, Shanghai and Adventure must activate together.
-While Shanghai is active and Adventure is not, the reference client's `IsPostMerge` predicate selects post-merge block preparation; its engine wrapper then prepares zero-difficulty headers instead of invoking Istanbul preparation.
-Adventure suppresses that selection, while fork-order validation prevents it from preceding Shanghai.
-The resulting deployment constraint is `ShanghaiTime = AdventureTime` for the reference client, in addition to the general execution predicates above.
-An alternative schedule requires resolving this client integration first; isolated Shanghai execution tests do not establish a working block-production configuration.
+At the reference revision `4c0838f`, continuous Istanbul production required simultaneous Shanghai and Adventure activation.
+Shanghai alone selected zero-difficulty block preparation through `IsPostMerge`.
+As documented in [OIP-4](oip-4.md#backwards-compatibility), go-cross v1.4.2 and v1.5.0 select Istanbul preparation independently of Adventure.
+The execution predicates and fork ordering above still apply.
 
 Historical execution must evaluate the complete chain configuration; `AdventureTime` alone does not identify the entire rule set.
 
@@ -163,7 +162,7 @@ Boundary tests must use a configuration limited to the execution rules listed in
 | `t = T`, with all prerequisites active | Type `0x07`, qualifying native transfer logs, transient storage, and memory copying are active in that block. |
 | London inactive | Adventure predicate is false, regardless of its timestamp setting. |
 | Missing Shanghai configuration or `ShanghaiTime > AdventureTime` | Fork-order validation rejects the configuration for this profile. |
-| Shanghai active before Adventure in isolated execution | Coinbase warming, `PUSH0`, and initcode checks use Shanghai's predicate; this does not validate block production under that schedule. |
+| Shanghai active before Adventure | Coinbase warming, `PUSH0` and initcode checks use Shanghai's predicate. The OIP-4 reference client continues to prepare Istanbul headers. |
 | Reference-client block preparation at simultaneous Shanghai/Adventure activation | Keep Istanbul preparation and nonzero difficulty; do not switch to post-merge block production. |
 | Transient writes, nested reverts, static calls, and consecutive transactions | EIP-1153 ownership, rollback, write restrictions, gas, and transaction-scoped lifetime are preserved. |
 | Overlapping and zero-length memory copies, with memory expansion | EIP-5656 results and gas agree with the upstream specification. |
@@ -202,7 +201,8 @@ Node operators, validators, RPC providers, wallets, and receipt consumers must c
 Historical network activation evidence, minimum compatible release identification, and the combined profile test results remain unverified in this proposal.
 
 This proposal is intended for Final registration under [OIP-1's retrospective path](oip-1.md#documenting-existing-deployed-behavior).
-That registration requires OIP-4 to identify and verify the implementing revision and reach Final; the dependency list above is otherwise resolved.
+All required OIPs are Final.
+Verification of the combined Adventure profile and maintainer agreement remain outstanding.
 
 ## Security Considerations
 

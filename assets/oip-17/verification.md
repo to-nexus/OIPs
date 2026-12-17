@@ -9,7 +9,7 @@ The inspected revision is the local `main` reference, rather than the separate d
 | Area | Inspected source | Observation |
 | --- | --- | --- |
 | Activation and configuration | [params/config.go][config] | `IsAdventure` requires London and its timestamp; fork ordering places Shanghai before Adventure. Mainnet and ZoneZero default London, Shanghai, and Adventure to zero. `IsPostMerge` returns false when Adventure is active; `Rules` allows Shanghai execution under Istanbul consensus. |
-| Block-production scheduling | [Merge-aware engine wrapper][beacon], [engine construction][engine-config] | Istanbul is wrapped by the Beacon engine. Its `Prepare` method uses `IsPostMerge`: Shanghai without Adventure selects zero difficulty, while Adventure routes preparation to Istanbul. Together with fork ordering, this requires simultaneous Shanghai/Adventure activation for continuous reference-client Istanbul production. |
+| Block-production scheduling | [Merge-aware engine wrapper][beacon], [engine construction][engine-config] | At `4c0838f`, Shanghai without Adventure selected zero-difficulty preparation. Continuous Istanbul production required simultaneous activation. |
 | Instruction availability | [jump_table.go][instructions] | Adventure inherits Shanghai and adds EIP-1153 and EIP-5656. `SELFDESTRUCT` retains its legacy behavior. |
 | Shanghai state preparation | [statedb.go][state], [state_transition.go][transition], [pool validation][pool] | Coinbase warming, transaction initcode metering, and initcode-size checks retain Shanghai predicates. |
 | Transaction types | [transaction_signing.go][signer], [pool validation][pool] | The Adventure signer admits legacy, access-list, dynamic-fee, and fee-delegated dynamic-fee transactions. Pool validation rejects the delegated type before Adventure. |
@@ -22,20 +22,16 @@ The inspected revision is the local `main` reference, rather than the separate d
 
 ## Validation Performed
 
-The documentation's metadata, section order, relative links and anchors, source-reference paths, and whitespace were checked.
-The proposal index was updated to reference the proposal.
-Existing unrelated working-tree content was preserved.
+The [OIP-4 tests](../oip-4/verification.md#reproducing-the-tests) on 2026-12-17 verified Istanbul block preparation and import across Shanghai in go-cross v1.5.0 with Adventure simultaneous, delayed or disabled.
 
 The earlier [OIP-2 verification record](../oip-2/verification.md) and [OIP-3 verification record](../oip-3/verification.md) retain their own test evidence and limits.
 Their tests were not rerun for this Meta document, and they do not establish conformance of the entire Adventure profile.
 
 ## Verification Limits
 
-No runtime tests, upstream execution conformance suite, full Istanbul boundary replay, or cross-client comparison were run for this documentation change.
-The proposal's test matrix records acceptance criteria that still need execution and evidence.
-No RPC query, deployed binary inspection, minimum-release audit, or historical activation audit was performed.
-The normative OIP dependencies are 2, 3, 4, 5, 6, 7, 8, 9, and 11; companion interfaces and informative network presets are not required dependencies.
-OIP-17 remains in Review until its dependency OIP-4 advances.
+The original inspection covered source only.
+The OIP-4 checks cover engine selection and selected opcodes.
+The full Adventure test matrix, cross-client comparison and historical activation remain unverified.
 
 [config]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/config.go
 [instructions]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/vm/jump_table.go
