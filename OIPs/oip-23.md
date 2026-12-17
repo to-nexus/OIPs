@@ -56,7 +56,8 @@ Reject malformed keys, malformed signatures, or unsuccessful aggregate verificat
 Signatures use the BLS12-381 ciphersuite with domain separation tag `BLS_SIG_BLS12381G2_XMD:SHA-256_SSWU_RO_POP_`, with 48-byte G1 public keys and 96-byte G2 signatures.
 The certificate is checked with same-message fast aggregate verification, which is secure only if every key in the authorizing snapshot has a verified proof of possession.
 At non-epoch heights, both validator-address and signer-key lists MUST be empty.
-Epoch validator addresses and signer keys MUST match the council computation in OIP-22.
+At an epoch, producers MUST publish the pairs specified by the [OIP-22 epoch rules](oip-22.md#periods-and-epochs).
+The outgoing snapshot authorizes the epoch block and the published set authorizes its child.
 
 The COMMIT message retains its sequence, round, digest, and seal payload and its outer ECDSA message signature.
 Its inner commit seal uses BLS in the PoSA profile and is checked for the source validator before being counted.
@@ -113,8 +114,9 @@ See the [verification record](../assets/oip-23/verification.md) for tested cases
 BLS commit verification is selected by `IsIstanbulPoSA`.
 The cryptographic backend is the blst implementation pinned through Prysm v5.3.2.
 
+[Archive checks](../assets/oip-22/verification.md#archive-checks) verified BLS commits on the first PoSA blocks, mainnet 34,808,968 and ZoneZero 29,365,582, and on selected later blocks.
+Deployed client versions and the activation of later verification changes remain unverified.
 This Draft schedules no activation.
-Deployed versions and activation history remain unverified.
 
 The following checks remain before advancing beyond Draft.
 
