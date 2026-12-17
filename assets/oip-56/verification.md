@@ -59,6 +59,12 @@ They used the `StakeHubTest` fixture with the real ValidatorSet implementation a
 
 With the current address, enough stake and no blacklist entry, `isEligibleValidator` returned true during suspension, during jail after blacklist removal and after revocation.
 
+## Delegation Pool Checks on 2026-12-17
+
+The [OIP-57 validator example](../oip-57/verification.md#additional-accounting-checks) confirmed that cancellation restored the stake threshold while jail persisted.
+After revocation, the separate pool transferor still failed the validator-address check.
+The operator could transfer the entire balance through StakeHub to the designated transfer account.
+
 ## Verification Limits
 
 The release commands exclude the three temporary tests.

@@ -94,7 +94,8 @@ The ID MUST contain 3 to 9 ASCII letters or digits and is case-sensitive.
 StakeHub checks that the operator, validator address, BLS key and `K(bytes(id))` are unused.
 
 After checking both proofs, StakeHub deposits any attached native value into the delegation pool for the operator.
-The resulting pool balance MUST meet `minValidatorStake`.
+The resulting [staked balance](oip-57.md#account-balances) MUST meet `minValidatorStake`.
+Pending withdrawals and rewards awaiting compounding cannot make up a shortfall.
 StakeHub records all four identities, sets `updateTime` to zero and emits `ValidatorApplied`.
 A failed check reverts the entire call, including any deposit.
 

@@ -31,6 +31,11 @@ References to `to-nexus/cross-contracts` are [internal verification sources](../
 The [go-cross v1.5.0 registry](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/contracts/upgrade.go) still identifies `5cbc608` as the Breakpoint StakeHub source.
 The [OIP-55 comparison](../oip-55/verification.md#source-revisions) distinguishes that installation from the later registration ABI.
 
+## Delegation Pool Checks on 2026-12-17
+
+The [OIP-57 release checks](../oip-57/verification.md#release-tests) ran `TestInitSystemContract` in go-cross v1.5.0.
+The Breakpoint fixture passed the same pool address to StakeHub and RewardHub without initializing the pool itself.
+
 ## Verification Limits
 
 Initializer argument vectors and runtime hashes were not reproduced for any network.

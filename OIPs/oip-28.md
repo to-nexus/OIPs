@@ -37,6 +37,10 @@ For nonmembers after PoSA activation, StakeHub eligibility requires all of:
 - The operator is not blacklisted.
 - Its staked amount is at least `minValidatorStake`.
 
+For the [OIP-57 pool](oip-57.md#account-balances), this threshold uses `balanceOf(operator)`.
+A pending withdrawal stops counting as soon as the stake leaves that balance.
+A successful cancellation restores the payout to stake.
+
 After an [OIP-55 address rotation](oip-55.md#key-rotation), the old address still maps to the operator.
 The current-address check prevents that mapping alone from admitting the old address through the nonmember path.
 

@@ -76,6 +76,15 @@ Unknown, revoked, jailed or blacklisted operators yield a zero beneficiary.
 On successful settlement the pool credits the commission and tip to the beneficiary's stake or sends them to ProtocolReserve for a zero beneficiary.
 This lookup depends on the installed contract versions.
 
+### Pool Settlement in v2.0.12
+
+RewardHub resolves the pool through `StakeHub.delegationPool()`.
+The [OIP-57 settlement rules](oip-57.md#block-reward-settlement) allocate the reward remaining after commission using the stake balances before the commission deposit.
+RewardHub routes the tip through a self-call to `distributeToPool`.
+If the pool reverts or returns an undecodable result, the self-call rolls back and RewardHub records the tip as retained.
+A valid response with `success = false` leaves the transfer in place.
+For example, an inactive or empty pool sends the tip to ProtocolReserve without drawing the scheduled reward.
+
 ## Rationale
 
 Separating collection from settlement avoids calling every non-tip wei an execution-layer burn.
@@ -99,6 +108,7 @@ The initialization schedule is not a claim about current reward rates or circula
 | Pool call reverts | Retain the tip and record the unsuccessful settlement without inventing a refund. |
 | Proposer's validator is jailed | Pass a zero operator; the referenced pool sends commission and tip to the reserve. |
 | Suspended producer with no other restriction, successful settlement | The Breakpoint lookup returns zero. With v2.0.12 the operator receives the commission and tip as stake. |
+| Undecodable pool response in v2.0.12 | Roll back the pool call and retain the tip in RewardHub. |
 | Reward tier boundary | Use the entry active at the current block height. |
 
 These cases define verification work; they are not a report of passing runtime tests.

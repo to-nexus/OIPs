@@ -70,6 +70,11 @@ The following checks passed in all four runs.
 The [OIP-56 release tests](../oip-56/verification.md#release-tests) include `test_suspendByValidator_oldValidatorAddress` and `test_suspend_rotatedAddressHasNoPowerDuringMaintenance` in the [StakeHub suite](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/test/StakeHub.t.sol).
 The old address could no longer request maintenance and the new address had zero election power until the operator cleared the suspension.
 
+## Delegation Pool Checks on 2026-12-17
+
+The [v2.0.12 registration path](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/StakeHub.sol) calls `delegationPool.deposit` for positive attached value before checking `balanceOf(operator)`.
+The [OIP-57 release checks](../oip-57/verification.md#release-tests) included `test_applyValidator` in the StakeHub suite.
+
 ## Verification Limits
 
 The integration harness ran in a temporary source export and used synthetic state with explicit ValidatorSet updates.

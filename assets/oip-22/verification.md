@@ -38,6 +38,12 @@ The test supplied council updates explicitly and did not run the client election
 The [OIP-56 release tests](../oip-56/verification.md#release-tests) covered parent-state selection in go-cross v1.5.0 and execution in [ValidatorSet v2.0.12](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/ValidatorSet.sol) separately.
 The contract tests exercised omission during maintenance, preservation of same-block deactivations and deferral when no winner could serve.
 
+## Delegation Pool Checks on 2026-12-17
+
+In the [OIP-57 accounting checks](../oip-57/verification.md#additional-accounting-checks), an operator earned 10 on a stake of 1,000,000.
+After a partial withdrawal, cancellation and unjailing, `getValidators` returned 1,000,000.001 in election power.
+The remaining 9.999 in accrued rewards contributed no power.
+
 ## Verification Limits
 
 No live registration, jail or rotation was tested.

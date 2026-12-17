@@ -100,6 +100,8 @@ The following operations request jail.
 
 A failed jail check reverts the withdrawal, blacklist addition or penalty call that requested it.
 A `transferStake` that would leave a registered, unrevoked sender below the minimum reverts with `NotEnoughAmount`.
+[OIP-57](oip-57.md#compounding-and-transfers) defines the transfer amount after compounding and the restrictions on each transfer path.
+
 Only ValidatorSlash can call `penalizeOffline`.
 StakeHub requests the pool slash before checking whether it can jail the operator.
 [OIP-26](oip-26.md#offline-penalties-with-cross-contracts-v2012) explains how ValidatorSlash records a deferred penalty if that call reverts.
@@ -107,6 +109,7 @@ StakeHub requests the pool slash before checking whether it can jail the operato
 Jail remains in effect until the registered, unrevoked operator calls `unjail()` while StakeHub is unpaused and the operator is outside the blacklist.
 Require `jailUntil != 0`, `t >= jailUntil` and a balance of at least `minValidatorStake`.
 Clear only `jailUntil` and emit `ValidatorUnjailed`.
+[Cancelling an unbonding request](oip-57.md#unbonding-cancellation-and-claim) can restore the required balance.
 Restoring stake, removing a blacklist entry or reaching the deadline alone cannot release the validator.
 
 ### Revocation

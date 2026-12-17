@@ -33,6 +33,8 @@ The returned entries associate validator address, BLS signer key, voting power, 
 For StakeHub versions implementing [OIP-55](oip-55.md), registration and key rotation set the operator's current address and signer.
 These calls do not insert the new pair into the consensus snapshot.
 The referenced StakeHub gives zero power to an inactive validator or one below the minimum stake.
+For the [OIP-57 pool](oip-57.md#account-balances), use the operator's staked balance at the parent block.
+Unbonding payouts and rewards awaiting compounding contribute no power.
 [OIP-56](oip-56.md#activity-and-membership) defines how suspension, jail and revocation affect this calculation in cross-contracts v2.0.12.
 
 ### Council Algorithm
