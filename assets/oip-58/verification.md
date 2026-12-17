@@ -1,6 +1,6 @@
 # OIP-58 Implementation Verification
 
-These checks support [OIP-58](../../OIPs/oip-58.md) and were performed on 2026-12-17.
+Checks for [OIP-58](../../OIPs/oip-58.md) ran on 2026-12-17.
 References to `to-nexus/cross-contracts` are [internal verification sources](../../README.md#verification-sources) and require repository access.
 
 ## Release Boundary
@@ -26,9 +26,8 @@ go test -mod=readonly -count=1 -v ./consensus/istanbul/engine ./rpc \
 ```
 
 All four top-level Go tests passed with Go 1.27.1 on darwin/arm64.
-The first run of the [admin test](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/eth/api_admin_test.go) stopped at the sandbox's UDP bind restriction.
-The unchanged test passed all five cases when the node could open its socket.
-It checked the signer, transaction type, calldata, waiting for inclusion, nonce conflicts before and after pool admission, a failed receipt and an unregistered node's estimation error.
+After the sandbox blocked UDP binding, the unchanged [admin test](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/eth/api_admin_test.go) passed all five cases with socket access.
+It checked the signer, transaction type, calldata, inclusion, nonce conflicts before and after pool admission, receipt failure and estimation for an unregistered node.
 The [engine test](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/engine_test.go) checked classification and the [RPC tests](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/rpc/jsonscan_test.go) checked positional argument parsing.
 
 Run from cross-contracts v2.0.12 with locked dependencies installed.
@@ -42,8 +41,7 @@ They cover current-address authorization, replacement and clearing of a deadline
 
 ## Local RPC Checks
 
-A temporary Go test overlay reused the two-validator genesis fixture with discovery and outbound dialing disabled.
-It attached an in-process RPC client to the node's registered APIs.
+A temporary Go overlay attached an in-process RPC client to the two-validator fixture with discovery and outbound dialing disabled.
 All eight cases passed.
 
 | Case | Observed result |

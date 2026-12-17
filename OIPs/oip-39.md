@@ -49,12 +49,12 @@ A valid P-256 signature returns a 32-byte word equal to one; a wrong input lengt
 
 ### Precompile Map
 
-The Osaka map inherits the earlier precompiles, adds P-256, and retains the [OIP-27](oip-27.md) `0xc0` BLS signature verifier.
-Revision `4c0838f` kept the Breakpoint price.
-The [v1.5.0 Osaka map](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/vm/contracts.go) raises the base charge to `150500` gas, bringing a single [OIP-55](oip-55.md) proof to `154000` gas.
-It includes `0xc0` even on a configuration without Breakpoint.
-The reference selector gives the Osaka map precedence over the Breakpoint map when both predicates hold.
-Transaction preparation MUST warm the same complete map that execution uses.
+Osaka adds P-256 and retains the [OIP-27](oip-27.md) verifier at `0xc0` even without Breakpoint.
+Its map takes precedence when both forks are active.
+Transaction preparation MUST warm the full execution map.
+
+Revision `4c0838f` kept Breakpoint pricing.
+The [v1.5.0 Osaka map](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/vm/contracts.go) raises the base charge to `150500` gas and the single-key [OIP-55](oip-55.md) proof to `154000` gas.
 
 ### Blob Schedule and Exclusions
 
@@ -88,11 +88,9 @@ MODEXP calls with oversized operands or older gas budgets, transactions above th
 | Istanbul Osaka block with a high execution base fee | Do not apply the EIP-7918 reserve-price branch. |
 | Istanbul blob transaction submission after Osaka | Select sidecar version 0. |
 
-These cases define verification work; they are not a report of passing runtime tests.
-
 ## Reference Implementation
 
-Reference client: [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
+The reference client is [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
 
 - [Osaka predicate and fork order](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/config.go).
 - [Instruction tables](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/vm/jump_table.go).
@@ -103,16 +101,15 @@ Reference client: [go-cross at revision 4c0838f](https://github.com/to-nexus/go-
 - [Blob schedule and EIP-7918 exclusion](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/misc/eip4844/eip4844.go).
 - [Sidecar version selection](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/internal/ethapi/api.go).
 
-Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-39/verification.md).
+See the [verification record](../assets/oip-39/verification.md) for tested cases and limits.
 
 ## Implementation and Activation
 
 No public network preset activates this profile, and this Draft proposes no activation time.
 
-This Draft schedules no new activation.
-Source settings and implementation presence do not establish historical deployment or the binaries running on a network.
+Deployed versions and historical activation remain unverified.
 
-Before advancing beyond Draft:
+The following checks remain before advancing beyond Draft.
 
 - Run upstream CLZ, MODEXP, P-256, and block-size vectors on both sides of activation.
 - Verify the full active and warm address set and the `0xc0` pricing in the Osaka map.

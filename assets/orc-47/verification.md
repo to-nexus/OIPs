@@ -19,15 +19,14 @@ These are arithmetic checks, not output from running an implementation.
 
 ## Delegation Pool Checks on 2026-12-17
 
-The [OIP-57 pool checks](../oip-57/verification.md#additional-accounting-checks) tracked staked balances, accrued rewards and queued payouts separately.
-They included a slash of a matured but unclaimed payout.
-These checks cover the native pool only.
+The [OIP-57 checks](../oip-57/verification.md#additional-accounting-checks) covered only the native pool.
+They tracked stake, rewards and queued payouts separately and slashed a matured, unclaimed payout.
 
 ## Verification Limits
 
 No wrapped asset, share contract, or ERC-4626 or ERC-7540 adapter was selected.
 ERC-4626 and ERC-7540 were Final when consulted.
 Adopted ERC text was consulted on 2026-10-29; the adopted revisions still need to be pinned before Review.
-No Solidity or TypeScript test, EntryPoint `handleOps` run, bundler validation trace, or deployment audit was run during the original inspection.
+The original inspection excluded Solidity and TypeScript tests, EntryPoint `handleOps`, bundler validation traces and deployment audits.
 
 [cross-src-delegationpool-sol]: https://github.com/to-nexus/cross-contracts/blob/3905c3a02fd4825739f2cc61dc8c9a11a3670fc2/src/DelegationPool.sol

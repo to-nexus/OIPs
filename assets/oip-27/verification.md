@@ -1,8 +1,6 @@
 # OIP-27 Implementation Verification
 
-This record describes source inspection performed against [go-cross revision 4c0838f][baseline].
-It is supporting evidence for [OIP-27](../../OIPs/oip-27.md), not a definition of protocol requirements or proof of network activation.
-The original inspection took place on 2026-10-29.
+The original [OIP-27](../../OIPs/oip-27.md) inspection used [go-cross revision 4c0838f][baseline] on 2026-10-29.
 
 ## Source Inspection
 
@@ -16,8 +14,7 @@ The original inspection took place on 2026-10-29.
 
 ## Calculation Checks
 
-The required gas values `4500` and `8000` and the length checks at `128`, `176`, `177`, and `224` bytes were checked by hand.
-These are arithmetic checks, not output from running the reference client.
+Hand calculations covered `4500` and `8000` gas and lengths of `128`, `176`, `177` and `224` bytes.
 
 ## Validator Registration Checks on 2026-12-17
 
@@ -27,10 +24,9 @@ The [OIP-55 integration checks](../oip-55/verification.md#local-evm-integration)
 
 ## Verification Limits
 
-The original inspection did not run the single-key vector.
-The later checks did not verify an aggregate signature.
-The original inspection at `4c0838f` did not run Go or Solidity tests.
-No historical replay, network activation, deployed binary, or minimum release was verified.
+The `4c0838f` inspection ran no Go or Solidity tests, including the single-key vector.
+The later checks excluded aggregate verification.
+Historical replay, network activation, deployed binaries and minimum releases remain unverified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
 [core-vm-contracts-go]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/vm/contracts.go

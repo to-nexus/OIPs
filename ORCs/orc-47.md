@@ -38,8 +38,8 @@ The adapter MUST publish how it values held assets, protocol claims, accrued rew
 It MUST prevent double counting assets already committed to a withdrawal liability or reward distribution.
 No fixed exchange rate, guaranteed yield, or monotonic share price is implied.
 The relationship between external staking claims and `totalAssets()` MUST be reproducible from the selected adapter's state and valuation rules.
-For example, the [OIP-57 pool](../OIPs/oip-57.md#account-balances) reports stake, earned rewards and unclaimed payouts separately.
-Even a matured payout remains subject to [slashing](../OIPs/oip-57.md#slashing) until claimed.
+The [OIP-57 pool](../OIPs/oip-57.md#account-balances) separates stake, accrued rewards and unclaimed payouts.
+Payouts remain subject to [slashing](../OIPs/oip-57.md#slashing) even after maturity.
 
 Applications MUST distinguish conversion estimates from executable previews and current deposit/withdrawal limits.
 The adapter MUST declare who bears slashing, delayed reward realization, rounding dust, and any shortfall during withdrawal.

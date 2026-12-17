@@ -200,7 +200,7 @@ Including ONEchain forks in the fork identifier lets peers detect, at connection
 ## Backwards Compatibility
 
 This proposal records the existing networking behavior of the reference client and changes no message used by current ONEchain nodes.
-The [OIP-59 browser protocol](oip-59.md#session-establishment) uses a separate WebTransport session without an `eth` Status exchange.
+[OIP-59](oip-59.md#session-establishment) uses WebTransport without an `eth` Status exchange.
 
 Clients that implement only upstream post-merge `eth` behavior cannot participate.
 They advertise a zero total difficulty and are never selected as synchronization targets, and they disconnect ONEchain peers that propagate blocks.

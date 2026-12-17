@@ -1,7 +1,6 @@
 # OIP-14 Implementation Verification
 
-This record describes checks performed against [go-cross revision 4c0838f][baseline].
-It is supporting evidence for [OIP-14](../../OIPs/oip-14.md), not a definition of interface requirements or proof of provider deployment.
+The original [OIP-14](../../OIPs/oip-14.md) checks used [go-cross revision 4c0838f][baseline].
 Source inspection was performed on 2026-10-28, and the tests below were run on 2026-10-29.
 
 ## Source Inspection
@@ -30,8 +29,8 @@ go test ./eth/gasprice ./consensus/istanbul/backend -run '^(TestFeeHistory|TestS
 
 ## Validator Suspension RPC Checks on 2026-12-17
 
-The [OIP-58 release comparison](../oip-58/verification.md#release-boundary) found `admin_suspendIstanbulValidator` in go-cross v1.4.2 and confirmed its absence at `4c0838f`.
-The later method signs a StakeHub transaction independently of local Istanbul voting requests.
+The [OIP-58 comparison](../oip-58/verification.md#release-boundary) found `admin_suspendIstanbulValidator` in go-cross v1.4.2 and absent at `4c0838f`.
+It signs a StakeHub transaction independently of local votes.
 
 ## Verification Limits
 

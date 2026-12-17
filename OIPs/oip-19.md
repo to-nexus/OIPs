@@ -31,8 +31,8 @@ Published-block checks MUST use the authenticated block author, not an unrelated
 All ordinary transactions MUST precede the system transaction suffix.
 Classification does not authorize an arbitrary call: finalization also reconstructs each expected transaction.
 
-The dynamic-fee transaction sent by the [OIP-58 suspension RPC](oip-58.md#inclusion-and-retry) is an ordinary transaction even when the block producer signs it.
-A system transaction from the same address can consume its nonce before inclusion.
+An [OIP-58 suspension request](oip-58.md#inclusion-and-retry) with dynamic fees remains an ordinary transaction even if the producer signs it.
+A system transaction can consume the same nonce first.
 
 ### Expected Calls
 
@@ -89,11 +89,9 @@ The ordinary transaction gas cap in [OIP-38](oip-38.md) does not govern this ded
 | Missing optional call before BreakpointBravo | Continue with the next expected call. |
 | Unknown or duplicated suffix transaction | Reject leftover system transactions. |
 
-These cases define verification work; they are not a report of passing runtime tests.
-
 ## Reference Implementation
 
-Reference client: [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
+The reference client is [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
 
 - [Classification, finalization, and execution](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine.go).
 - [Expected slash, reward, mitigation, and council calls](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/consensus.go).
@@ -102,16 +100,16 @@ Reference client: [go-cross at revision 4c0838f](https://github.com/to-nexus/go-
 - [Existing system execution tests](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine_test.go).
 - [Existing finalization tests](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/consensus_test.go).
 
-Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-19/verification.md).
+See the [verification record](../assets/oip-19/verification.md) for tested cases and limits.
 
 ## Implementation and Activation
 
-Fork initializers run at their configured boundaries; ongoing PoSA calls use `IsIstanbulPoSA`.
+Fork initializers run at their configured boundaries and ongoing PoSA calls follow `IsIstanbulPoSA`.
 
-This Draft schedules no new activation.
-Source settings and implementation presence do not establish historical deployment or the binaries running on a network.
+This Draft schedules no activation.
+Deployed versions and activation history remain unverified.
 
-Before advancing beyond Draft:
+The following checks remain before advancing beyond Draft.
 
 - Run import, assembly, historical tracing, and replay tests against identical blocks.
 - Cover optional-call omission, mismatches, reverts, and total block gas.

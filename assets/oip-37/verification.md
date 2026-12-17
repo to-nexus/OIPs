@@ -4,9 +4,8 @@ This record supports [OIP-37](../../OIPs/oip-37.md).
 
 ## BreakpointBravo Checks on 2026-12-17
 
-The [v1.5.0 presets](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/config_cross.go) configure `breakpointBravoTime` as `1794286800` for ZoneZero and `1797919200` for mainnet.
-The [OIP-53 checks](../oip-53/verification.md) cover the new certificate, recent signer filter and optional-call checks with synthetic inputs.
-The preset values establish only the configured times.
+The [v1.5.0 presets](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/config_cross.go) set `breakpointBravoTime` to `1794286800` on ZoneZero and `1797919200` on mainnet.
+[OIP-53](../oip-53/verification.md) tested certificates, recent signers and optional calls with synthetic inputs.
 
 ## Original Inspection
 
@@ -23,7 +22,7 @@ The 2026-10-29 inspection used [go-cross revision 4c0838f][baseline].
 
 No combined boundary replay was performed.
 The original inspection did not run Go or Solidity tests.
-No historical replay, network activation, deployed binary, or minimum release was verified.
+Historical replay, network activation, deployed binaries and minimum releases remain unverified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
 [params-config-go]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/config.go

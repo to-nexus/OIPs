@@ -152,9 +152,9 @@ Requiring explicit numbers rather than tags keeps the range stable across reques
 
 ## Backwards Compatibility
 
-This specification covers the raw block hash format used through go-cross v1.4.2.
-[OIP-54](oip-54.md) documents the revised format introduced in v1.4.3 under the same RPC name.
-The two formats produce different roots, so verifiers need to know which format the checkpoint producer used.
+go-cross v1.4.2 and earlier use raw block hashes as leaves.
+Version 1.4.3 introduced [OIP-54](oip-54.md) under the same RPC name.
+The roots differ, so verify each checkpoint with its producer's format.
 
 This proposal records the existing method and changes no block, transaction, or existing result.
 The `cross` namespace retains its historical name.

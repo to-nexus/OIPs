@@ -57,17 +57,21 @@ It does not clear unrelated storage or balances.
 
 ### Initialization
 
-Initialize ValidatorSet, StakeHub, RewardHub, and ValidatorSlash in that order using the signed system transactions in [OIP-19](oip-19.md).
-ValidatorSet receives the configured administrator, validator addresses, and BLS keys.
-StakeHub receives the delegation-pool address, administrator, operators, validators, BLS keys, and validator IDs.
-This initialization path trusts the configured identities and supplies neither of the operator registration proofs in [OIP-55](oip-55.md).
-The newer StakeHub registration ABI leaves the historical installation artifacts unchanged.
-ValidatorSet receives each configured BLS key normalized to 48 bytes, keeping its last 48 bytes or left-padding it with zeros, whereas StakeHub receives the configured bytes unchanged.
-RewardHub receives the delegation-pool address, administrator, and reward start block.
-ValidatorSlash receives the administrator.
-The registry does not deploy the pool or set its [PoSA activation height](oip-57.md#transition-to-posa).
-The administrator and delegation-pool addresses MUST be nonzero, and the reward start block MUST be configured; operators SHOULD validate these values before the boundary.
-A block whose initialization calls cannot be constructed or fail MUST NOT be accepted or produced.
+Use signed [OIP-19](oip-19.md) system transactions in this order.
+
+| Order | Contract | Configured inputs |
+| --- | --- | --- |
+| 1 | ValidatorSet | Administrator, validator addresses and BLS keys normalized to 48 bytes. Keep the last 48 bytes or left-pad shorter keys with zeros. |
+| 2 | StakeHub | Delegation-pool address, administrator, operators, validators, unmodified BLS keys and validator IDs. |
+| 3 | RewardHub | Delegation-pool address, administrator and reward start block. |
+| 4 | ValidatorSlash | Administrator. |
+
+Initialization trusts configured identities and skips both [OIP-55](oip-55.md) registration proofs.
+The registry neither deploys the pool nor sets its [OIP-57 activation height](oip-57.md#transition-to-posa).
+
+The administrator and pool addresses MUST be nonzero and the reward start block MUST be configured.
+Operators SHOULD check these inputs before the boundary.
+Clients MUST NOT produce or accept a block if they cannot construct or execute all initializers successfully.
 
 ## Rationale
 
@@ -76,10 +80,9 @@ Code installation and contract initialization are separate state transitions, so
 
 ## Backwards Compatibility
 
-This describes the existing registry rather than authorizing an upgrade.
-Changing runtime bytes, storage writes, initialization arguments, or their position relative to transactions can change the state root.
-Administrative proxy upgrades after installation are separate from this fork registry.
-The StakeHub source recorded for Breakpoint supports the operator's `suspend` call but lacks the `suspendByValidator` entry point required by [OIP-58](oip-58.md).
+Historical replay requires the original runtime, storage writes, initializer arguments and execution order.
+Later proxy upgrades and registration ABI changes leave the fork registry unchanged.
+The Breakpoint StakeHub supports operator `suspend` but lacks `suspendByValidator` for [OIP-58](oip-58.md).
 
 ## Test Cases
 
@@ -93,28 +96,26 @@ The StakeHub source recorded for Breakpoint supports the operator's `suspend` ca
 | Breakpoint active at genesis | Apply no registry entry; take code and storage from the genesis allocation. |
 | Replay from the same parent state | Match code hashes, storage, receipts, and the final state root. |
 
-These cases define verification work; they are not a report of passing runtime tests.
-
 ## Reference Implementation
 
-Reference client: [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
+The reference client is [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
 
 - [Upgrade registry and application](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/contracts/upgrade.go).
 - [Addresses and storage slots](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/contracts/const.go).
 - [Finalization and initialization calls](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine.go).
 - [Existing upgrade tests, including Breakpoint runtime code-hash checks](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/contracts/upgrade_test.go).
 
-Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-21/verification.md).
+See the [verification record](../assets/oip-21/verification.md) for tested cases and limits.
 
 ## Implementation and Activation
 
-Prague uses `IsOnPrague`; Breakpoint uses `IsOnBreakpoint` plus the presence of PoSA configuration.
-The registry records contract source revisions, but a reproducible match between those source builds and embedded runtime bytes has not been established by this Draft.
+Prague uses `IsOnPrague` and Breakpoint requires both `IsOnBreakpoint` and PoSA configuration.
+Reproduction of the embedded bytecode from the registry's source revisions remains open.
 
-This Draft schedules no new activation.
-Source settings and implementation presence do not establish historical deployment or the binaries running on a network.
+This Draft schedules no activation.
+Deployed versions and activation history remain unverified.
 
-Before advancing beyond Draft:
+The following checks remain before advancing beyond Draft.
 
 - Record independently reproduced runtime hashes and initializer argument vectors for each target network.
 - Verify fork-boundary processing, genesis-active configurations, and replay across installed contract versions.

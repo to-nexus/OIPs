@@ -14,104 +14,100 @@ requires: 19, 22, 23
 
 ## Abstract
 
-This proposal records how the reference PoSA client derives offline proposer targets and invokes ValidatorSlash and StakeHub.
-It covers both the original round source and the certified round and signer filter introduced at BreakpointBravo.
+Istanbul PoSA identifies missed proposers during finalization.
+BreakpointBravo uses a certified round and excludes recent signers.
+ValidatorSlash and StakeHub apply the penalty rules in force at execution.
 
 ## Motivation
 
-Penalty targets must be deterministic, and a failed proposal round must not be confused with proof that a validator was disconnected.
-Penalty counters, monetary slashing, jail, and peer eligibility have separate effects.
+Every client must derive the same slash call from a missed round.
+The report records a missed proposal, which alone cannot establish why a validator missed its turn.
 
 ## Specification
 
 ### Client Target Selection
 
-Use the system transactions of [OIP-19](oip-19.md), council rules of [OIP-22](oip-22.md), and BLS header profile of [OIP-23](oip-23.md).
-When finalizing a PoSA child `C`, let `P` be its parent and `G` its grandparent.
-Use the round-robin proposer policy at `P` and the address-sorted validator snapshot at `G`.
-The reference produces no targets for an unsupported policy, a missing parent or grandparent, a genesis grandparent, an empty initial set or a zero committed round.
-Header validation still applies independently.
+For a PoSA child `C` with parent `P` and grandparent `G`, derive [OIP-19](oip-19.md) slash targets from the [OIP-22](oip-22.md) snapshot at `G` and the [OIP-23](oip-23.md) commit data.
 
-Before BreakpointBravo, read the round from `P` itself.
-From BreakpointBravo, use the round in the parent certificate carried by `C` under [OIP-53](oip-53.md).
-A child for which no certificate applies has no targets under this rule.
-A missing required certificate invalidates the header.
+| Fork at `C` | Source of `parentRound` |
+| --- | --- |
+| Before BreakpointBravo | The round stored in `P`. |
+| From BreakpointBravo | The [OIP-53](oip-53.md) certificate in `C`. If no certificate applies, there are no targets. A missing required certificate invalidates the header. |
 
-Compute the missed proposers for rounds `0` through `parentRound - 1` using the author of `G` as the last proposer.
-From BreakpointBravo, apply the following filter before constructing the system transaction.
+Target selection returns no candidates for an unsupported proposer policy, missing `P` or `G`, genesis `G`, an empty initial set or a zero round.
+Header validation still applies.
 
-1. Fix `N` to the number of validators that were authorized to seal `P`.
-2. Starting with `C`, scan at most `2N` consecutive headers backwards.
-   Stop at the first header without a parent certificate or once every candidate has been excluded.
-3. For each certificate, resolve its signer bits against the snapshot immediately before the certified block.
-   Remove every occurrence of those signer addresses from the candidates.
-   At epoch boundaries the index-to-address mapping can change, but the window length stays fixed.
+Using the round-robin policy at `P`, the address-sorted snapshot at `G` and the author of `G` as last proposer, list the proposers for rounds `0` through `parentRound - 1`.
+From BreakpointBravo, filter this list before constructing the call.
 
-If the scan cannot retrieve a required ancestor or a nonempty historical validator set, it returns an error before constructing a slash call.
-For either fork version, deduplicate remaining addresses and sort them by ascending address bytes before encoding `slashOffline(address[])`.
-An empty result requires no slash transaction.
+1. Fix `N` to the number of validators authorized to seal `P`.
+2. Scan up to `2N` consecutive headers backwards from `C`.
+   Stop at the first missing certificate or when no candidates remain.
+3. Resolve each certificate's bits against the snapshot immediately preceding the certified block.
+   Remove all occurrences of each signer by address, even if indices change at an epoch boundary.
+
+Fail the scan if a required ancestor or nonempty historical set is unavailable.
+On either side of the fork, deduplicate the remaining addresses and sort by ascending bytes for `slashOffline(address[])`.
+Skip the call for an empty result.
 
 ### Contract Counters and Penalties at Breakpoint Installation
 
-The installation registry references ValidatorSlash and StakeHub at `5cbc608bd77ef186120308ec8219a016197efba2`.
-ValidatorSlash skips an unregistered or rotated-away validator address.
-An already penalized validator is skipped while inactive; when active again its penalized flag is cleared before further counting.
-A validator is counted at most once per current block.
-At the configured threshold, reset its offline count, invoke `StakeHub.penalizeOffline`, and set the penalized flag.
-`slashOffline` does not catch a revert from `penalizeOffline`; such a revert, including StakeHub's refusal to jail its last active validator, reverts the whole call, so no target's counter changes in that block.
-The initial threshold is `50`.
+The registry pins ValidatorSlash and StakeHub to `5cbc608bd77ef186120308ec8219a016197efba2`.
+ValidatorSlash skips unregistered and rotated-away addresses and counts each validator at most once per block.
+After a penalty, it skips inactive validators and clears the penalized flag on renewed activity.
 
-StakeHub checks the calling contract and current validator identity, requests a pool slash, deactivates the validator in ValidatorSet, and jails it with a release time set by the configured jail duration.
-At or after the release time, the operator must call `unjail()` while meeting the minimum stake.
-StakeHub returns without effect for a revoked or unregistered operator.
-The referenced initialization values are `10000 * 10^18` wei for the requested slash and two days for jail duration.
-These are mutable contract parameters, not claims about current deployed settings or guaranteed amounts recovered from a pool.
+At the threshold, reset the count, call `StakeHub.penalizeOffline` and mark the validator penalized.
+A revert, including refusal to jail the last active validator, rolls back the entire `slashOffline` batch.
+
+StakeHub checks the caller and current validator identity and skips revoked or unregistered operators.
+It requests a pool slash, deactivates the validator in ValidatorSet and imposes jail.
+After the jail duration elapses, the operator must meet minimum stake and call `unjail()`.
+
+Initial values are 50 reports, a requested slash of `10000 * 10^18` wei and two days in jail.
+These parameters can change, and the pool may recover less than requested.
 
 ### Offline Penalties with cross-contracts v2.0.12
 
-ValidatorSlash tracks reports by operator, counting at most one per block.
+ValidatorSlash counts each operator at most once per block.
 Skip unmapped addresses.
-For a rotated address, use the retained operator mapping and deactivate the old address if it is still active.
-If the operator is already marked penalized, skip an inactive reported address and clear the flag when the reported address is active again.
-At the threshold, call `StakeHub.penalizeOffline`.
-StakeHub requests the pool slash before applying the [OIP-56 jail checks](oip-56.md#jail-and-release).
-A revoked record skips jail but can still incur a slash.
-Under [OIP-57](oip-57.md#slashing), the pool consumes staked funds first and then unclaimed payouts in queue order, even after maturity.
-The amount recovered can be less than the requested penalty.
+For a rotated address, follow the retained mapping and deactivate the old address if still active.
+For a penalized operator, skip inactive addresses and clear the flag when the reported address is active again.
 
-If `penalizeOffline` reverts, including when the last active validator is protected, `slashOffline` catches the failure.
-The failed call rolls back the pool slash.
-ValidatorSlash preserves the count, marks the operator's penalty pending, emits `OfflinePenaltyDeferred` and continues the batch.
-A subsequent counted report retries the penalty without incrementing the count.
-Anyone may also call `retryOfflinePenalty(operator)`, which uses the current validator address.
-A failed explicit retry reverts and leaves the penalty pending.
-Success clears the pending flag, resets the count and marks the operator penalized.
+At the threshold, `StakeHub.penalizeOffline` requests an [OIP-57 slash](oip-57.md#slashing) before the [OIP-56 jail checks](oip-56.md#jail-and-release).
+The pool takes stake first, then unclaimed payouts in queue order regardless of maturity, up to the available amount.
+Revocation prevents jail but still permits a slash.
+
+| Outcome | Effect |
+| --- | --- |
+| `penalizeOffline` reverts, including last-validator protection | Roll back the pool slash, preserve the count, mark the penalty pending, emit `OfflinePenaltyDeferred` and continue the batch. |
+| Another counted report arrives while pending | Retry without incrementing the count. |
+| Anyone calls `retryOfflinePenalty(operator)` | Use the current validator address. Failure reverts the retry and leaves the penalty pending. |
+| Penalty succeeds | Clear the pending flag, reset the count and mark the operator penalized. |
 
 ### Mitigation and Failure
 
-At a council-period transition where both the parent and the block are PoSA blocks, after reward distribution and before council update, the client queries the slashed list at the parent state.
-An empty result or a failed list query causes no mitigation call in the reference path.
-Otherwise call `mitigate()`.
-With v2.0.12, skip operators reported in the current block and operators with pending penalties.
-For each eligible counter subtract `floor(offlineSlashThreshold / mitigateRate)`, saturating at zero and removing cleared records.
-The initial mitigation divisor is `4`, giving a reduction of `12` with threshold `50`.
+At a council transition with both blocks under PoSA, query the parent's slashed list after reward distribution and before the council update.
+Call `mitigate()` only if the query succeeds with a nonempty list.
 
-Slash and mitigation use OIP-19's optional-call semantics.
-From BreakpointBravo, [OIP-36](oip-36.md) limits omission of these calls to calls that would fail.
-A successful `slashOffline` call that records a deferred penalty still counts as a successful call under OIP-36.
+Version 2.0.12 skips operators reported in the current block and those with pending penalties.
+Reduce each eligible counter by `floor(offlineSlashThreshold / mitigateRate)`, saturating at zero and removing cleared records.
+The initial threshold of `50` and divisor of `4` give a reduction of `12`.
 Mitigation leaves jail and council membership unchanged.
+
+Both calls follow OIP-19.
+From BreakpointBravo, [OIP-36](oip-36.md) permits omission only on failure.
+A successful `slashOffline` that defers a penalty still requires a transaction.
 
 ## Rationale
 
-Deterministic proposer reconstruction gives all clients the same contract input.
-Separating counting from contract penalties preserves the historical behavior while making mutable policy and recovery conditions visible.
+Reconstructing proposers fixes the contract input independently of mutable penalty parameters.
+Deferral lets the batch retain other reports when one operator cannot be penalized.
 
 ## Backwards Compatibility
 
-Apply the certificate and signer filter only when BreakpointBravo is active on the child.
-The client change leaves the installed contract's counter and jail rules intact.
-The v2.0.12 behavior depends on the proxy implementations at the execution block.
-Changing target selection, skipped calls, thresholds, or mitigation arithmetic can alter historical state and requires separate activation analysis.
+The child's fork selects the round source and signer filter.
+Proxy implementations at execution determine counters, mitigation and jail.
+Changes to either set of rules can alter historical state and require separate activation analysis.
 
 ## Test Cases
 
@@ -130,13 +126,11 @@ Changing target selection, skipped calls, thresholds, or mitigation arithmetic c
 | Counter 12 with the same settings | Mitigation removes the cleared counter record. |
 | Rotated-away validator address | Skip it at `5cbc608`. At v2.0.12 resolve the retained operator mapping. |
 
-These cases define verification work; they are not a report of passing runtime tests.
-
 ## Reference Implementation
 
 References to `to-nexus/cross-contracts` are [internal verification sources](../README.md#verification-sources) and require access to the cited repositories.
 
-Reference client: [go-cross v1.5.0 at 496548228](https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9).
+The reference client is [go-cross v1.5.0 at 496548228](https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9).
 
 - [Target selection, calls, and mitigation](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/consensus.go).
 - [Optional-call finalization](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/engine.go).
@@ -144,18 +138,16 @@ Reference client: [go-cross v1.5.0 at 496548228](https://github.com/to-nexus/go-
 - [Referenced ValidatorSlash](https://github.com/to-nexus/cross-contracts/blob/5cbc608bd77ef186120308ec8219a016197efba2/src/ValidatorSlash.sol).
 - [Referenced StakeHub](https://github.com/to-nexus/cross-contracts/blob/5cbc608bd77ef186120308ec8219a016197efba2/src/StakeHub.sol).
 
-Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-26/verification.md).
+See the [verification record](../assets/oip-26/verification.md) for tested cases and limits.
 
 ## Implementation and Activation
 
-Target calculation runs in the PoSA finalization path.
-[OIP-37](oip-37.md) records the reference BreakpointBravo settings.
-Historical contract state determines penalty policy.
+PoSA finalization uses the [OIP-37](oip-37.md) BreakpointBravo settings for target selection.
 
-This Draft schedules no new activation.
-Source settings and implementation presence do not establish historical deployment or the binaries running on a network.
+This Draft schedules no activation.
+Deployed versions and activation history remain unverified.
 
-Before advancing beyond Draft:
+The following checks remain before advancing beyond Draft.
 
 - Verify historical round authority and target computation against actual committed certificates and validator rotations.
 - Pin the pool version and test slash amounts, jail/recovery behavior, mitigation, and reverted calls end to end.

@@ -4,8 +4,8 @@ This record supports [OIP-35](../../OIPs/oip-35.md).
 
 ## BreakpointBravo Checks on 2026-12-17
 
-The [v1.5.0 filter](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/types/istanbul.go) retains the nested certificate when clearing the current header's seals and bitset.
-The [OIP-53 vector](../oip-53/verification.md#signed-test-vector) checks an original-prefix parent and a version 2 child with nine filtered elements.
+The [OIP-53 vector](../oip-53/verification.md#signed-test-vector) paired an original-prefix parent with a version 2 child.
+The [v1.5.0 filter](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/types/istanbul.go) cleared the child's seals and bitset while retaining the certificate in position nine.
 
 ## Original Inspection
 
@@ -28,7 +28,7 @@ These are arithmetic checks, not output from running the reference client.
 
 Full digest and PREVRANDAO vectors across the activation boundary remain outstanding.
 The original inspection did not run Go or Solidity tests.
-No historical replay, network activation, deployed binary, or minimum release was verified.
+Historical replay, network activation, deployed binaries and minimum releases remain unverified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
 [core-types-istanbul-go]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/types/istanbul.go
