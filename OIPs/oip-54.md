@@ -14,15 +14,14 @@ requires: 15
 
 ## Abstract
 
-This proposal specifies the revision of `cross_getCheckpointProof` introduced in go-cross v1.4.3.
-It keeps the [OIP-15](oip-15.md) request, binds each canonical block hash to its block number and omits the absent sibling of the last leaf in an odd-sized range.
+Starting with go-cross v1.4.3, `cross_getCheckpointProof` binds each block hash to its height.
+The [OIP-15](oip-15.md) request stays the same and every returned sibling is 32 bytes.
 
 ## Motivation
 
-OIP-15 proves that a hash belongs to a checkpoint range.
-Because the tree sorts each pair before hashing, the same proof can verify for another claimed height in that range.
-Including the height in the leaf lets a verifier check the number and hash together without fetching the full header.
-Omitting the empty sibling lets consumers decode every proof as a `bytes32[]`.
+OIP-15 sorts each pair before hashing, so a proof for one block hash can verify at another claimed height in the range.
+Including the height in the leaf lets verifiers check both values without fetching a header.
+Omitting absent siblings lets consumers decode the proof as `bytes32[]`.
 
 ## Specification
 
@@ -34,17 +33,16 @@ cross_getCheckpointProof(blockNumber, startBlock, endBlock) -> proof
 
 Use the [OIP-15 parameter encoding](oip-15.md#method).
 All three parameters MUST be hexadecimal quantity strings in the range `0` through `2^63 - 1`.
-The range is inclusive and MUST satisfy all of the following conditions.
+The inclusive range MUST satisfy both inequalities.
 
 ```text
 startBlock <= blockNumber <= endBlock
 2 <= endBlock - startBlock + 1 <= 86400
 ```
 
-Reject block tags, invalid quantities, invalid ranges and requests for which any canonical header in the range is unavailable.
-Return a JSON-RPC error on failure.
-On success, return only an array of `0x`-prefixed 32-byte hexadecimal siblings ordered from the leaf toward the root.
-The result contains no root, range, direction flags or format identifier.
+Return a JSON-RPC error for block tags, invalid quantities or ranges, or any missing canonical header.
+On success, return only an array of `0x`-prefixed 32-byte hexadecimal siblings in leaf-to-root order.
+The response omits the root, range, direction flags and format identifier.
 
 ### Leaf and Tree Construction
 
@@ -72,8 +70,7 @@ Pad the leaf level on the right with absent entries to length `2^d` and use the 
 
 Begin at index `i = blockNumber - startBlock`.
 At each level below the root, append the sibling at index `i XOR 1` if it is present, then shift `i` right by one bit.
-The only absent sibling occurs at the leaf level when `c` is odd and `blockNumber = endBlock`.
-Skip that sibling entirely.
+Only the last leaf of an odd-sized range has an absent sibling.
 Every present sibling, including `Z`, MUST appear in the proof.
 
 ### Verification
@@ -93,8 +90,7 @@ accept if node == root
 
 ## Rationale
 
-The inner hash commits to both the number and the hash.
-The outer hash takes a 32-byte input, keeping it distinct from the 64-byte input to an internal pair hash.
+Double hashing binds the height and block hash while giving the outer hash a 32-byte input, distinct from the 64-byte input of an internal node.
 A leaf with an absent sibling passes up unchanged, so that step needs no proof element.
 Substituting `Z` for the missing sibling would add a hash operation and change the root.
 
@@ -109,8 +105,7 @@ The RPC name and arguments cannot distinguish the two formats.
 | Last proof for odd `c` | `d` elements starting with `"0x"` | `d - 1` elements |
 | Other proofs | `d` elements | `d` elements |
 
-A full-length proof can have the same shape in both formats.
-Removing an empty element from an old proof cannot convert its leaves or siblings.
+Full-length proofs look alike, and dropping `"0x"` from an old proof cannot convert its leaves or siblings.
 Producers and consumers MUST agree on the format for each checkpoint and retain OIP-15 verification for historical roots created with raw leaves.
 
 ## Test Cases
@@ -130,8 +125,7 @@ With parameters `["0x66", "0x64", "0x68"]`, the result has all three siblings.
 ]
 ```
 
-Keep the hash and proof for 102 and change only the claimed number to 103.
-The proof length still matches, but verification MUST fail because the leaf changes.
+Claiming height 103 with the same hash and proof MUST fail because the leaf changes even though the proof length matches.
 
 ### Block 104
 
@@ -165,9 +159,8 @@ The first checkpoint using this format on each service remains unverified.
 
 ## Security Considerations
 
-A provider can return a proof and a matching root for arbitrary data.
-Verifiers MUST authenticate the checkpoint independently of the proof response.
-The leaf commits to the claimed number and hash, while the network and range still come from the checkpoint record.
+Verifiers MUST authenticate the checkpoint root, network and range independently of the proof provider.
+A provider can construct a matching root for arbitrary data.
 Sorted pairs do not establish the physical position of a leaf or prove that the publisher included every height exactly once.
 
 A request can read 86,400 headers and build a tree with 131,072 leaf positions.

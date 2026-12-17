@@ -1,8 +1,6 @@
 # OIP-25 Implementation Verification
 
-This record describes source inspection performed against [go-cross revision 4c0838f][baseline].
-It is supporting evidence for [OIP-25](../../OIPs/oip-25.md), not a definition of protocol requirements or proof of network activation.
-The source was inspected on 2026-10-29.
+The original [OIP-25](../../OIPs/oip-25.md) inspection used [go-cross revision 4c0838f][baseline] on 2026-10-29.
 
 References to `to-nexus/cross-contracts` are [internal verification sources](../../README.md#verification-sources) and require access to the cited repositories.
 
@@ -29,24 +27,19 @@ References to `to-nexus/cross-contracts` are [internal verification sources](../
 The fee totals `F = 252000` and `T = 42000` and the commission formula in the proposal were checked by hand.
 These are arithmetic checks, not output from running the reference client.
 
-## Validator Lifecycle Checks on 2026-12-17
+## Related Checks on 2026-12-17
 
-The [OIP-56 release tests](../oip-56/verification.md#release-tests) include `test_distributeReward_suspendedProducerEarnsCommissionAndTipUntilJailed` in the [StakeHub suite](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/test/StakeHub.t.sol).
-With [RewardHub v2.0.12](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/RewardHub.sol) and its [pool](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/DelegationPool.sol), the suspended producer had zero election power but received the commission and a one-ether tip as stake.
-After jail, the same amounts went to ProtocolReserve.
-
-## Delegation Pool Checks on 2026-12-17
-
-The [OIP-57 checks](../oip-57/verification.md#additional-accounting-checks) verified allocation before the commission deposit.
-The [RewardHub suite](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/test/RewardHub.t.sol) also exercised a malformed pool response.
-The self-call reverted, leaving the reserve balance untouched and the tip in RewardHub.
+| Check | Observed result |
+| --- | --- |
+| [Suspended producer](../oip-56/verification.md#release-tests) | In the [StakeHub suite](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/test/StakeHub.t.sol), `test_distributeReward_suspendedProducerEarnsCommissionAndTipUntilJailed` used [RewardHub v2.0.12](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/RewardHub.sol) and its [pool](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/DelegationPool.sol). Commission and a one-ether tip went to the producer's stake despite zero power, then to ProtocolReserve after jail. |
+| [Settlement](../oip-57/verification.md#additional-accounting-checks) | Rewards accrued before commission was deposited. In the [RewardHub suite](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/test/RewardHub.t.sol), a malformed pool response reverted the self-call, preserving the reserve balance and retaining the tip in RewardHub. |
 
 ## Verification Limits
 
 The DelegationPool and reserve versions in use on any network were not established.
 The original inspection at `4c0838f` did not run Go or Solidity tests.
-The original inspection used the contract sources named by the client's installation registry. They were not rebuilt to prove byte-for-byte agreement with the embedded runtime, and no deployment inventory was verified.
-No historical replay, network activation, deployed binary, or minimum release was verified.
+The registry's contract sources were neither rebuilt against embedded bytecode nor checked against live deployments.
+Historical replay, network activation, deployed binaries and minimum releases remain unverified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
 [core-state-transition-go]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/state_transition.go

@@ -30,9 +30,8 @@ go test -mod=readonly -count=1 ./core/types ./consensus/istanbul/engine \
 
 ## Signed Test Vector
 
-A separate local test exercised `VerifyParentCommit` with two valid seals for one parent.
-These synthetic headers isolate hashing and certificate verification.
-They omit the randomness reveal and other data required for block import.
+A local `VerifyParentCommit` test used two valid seals for one parent.
+The synthetic headers isolate certificate hashing and verification, omitting the randomness reveal and other import requirements.
 
 - Set London to block 0, Breakpoint to time 0, BreakpointBravo to time 3 and the PoSA epoch length to 1000.
 - For validator index `i` from 0 through 3, encode `i + 1` as a 20-byte address and a 32-byte test BLS secret key, both big-endian.
@@ -55,9 +54,8 @@ blockHash(C)   = 0x8a9ac142c54d300b503742736dc5649c933a602bb8c3e27c92c9d798ea225
 sealHash(C, 3) = 0xfde13ab06a0f94e007a1a05f5e81be15dd89eb06d229b88235d2869217ec9f8b
 ```
 
-Both sealed parents produced the same block hash.
-The child certificate passed verification against the local parent.
-Swapping the public keys at indices 0 and 2 caused verification to fail.
+Both seals yielded the same parent hash.
+The child certificate verified against the local parent until the test swapped public keys 0 and 2.
 Changing the nested round to 3, appending a zero word to `[11]`, shortening the seal or flipping one signature bit each changed both child hashes and failed verification.
 Changing only the child's own round, seals and signer bitset preserved both hashes at a fixed signing round.
 A separate RLP encoder and `cast keccak` reproduced all four hashes.

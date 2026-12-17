@@ -1,6 +1,6 @@
 # OIP-59 Implementation Verification
 
-These checks support [OIP-59](../../OIPs/oip-59.md) and were performed on 2026-12-17.
+Checks for [OIP-59](../../OIPs/oip-59.md) ran on 2026-12-17.
 
 ## Source Revisions
 
@@ -34,8 +34,7 @@ go test -mod=readonly -count=1 -v \
 ```
 
 All 13 top-level tests passed with Go 1.27.1 on darwin/arm64.
-The first run could not bind UDP for the three QUIC tests in the sandbox.
-The unchanged command passed with loopback access.
+The three QUIC tests passed unchanged with loopback access after the sandbox blocked UDP binding.
 
 | Tests | Coverage |
 | --- | --- |
@@ -51,11 +50,9 @@ It used a fresh synthetic genesis with chain ID `612055`, Adventure enabled at g
 A Go WebTransport client checked the server certificate against the first digest in `qh` and opened a new session for each case.
 Offering `"eth/68", "webtx/1", "istanbul/100"` selected only `webtx/1`.
 
-All nine cases passed against the node's transaction pool.
-`W` and `S` are the wrapper and sender bytes in the [OIP-2 vector](../oip-2/fee-delegation.json).
-The first seven cases shared a node with a funded payer.
-The last two shared a second node with no payer funds.
-The last column gives the reason inside the base protocol Disconnect frame.
+All nine cases passed with the [OIP-2 wrapper `W` and sender transaction `S`](../oip-2/fee-delegation.json).
+The first seven used a funded payer and the last two a fresh node with no payer funds.
+Disconnect values are reason codes.
 
 | Submission | Observed result payload and pool state | Disconnect |
 | --- | --- | --- |
@@ -83,8 +80,7 @@ All eleven cases passed.
 
 ## Verification Limits
 
-The repeatable command runs the reference tests only.
-The two additional test groups used a temporary Go overlay.
+The reference command excludes both temporary Go overlay suites.
 The size checks measure protocol decoding independently of the pool's per-transaction limits.
 The loopback tests used a Go client and synthetic state without live validator transitions, block production or propagation.
 Browser APIs, public endpoints, non-LAN throttling, certificate rotation and cache expiry were not exercised end to end.

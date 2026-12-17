@@ -177,7 +177,7 @@ The fee-history weighting rule keeps filtered transactions from distorting the p
 This proposal records existing interfaces and enables no namespace or endpoint by itself.
 Changing timeout units, signer field casing, percentile weights, or activity interval semantics requires an explicit compatibility decision.
 Applications should use standard `eth` methods where appropriate and opt into Istanbul-specific methods when they need consensus information.
-The [OIP-58 suspension RPC](oip-58.md) uses the separate `admin` namespace and leaves this profile's inspection and voting methods unchanged.
+The [OIP-58 suspension RPC](oip-58.md) uses `admin` and leaves these inspection and voting methods unchanged.
 
 ## Test Cases
 

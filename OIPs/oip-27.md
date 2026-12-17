@@ -54,15 +54,21 @@ A caller MUST check call success, returned length, and returned bytes; an absent
 
 ### Gas and Authorization
 
-At the reference revision `4c0838f`, structurally valid input costs `1000 + 3500 * N` gas.
-Malformed length costs the base charge of `1000`.
-In [go-cross v1.5.0](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/vm/contracts.go), the Breakpoint map keeps that schedule and the Osaka map changes the [base charge](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/protocol_params.go) to `150500`.
-Verifying the [StakeHub proof of possession](oip-55.md#bls-proof-of-possession) uses a 176-byte input and costs `4500` or `154000` gas respectively, excluding the surrounding contract call.
-As for other precompiles, an execution error consumes all gas supplied to the call, not only the required gas.
+For a valid length, charge `base + 3500 * N` gas.
+For a malformed length, charge only the [base amount](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/protocol_params.go).
+An execution error consumes all gas supplied to the call.
 
-Verification does not establish that supplied keys belong to validators, are distinct, or have proven possession.
-The reference call itself does not query council membership or deduplicate keys.
-Applications requiring aggregate authorization MUST establish those conditions in their own registration and verification protocol.
+| Schedule | Base gas | One key (176 bytes) |
+| --- | --- | --- |
+| Revision `4c0838f` and v1.5.0 Breakpoint | 1000 | 4500 |
+| [go-cross v1.5.0 Osaka](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/vm/contracts.go) | 150500 | 154000 |
+
+The [OIP-55 proof of possession](oip-55.md#bls-proof-of-possession) uses one key.
+These charges exclude the surrounding StakeHub call.
+
+The precompile verifies signatures only.
+Applications using aggregate authorization MUST check membership, key uniqueness and proof of possession themselves.
+
 The EIP-2537 curve-operation precompiles, adopted by reference in [OIP-34](oip-34.md), use uncompressed field and point encodings rather than this compressed layout.
 
 ## Rationale
@@ -88,8 +94,6 @@ Callers with a fixed gas allowance for the earlier schedule must account for the
 | Breakpoint transaction preparation | Warm `0xc0` together with the Prague precompiles. |
 | Prague map without Breakpoint | Do not expose `0xc0`. |
 
-These cases define verification work; they are not a report of passing runtime tests.
-
 ## Reference Implementation
 
 The baseline is [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
@@ -99,17 +103,17 @@ The baseline is [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cr
 - [Compressed BLS backend](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/crypto/bls/bls.go).
 - [Single-key verification tests in v1.5.0](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/vm/contracts_test.go) cover the [Breakpoint](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/vm/testdata/precompiles/blsSignatureVerification.json) and [Osaka](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/vm/testdata/precompiles/blsSignatureVerificationOsaka.json) prices.
 
-Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-27/verification.md).
+See the [verification record](../assets/oip-27/verification.md) for tested cases and limits.
 
 ## Implementation and Activation
 
 The selected precompile map determines availability and pricing.
 The [OIP-39 Osaka map](oip-39.md#precompile-map) takes precedence when both Osaka and Breakpoint are active.
 
-This Draft schedules no new activation.
-Source settings and implementation presence do not establish historical deployment or the binaries running on a network.
+This Draft schedules no activation.
+Deployed versions and activation history remain unverified.
 
-Before advancing beyond Draft:
+The following checks remain before advancing beyond Draft.
 
 - Add independent single-key and aggregate vectors under the ciphersuite of [OIP-23](oip-23.md).
 - Test malformed, infinity, subgroup, duplicate-key, insufficient-gas, and inactive-address behavior.

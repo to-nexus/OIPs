@@ -1,7 +1,6 @@
 # OIP-12 Implementation Verification
 
-This record describes checks performed against [go-cross revision 4c0838f][baseline].
-It is supporting evidence for [OIP-12](../../OIPs/oip-12.md), not a definition of protocol requirements or proof of network activation.
+The original [OIP-12](../../OIPs/oip-12.md) checks used [go-cross revision 4c0838f][baseline].
 The fork identifier and encoding vectors were computed on 2026-10-28, and the tests below were run on 2026-10-29.
 
 ## Existing Regression Tests
@@ -30,8 +29,7 @@ The statement that upstream go-ethereum v1.16.9 sends a zero total difficulty wa
 
 ## Browser Transaction Checks on 2026-12-17
 
-The [OIP-59 loopback tests](../oip-59/verification.md#local-webtransport-checks) offered `eth/68`, `webtx/1` and `istanbul/100` on a WebTransport connection.
-The server selected only `webtx/1` and accepted a signed transaction without an `eth` Status exchange.
+When offered `eth/68`, `webtx/1` and `istanbul/100` over WebTransport, the [OIP-59 server](../oip-59/verification.md#local-webtransport-checks) selected only `webtx/1` and accepted a signed transaction without `eth` Status.
 
 ## Verification Limits
 

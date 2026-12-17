@@ -1,6 +1,6 @@
 # OIP-55 Implementation Verification
 
-These checks support [OIP-55](../../OIPs/oip-55.md) and were performed on 2026-12-17.
+Checks for [OIP-55](../../OIPs/oip-55.md) ran on 2026-12-17.
 References to `to-nexus/cross-contracts` are [internal verification sources](../../README.md#verification-sources) and require repository access.
 
 ## Source Revisions
@@ -32,8 +32,8 @@ All four Go tests passed with Go 1.27.1 on darwin/arm64.
 They exercise [validator authorization](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/cmd/geth/validatorcmd_test.go), [BLS proof generation](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/cmd/geth/blscmd_test.go) and [both precompile schedules](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/vm/contracts_test.go).
 
 All 12 selected [StakeHub tests](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/test/StakeHub.t.sol) and two [ValidatorAccount tests](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/test/ValidatorAccount.t.sol) passed with Foundry 1.9.0 and Solidity 0.8.30.
-These suites use a stand-in at `0xc0` that accepts every proof.
-They cover contract checks and forwarding, so BLS validation was exercised separately below.
+These suites check contract logic and forwarding with an always-accepting verifier at `0xc0`.
+The EVM tests below verify the BLS proofs.
 
 ## Local EVM Integration
 
@@ -65,23 +65,15 @@ The following checks passed in all four runs.
 - The old and new address and signer mappings still pointed to the operator.
   Reusing either old key failed the duplicate check.
 
-## Validator Lifecycle Checks on 2026-12-17
+## Related Checks
 
-The [OIP-56 release tests](../oip-56/verification.md#release-tests) include `test_suspendByValidator_oldValidatorAddress` and `test_suspend_rotatedAddressHasNoPowerDuringMaintenance` in the [StakeHub suite](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/test/StakeHub.t.sol).
-The old address could no longer request maintenance and the new address had zero election power until the operator cleared the suspension.
-
-## Delegation Pool Checks on 2026-12-17
-
-The [v2.0.12 registration path](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/StakeHub.sol) calls `delegationPool.deposit` for positive attached value before checking `balanceOf(operator)`.
-The [OIP-57 release checks](../oip-57/verification.md#release-tests) included `test_applyValidator` in the StakeHub suite.
-
-## Validator Suspension RPC Checks on 2026-12-17
-
-The [OIP-58 release tests](../oip-58/verification.md#release-tests) recovered the node address from the signed suspension transaction.
-In cross-contracts v2.0.12, `test_suspendByValidator_oldValidatorAddress` confirmed that StakeHub rejects the previous validator address after rotation.
+| Check | Observed result |
+| --- | --- |
+| [Registration deposit](../oip-57/verification.md#release-tests) | The [v2.0.12 path](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/StakeHub.sol) calls `delegationPool.deposit` for attached value before checking `balanceOf(operator)`. The suite included `test_applyValidator`. |
+| [Rotation during maintenance](../oip-56/verification.md#release-tests) | In the [StakeHub suite](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/test/StakeHub.t.sol), `test_suspendByValidator_oldValidatorAddress` rejected the previous address. `test_suspend_rotatedAddressHasNoPowerDuringMaintenance` confirmed zero power for the replacement until the operator cleared maintenance. |
+| [Suspension RPC](../oip-58/verification.md#release-tests) | The node address matched the sender recovered from the signed suspension transaction. |
 
 ## Verification Limits
 
-The integration harness ran in a temporary source export and used synthetic state with explicit ValidatorSet updates.
-It exercised contract calls without producing blocks, replaying council elections, testing peer connections or inspecting deployed proxies.
-The two release test commands above run the upstream suites only.
+The release commands exclude the temporary integration harness.
+It used synthetic state and explicit ValidatorSet updates without block production, elections, peer connections or live proxies.

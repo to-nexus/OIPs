@@ -1,8 +1,6 @@
 # OIP-19 Implementation Verification
 
-This record describes source inspection performed against [go-cross revision 4c0838f][baseline].
-It is supporting evidence for [OIP-19](../../OIPs/oip-19.md), not a definition of protocol requirements or proof of network activation.
-The source was inspected on 2026-10-29.
+The original [OIP-19](../../OIPs/oip-19.md) checks used [go-cross revision 4c0838f][baseline] on 2026-10-29.
 
 ## Source Inspection
 
@@ -16,9 +14,9 @@ The source was inspected on 2026-10-29.
 
 ## Validator Suspension RPC Checks on 2026-12-17
 
-The [OIP-58 release tests](../oip-58/verification.md#release-tests) included `TestIsSystemTransaction` in go-cross v1.5.0.
-The engine classified the zero-price legacy call as a system transaction and excluded the dynamic-fee call.
-The [nonce conflict checks](../oip-58/verification.md#local-rpc-checks) used ordinary transfers to consume the sender's nonces.
+In the [OIP-58 tests](../oip-58/verification.md#release-tests), go-cross v1.5.0 `TestIsSystemTransaction` classified only the zero-price legacy call as a system transaction.
+The dynamic-fee call fell outside that classification.
+[Nonce conflict tests](../oip-58/verification.md#local-rpc-checks) consumed nonces with ordinary transfers.
 
 ## Verification Limits
 

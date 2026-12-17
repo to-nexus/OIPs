@@ -2,22 +2,13 @@
 
 This record supports [OIP-26](../../OIPs/oip-26.md).
 
-## BreakpointBravo Checks on 2026-12-17
+## Related Checks on 2026-12-17
 
-In [v1.5.0 target selection](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/consensus.go), BreakpointBravo switches the round source to the child certificate and excludes recent signers by address.
-The [OIP-53 checks](../oip-53/verification.md) cover the round source, the inclusive `2N` window and termination at a missing certificate.
-
-## Validator Lifecycle Checks on 2026-12-17
-
-The [OIP-56 release tests](../oip-56/verification.md#release-tests) include a [StakeHub case](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/test/StakeHub.t.sol) with a threshold of four and two of three validators suspended.
-[ValidatorSlash v2.0.12](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/ValidatorSlash.sol) kept the last active validator's penalty pending without transferring slashed funds.
-Once another member returned, retrying after address rotation applied the penalty once using the current address.
-
-## Delegation Pool Checks on 2026-12-17
-
-The [OIP-57 slash example](../oip-57/verification.md#additional-accounting-checks) exercised a pool slash against a staked balance and two unclaimed payouts with different maturities.
-The call took the payouts in request order and preserved the maturity of the remaining amount.
-It tested the pool directly with StakeHub as the caller.
+| Check | Observed result |
+| --- | --- |
+| [Target selection](../oip-53/verification.md) | The [v1.5.0 client](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/consensus.go) took the certified round from the child and excluded recent signers by address. Tests covered the inclusive `2N` window and termination at a missing certificate. |
+| [Deferred penalty](../oip-56/verification.md#release-tests) | With a threshold of four and two of three validators suspended in the [StakeHub test](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/test/StakeHub.t.sol), [ValidatorSlash v2.0.12](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/ValidatorSlash.sol) deferred the last member's penalty without moving funds. After another member returned and the address rotated, retry applied the penalty once to the current address. |
+| [Pool slash](../oip-57/verification.md#additional-accounting-checks) | A direct call as StakeHub consumed stake and then two payouts in request order, preserving the remaining amount's maturity. |
 
 ## Original Inspection
 
@@ -49,8 +40,8 @@ These are arithmetic checks, not output from running the reference client.
 
 Slash amounts recovered from a pool and jail recovery were not executed end to end.
 The original inspection did not run Go or Solidity tests.
-The original inspection used the contract sources named by the client's installation registry. They were not rebuilt to prove byte-for-byte agreement with the embedded runtime, and no deployment inventory was verified.
-No historical replay, network activation, deployed binary, or minimum release was verified.
+The registry's contract sources were neither rebuilt against embedded bytecode nor checked against live deployments.
+Historical replay, network activation, deployed binaries and minimum releases remain unverified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
 [consensus-istanbul-engine-consensus-go]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/consensus.go

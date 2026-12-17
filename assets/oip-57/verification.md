@@ -1,6 +1,6 @@
 # OIP-57 Implementation Verification
 
-These checks support [OIP-57](../../OIPs/oip-57.md) and were performed on 2026-12-17.
+Checks for [OIP-57](../../OIPs/oip-57.md) ran on 2026-12-17.
 References to `to-nexus/cross-contracts` are [internal verification sources](../../README.md#verification-sources) and require repository access.
 
 ## Source Revisions
@@ -22,7 +22,7 @@ forge test --offline \
   --match-contract '^(DelegationPoolTest|StakeHubTest|RewardHubTest|ProtocolReserveTest|CrossReserveTest|StakeValidatorRewardIntegrationTest|RestakeManagerTest)$'
 ```
 
-With Foundry 1.9.0 and Solidity 0.8.30, 239 tests passed and none failed.
+All 239 executed tests passed with Foundry 1.9.0 and Solidity 0.8.30.
 The [fork integration suite](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/test/Integration.t.sol) skipped setup because `TEST_FORK_URL` was unset.
 
 | Suite | Passed | Relevant checks |
@@ -63,7 +63,7 @@ Amounts below are in ONE unless a row specifies wei.
 ## Verification Limits
 
 The release commands exclude the six temporary tests.
-The local fixtures supplied the authorized caller addresses for pool distributions and the queue slash.
-The validator case used a real ValidatorSet and a stand-in for BLS verification.
-The client tests ran separately from the contract tests.
+Local fixtures supplied the authorized callers for reward distribution and slashing.
+The validator test used ValidatorSet with a BLS stand-in.
+Client and contract tests ran separately.
 No fork state, deployed pool version, reserve funding or network activation was verified.

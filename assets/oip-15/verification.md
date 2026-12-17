@@ -1,13 +1,12 @@
 # OIP-15 Implementation Verification
 
-This record describes checks performed against [go-cross revision 4c0838f][baseline].
-It is supporting evidence for [OIP-15](../../OIPs/oip-15.md), not a definition of interface requirements or proof of provider deployment.
+The original [OIP-15](../../OIPs/oip-15.md) checks used [go-cross revision 4c0838f][baseline].
 The proof vectors were computed on 2026-10-28, and the test below was run on 2026-10-29.
 
 ## Format Change
 
 On 2026-12-17, the method and test files at `4c0838f` matched those in [go-cross v1.4.2](https://github.com/to-nexus/go-cross/commit/68428b46ce976235eef9000a1b84f7ed1e03e43e) byte for byte.
-The [OIP-54 verification record](../oip-54/verification.md) covers the change in v1.4.3 and compares the two roots for the same five synthetic hashes.
+[OIP-54](../oip-54/verification.md) compares the v1.4.3 and earlier roots for the same five synthetic hashes.
 
 ## Existing Regression Test
 

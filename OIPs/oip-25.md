@@ -14,24 +14,24 @@ requires: 2, 11, 19
 
 ## Abstract
 
-This proposal records the PoSA reward path from transaction fees to RewardHub and its configured DelegationPool.
-For PoSA blocks it replaces the recipient and block-reward rules of [OIP-11](oip-11.md), which continue to apply to blocks before PoSA activation.
+Under PoSA, the block producer collects fees and settles them through RewardHub and DelegationPool.
+[OIP-11](oip-11.md) continues to govern earlier blocks.
 
 ## Motivation
 
-Fee collection, contract transfers to a burn address, reserve-funded rewards, and validator commissions are different accounting steps.
-Documenting only the EVM beneficiary omits the finalization settlement that determines their recipients.
+The execution beneficiary alone cannot tell indexers how much went to the burn address, reserve, operator or stakers.
+They also need the outcome of finalization.
 
 ## Specification
 
 ### Execution Fee Collection
 
-When PoSA is active, the execution beneficiary is the block coinbase rather than the non-PoSA configured beneficiary.
-The `eth_beneficiary` method of OIP-11 still returns the configured beneficiary and does not identify this recipient.
+Under PoSA, the execution beneficiary is the block coinbase.
+OIP-11's `eth_beneficiary` still reports the configured beneficiary.
 Credit the full effective execution gas price, including base fee, and any blob fee to that account during transaction execution.
 [OIP-2](oip-2.md) determines whether sender or payer funds a fee-delegated transaction.
 
-For ordinary transactions with receipts, calculate:
+Compute the tip `T` and total fees `F` from ordinary transaction receipts.
 
 ```text
 T = sum(receipt.gasUsed * effectiveGasTip)
@@ -42,59 +42,64 @@ F = sum(receipt.gasUsed * (baseFee + effectiveGasTip)
 Omit the blob term when absent.
 Do not include the system-transaction suffix in either sum.
 After the optional slash call, execute `RewardHub.distributeReward(coinbase, T)` with value `F` through [OIP-19](oip-19.md).
-This call is mandatory even when the fee sum is zero; a failure aborts finalization.
+This call is mandatory even for zero fees and aborts finalization on failure.
 
 ### RewardHub at Breakpoint Installation
 
 The fork registry identifies RewardHub source revision `373dfdd9ec4b53f7f3efc0516a7b7cfaa7cab0f6`.
-At that revision, distribution checkpoints the current block and rejects another distribution in the same block.
-It clamps the requested tip to `msg.value`, recording an anomalous-tip event if necessary.
-It sends `msg.value - tip` to the configurable burn address with a 30000-gas stipend; failed transfers remain in RewardHub and produce a retention event.
-This is a contract transfer, not the execution layer's automatic destruction of base fees.
-Blob fees are included in `F` but not `T`, so they enter that non-tip amount.
+RewardHub accepts one distribution per block and checkpoints its height.
+Cap the tip at `msg.value` and emit an anomaly event if the cap applies.
+Transfer the remainder, including blob fees, to the configured burn address with a 30,000-gas stipend.
+A failed transfer leaves the funds in RewardHub and emits a retention event.
 
-Select the greatest reward-table start height not greater than the current height; before the first entry the reward is zero.
-Initialization sets an initial per-block amount of `9.5129376 * 10^18` wei and ten tiers, each separated by 31536000 blocks and halving the amount.
-The initial commission rate is 500 out of 10000; the administrator can change it up to 5000.
-For reward `R`, the base commission is `floor(R * commissionRate / 10000)`.
-When `R` plus the tip is zero, RewardHub records an unsuccessful distribution without calling the pool.
-Otherwise call the configured pool with the tip as value, the reward amount `R`, the pool commission (base commission plus tip), and the operator that `StakeHub.validatorToActiveOperator` returns for the validator.
-That lookup returns zero for a jailed, suspended, revoked, or blacklisted validator; the DelegationPool source at the same revision then sends the commission and tip to the protocol reserve.
-The pool funds the scheduled reward from its reserve integration; RewardHub does not create native currency.
+Use the latest reward tier whose start height has passed or equals the current height.
+Before the first tier, `R = 0`.
+The initial schedule starts at `9.5129376 * 10^18` wei per block and halves every 31,536,000 blocks across ten tiers.
+Base commission is `floor(R * commissionRate / 10000)`.
+The rate starts at 500 and the administrator can set it up to 5000.
 
-If the pool call reverts, RewardHub catches the revert and retains the tip rather than refunding it to the proposer.
-If the pool call returns without reverting but reports failure, the tip has already been transferred; the DelegationPool source at the same revision credits it to the reserve when PoSA is inactive there or no stake exists.
-The contract records pooled, commission, fee, burned, unpaid, and success results.
-Live pool/reserve versions and their full settlement behavior remain to be pinned; the installed RewardHub source is not proof of their deployment.
+If `R + tip = 0`, record failure without calling the pool.
+Otherwise pass `R`, base commission plus tip and the beneficiary to the configured pool, sending the tip as value.
+The pool draws `R` from the reserve.
+RewardHub records the pooled, commission, fee, burned, unpaid and success results.
+
+| Pool outcome | Effect at Breakpoint |
+| --- | --- |
+| Revert | RewardHub catches the revert and retains the tip. |
+| Failure without a revert | The transfer stands. An inactive or empty pool credits the tip to the reserve. |
+| Successful settlement | The beneficiary receives the commission and tip, or the reserve receives them for a zero beneficiary. |
 
 ### Producer Eligibility During Maintenance
 
-With the cross-contracts v2.0.12 implementations, RewardHub uses `StakeHub.validatorToRewardOperator`.
-Under [OIP-56](oip-56.md#rewards-and-peer-eligibility), a suspended validator may still produce blocks while it remains in the consensus snapshot.
-Suspension alone preserves the operator's commission and tip even when its election power is zero.
-Unknown, revoked, jailed or blacklisted operators yield a zero beneficiary.
-On successful settlement the pool credits the commission and tip to the beneficiary's stake or sends them to ProtocolReserve for a zero beneficiary.
-This lookup depends on the installed contract versions.
+A suspended producer can still sign while in the [OIP-56 snapshot](oip-56.md#rewards-and-peer-eligibility).
+The installed StakeHub determines who receives the commission and tip.
+
+| Version | Lookup | Suspended producer with no other restriction |
+| --- | --- | --- |
+| Breakpoint | `validatorToActiveOperator` | Returns zero. The reserve receives both amounts. |
+| cross-contracts v2.0.12 | `validatorToRewardOperator` | Returns the operator. Successful settlement credits both amounts to its stake despite zero election power. |
+
+Both lookups return zero for unknown, revoked, jailed or blacklisted operators.
 
 ### Pool Settlement in v2.0.12
 
-RewardHub resolves the pool through `StakeHub.delegationPool()`.
-The [OIP-57 settlement rules](oip-57.md#block-reward-settlement) allocate the reward remaining after commission using the stake balances before the commission deposit.
-RewardHub routes the tip through a self-call to `distributeToPool`.
-If the pool reverts or returns an undecodable result, the self-call rolls back and RewardHub records the tip as retained.
-A valid response with `success = false` leaves the transfer in place.
-For example, an inactive or empty pool sends the tip to ProtocolReserve without drawing the scheduled reward.
+RewardHub resolves `StakeHub.delegationPool()` and forwards the tip through a self-call to `distributeToPool`.
+[OIP-57](oip-57.md#block-reward-settlement) allocates the remaining reward using stake balances before the commission deposit.
+
+A revert or undecodable response rolls back the self-call and leaves the tip in RewardHub.
+A valid `success = false` leaves the transfer intact.
+An inactive or empty pool sends the tip to ProtocolReserve without drawing `R`.
 
 ## Rationale
 
-Separating collection from settlement avoids calling every non-tip wei an execution-layer burn.
-Recording retained payments and pool outcomes prevents event consumers from treating attempted distribution as completed payment.
+The burn transfer can fail independently of fee collection.
+Tracking each settlement outcome lets indexers distinguish attempted payments from amounts actually received.
 
 ## Backwards Compatibility
 
-Non-PoSA blocks retain OIP-11 behavior; its statements about block rewards and blocks without transactions apply only to those blocks.
-Administrator-controlled parameters and proxy upgrades must be read at the historical state being executed.
-The initialization schedule is not a claim about current reward rates or circulating supply.
+OIP-11 rules for rewards and empty blocks apply only outside PoSA.
+Use proxy implementations and parameters at the execution block.
+The initial schedule alone cannot establish current rates or supply.
 
 ## Test Cases
 
@@ -111,13 +116,11 @@ The initialization schedule is not a claim about current reward rates or circula
 | Undecodable pool response in v2.0.12 | Roll back the pool call and retain the tip in RewardHub. |
 | Reward tier boundary | Use the entry active at the current block height. |
 
-These cases define verification work; they are not a report of passing runtime tests.
-
 ## Reference Implementation
 
 References to `to-nexus/cross-contracts` are [internal verification sources](../README.md#verification-sources) and require access to the cited repositories.
 
-Reference client: [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
+The reference client is [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
 
 - [Execution beneficiary and fee credits](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/state_transition.go).
 - [Fee sums and mandatory system call](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/consensus.go).
@@ -126,17 +129,18 @@ Reference client: [go-cross at revision 4c0838f](https://github.com/to-nexus/go-
 - [Existing distribution tests](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/consensus_test.go).
 - [Referenced RewardHub source](https://github.com/to-nexus/cross-contracts/blob/373dfdd9ec4b53f7f3efc0516a7b7cfaa7cab0f6/src/RewardHub.sol).
 
-Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-25/verification.md).
+See the [verification record](../assets/oip-25/verification.md) for tested cases and limits.
 
 ## Implementation and Activation
 
-PoSA selects the coinbase collection and RewardHub call.
-Reward start height, table entries, administrator, pool, burn address, and commission are contract/configuration data rather than a new activation decision in this Draft.
+PoSA selects coinbase collection and the RewardHub call.
+Read the reward schedule, administrator, pool, burn address and commission from historical configuration and state.
+Live pool and reserve versions remain unverified.
 
-This Draft schedules no new activation.
-Source settings and implementation presence do not establish historical deployment or the binaries running on a network.
+This Draft schedules no activation.
+Deployed versions and activation history remain unverified.
 
-Before advancing beyond Draft:
+The following checks remain before advancing beyond Draft.
 
 - Match the embedded RewardHub bytecode to the cited build and pin pool/reserve implementations and their funding rules.
 - Run balance-conservation, retained-payment, fee-delegation, and historical reward-tier integration tests.

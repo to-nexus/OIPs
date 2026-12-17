@@ -147,7 +147,7 @@ The pending `gasPrice` value is a fee cap rather than a confirmed execution pric
 This proposal does not add payer-aware arguments to the reference client's construction or simulation methods.
 Any future input extension must define its authorization, balance, and failure semantics explicitly.
 RPC changes described here do not modify OIP-2's transaction encoding, signatures, or block-validity rules.
-The separate [OIP-59 browser protocol](oip-59.md#transaction-results) returns ordered pool result codes and does not request automatic sponsorship.
+[OIP-59](oip-59.md#transaction-results) returns ordered pool results for browser submissions without requesting sponsorship.
 
 ## Test Cases
 

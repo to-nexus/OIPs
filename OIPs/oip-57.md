@@ -14,36 +14,33 @@ requires: 21, 25, 26, 56
 
 ## Abstract
 
-This proposal specifies how DelegationPool accounts for native stake, earned rewards and unbonding requests.
-It defines the order of reward settlement, compounding, transfers and slashing, including the transition to PoSA block rewards.
+DelegationPool tracks native stake, rewards and unbonding requests separately.
+This proposal defines how deposits, rewards, transfers, withdrawals and slashes change those balances across PoSA activation.
 
 ## Motivation
 
-A staking account can have funds in three states at the same block.
-StakeHub uses the staked balance for validator checks, the pool accrues rewards separately, and a withdrawal creates a claim that can still be slashed.
-Clients need to know which amounts earn rewards, when they count toward validator requirements and how much is available to claim.
+Only staked funds count toward validator requirements.
+Uncompounded rewards can increase a withdrawal, and even a matured payout can still be slashed.
+Clients need all three balances to calculate what an account can claim.
 
 ## Specification
 
 ### Account Balances
 
-Use integer wei for every amount.
-Read all values at the same block.
+Read all values at the same block in integer wei.
 
-| Pool view | Amount |
-| --- | --- |
-| `balanceOf(account)` | Staked balance `B`, including rewards already restaked and commissions credited as stake. |
-| `earned(account)` | Rewards accrued under the stored reward index and still held for the account. |
-| `getUnbondingInfo(account)` | Ordered pairs of payout amount and maturity timestamp. |
-| `totalStaked()` and `totalSupply()` | The sum `S` of all staked balances. Both exclude unbonding payouts and rewards awaiting compounding. |
+| Pool view | StakeHub view | Amount |
+| --- | --- | --- |
+| `balanceOf(account)` | `getStakedAmount` | Stake `B`, including restaked rewards and commissions. |
+| `earned(account)` | `getEarnedReward` | Uncompounded rewards at the stored index. |
+| `getUnbondingInfo(account)` | `getUnbondingInfo` | Ordered payout amounts and maturity timestamps. |
+| `totalStaked()` or `totalSupply()` | `getTotalStaked` | Sum `S` of all staked balances, excluding unbonding payouts and uncompounded rewards. |
 
-StakeHub exposes these values through `getStakedAmount`, `getEarnedReward`, `getUnbondingInfo` and `getTotalStaked`.
-Only `B` counts for [registration](oip-55.md#registration), [election power](oip-22.md#activation-and-state-inputs), [unjailing](oip-56.md#jail-and-release) and the [peer stake check](oip-28.md#identity-and-eligibility).
+Only `B` counts for [OIP-55 registration](oip-55.md#registration), [OIP-22 election power](oip-22.md#activation-and-state-inputs), [OIP-56 release from jail](oip-56.md#jail-and-release) and [OIP-28 peer eligibility](oip-28.md#identity-and-eligibility).
 
 ### Callers and Deposits
 
-StakeHub at `0x1002` can call the pool independently of the configured router.
-The pool checks its immediate caller.
+The pool checks its immediate caller and authorizes StakeHub (`0x1002`) independently of the router.
 
 | Pool entry point | Authorized callers |
 | --- | --- |
@@ -53,14 +50,15 @@ The pool checks its immediate caller.
 | `distributeReward` | The configured `rewardDistributor`, initially RewardHub at `0x1003` |
 | `slash` | StakeHub only |
 
-StakeHub's user-facing staking calls require an unpaused contract and a caller outside the blacklist.
-`stake()` credits the caller and `stakeFor(account)` credits the specified account, which must also be outside the blacklist.
+StakeHub requires an unpaused contract and a caller outside the blacklist.
+`stake()` credits the caller and `stakeFor(account)` credits the designated account.
 Both require `msg.value >= minStake`.
-The pool requires a nonzero account and a positive deposit.
-[OIP-55](oip-55.md#registration) specifies the separate registration deposit and resulting minimum balance check.
+The designated account must also be outside the blacklist.
+[OIP-55](oip-55.md#registration) covers the separate registration deposit.
 
-Update the pool and checkpoint the beneficiary before increasing its balance and `S` by the deposit.
-If `S` was zero, repeat the update and checkpoint after the deposit to account for any outstanding rewards from before PoSA.
+Reject a zero account or amount.
+Update the pool and checkpoint the beneficiary before increasing `B` and `S`.
+If `S` was zero, repeat the update and checkpoint to settle outstanding pre-PoSA rewards.
 
 ### Reward Index and Rounding
 
@@ -74,11 +72,10 @@ allocated = ceil(delta * S / P)
 dust      = Q - allocated
 ```
 
-Add `dust` to `undistributedRewards`.
-The owner may sweep that counter to ProtocolReserve as unpaid rewards, resetting the counter to zero.
-A fraction that can contribute to a later account payout must remain in the pool.
+Add `dust` to `undistributedRewards`, retaining any fraction that could fund a later payout.
+The owner may sweep the counter to ProtocolReserve as unpaid rewards and reset it to zero.
 
-For an account with stored reward `R` and last paid index `J`, the earned amount includes the change in the index since the last checkpoint.
+Compute earned rewards from the stored amount `R` and last paid index `J`.
 
 ```text
 earned = R + floor(B * (I - J) / P)
@@ -89,10 +86,8 @@ Checkpoint an account before changing its stake so its new balance earns only su
 
 ### Transition to PoSA
 
-The pool uses its own activation height `A`.
-PoSA is active in the pool when `A != 0` and `block.number >= A`.
-The owner can set a future height until activation.
-This height is separate from the client predicate in [OIP-22](oip-22.md#activation-and-state-inputs).
+The pool activates PoSA when `A != 0` and `block.number >= A`, independently of [OIP-22](oip-22.md#activation-and-state-inputs).
+Until activation the owner can set `A` to a future height.
 
 Initialize `lastRewardBlock` to `startBlock - 1` if the start block is in the future, otherwise to the initialization block.
 For a pool update at height `h`, let `L` be the previous `lastRewardBlock`.
@@ -113,90 +108,90 @@ From activation it returns `earned`, even if the next state update still needs t
 
 ### Block Reward Settlement
 
-Let `W` denote the scheduled reward and `T` the tip passed to the pool under [OIP-25](oip-25.md).
-RewardHub supplies `T` as call value and includes it in the pool commission `C`.
-RewardHub skips this call when `W + T == 0`.
-On entry, the pool settles any outstanding rewards from before activation.
+Under [OIP-25](oip-25.md), RewardHub passes scheduled reward `W` and commission `C`, which includes tip `T` sent as call value.
+RewardHub skips the call when `W + T == 0`.
 
-- If PoSA is inactive or `S == 0`, send the tip to ProtocolReserve as unpaid, skip the withdrawal of `W` and return failure.
-- Otherwise withdraw `W` from CrossReserve when positive.
-  If `W + T == 0` or `C > W + T`, send the available total to ProtocolReserve as unpaid and return failure.
-- Allocate `Q = W + T - C` through the index before crediting commission.
-  When `C > 0`, checkpoint a nonzero beneficiary at the updated index and deposit `C` as stake.
-  If the beneficiary is zero, send the commission to ProtocolReserve as unpaid.
-  A zero commission requires no beneficiary checkpoint.
-  Return success.
+Settle outstanding pre-activation rewards first, then apply these steps in order.
 
-The result is `(pooled, commissionPaid, unpaid, success)`.
-On success the first three values sum to `W + T`, with rounding dust included in `pooled`.
-[OIP-25](oip-25.md#pool-settlement-in-v2012) covers how RewardHub handles a revert or malformed result.
+1. If PoSA is inactive or `S == 0`, send `T` to ProtocolReserve as unpaid and return failure without drawing `W`.
+2. Withdraw positive `W` from CrossReserve.
+   If `W + T == 0` or `C > W + T`, send the available total to ProtocolReserve as unpaid and return failure.
+3. Allocate `Q = W + T - C` through the index before crediting commission.
+   For positive `C`, checkpoint the beneficiary at the new index and credit `C` as stake, or send `C` to ProtocolReserve as unpaid for a zero beneficiary.
+   Zero commission requires no checkpoint.
+   Return success.
+
+Return `(pooled, commissionPaid, unpaid, success)`.
+On success the first three values sum to `W + T`, including rounding dust in `pooled`.
+[OIP-25](oip-25.md#pool-settlement-in-v2012) covers reverts and malformed results.
 
 ### Unbonding, Cancellation and Claim
 
 `unstake(x)` calls `withdraw` for the caller.
-Require `0 < x <= B` and space for one more request under `maxUnbondingCount`.
-For each of `maxUnbondingCount` and `unbondingPeriod`, the pool queries StakeHub first.
-It uses the router if StakeHub has no code or the call reverts.
-A zero count limit disables the pool's count check.
-The v2.0.12 StakeHub initializes the limit to 10 and the period to 14 days.
-Its setters require positive values and cap them at 100 requests and 30 days respectively.
+Require `0 < x <= B` and room for another request.
+Read each parameter from StakeHub, falling back to the router if StakeHub has no code or the call reverts.
+
+| Parameter | StakeHub v2.0.12 default | Setter range |
+| --- | --- | --- |
+| `maxUnbondingCount` | 10 requests | 1 to 100. A returned zero disables the pool's count check. |
+| `unbondingPeriod` | 14 days | Positive, up to 30 days. |
 
 Update the pool and checkpoint the account.
-Realize all of `R` for a full withdrawal or `floor(R * x / B)` for a partial withdrawal, using the balance before withdrawal.
-Subtract the realized reward from `R` and subtract `x` from both `B` and `S`.
+Realize all of `R` for a full withdrawal or `floor(R * x / B)` for a partial withdrawal, using the original `B`.
+Deduct that reward from `R` and `x` from both `B` and `S`.
 
-- Before pool activation, deposit the realized reward in ProtocolReserve as a forfeiture and queue `x`.
-- From activation, queue `x` plus the realized reward.
+| Pool state | Queued payout |
+| --- | --- |
+| Before activation | Queue `x` and forfeit the realized reward to ProtocolReserve. |
+| From activation | Queue `x` plus the realized reward. |
 
-Store the payout with `unbondTime = block.timestamp + unbondingPeriod`.
-Later period changes leave the stored time intact.
-Apply the [OIP-56 jail rules](oip-56.md#jail-and-release) to the remaining stake.
-If jail reverts, the withdrawal also reverts.
+Fix `unbondTime = block.timestamp + unbondingPeriod` at withdrawal, regardless of later parameter changes.
+Apply the [OIP-56 jail rules](oip-56.md#jail-and-release) to remaining stake.
+A jail failure reverts the withdrawal.
 
-Before maturity, `cancelUnstake(index, expectedAmount, expectedUnbondTime)` requires an exact match at the current index.
-Remove that request, preserve the order of the rest and deposit the entire payout back as stake using the deposit checkpoint rules.
-Cancellation leaves jail status unchanged.
+- **Before maturity**, `cancelUnstake(index, expectedAmount, expectedUnbondTime)` requires an exact match at the current index.
+  Remove the request and redeposit the entire payout under the deposit checkpoint rules.
+  Jail status stays unchanged.
+- **At or after maturity**, `claimUnstake` pays all matured requests in one transfer.
+  StakeHub defaults a missing or zero recipient to the caller and checks the recipient against the blacklist.
+  Revert for an empty queue, no matured request or a failed transfer.
 
-At or after maturity, `claimUnstake` pays all matured requests in one transfer and preserves the relative order of the others.
-StakeHub checks the recipient against the blacklist.
-An omitted or zero recipient selects the caller.
-Revert if the queue is empty, no request has matured or the transfer fails.
+Both operations preserve the relative order of remaining requests.
 
 ### Compounding and Transfers
 
 `restakeReward()` calls `compound` for the caller.
 Explicit compounding requires active PoSA and a positive reward after checkpointing.
-Clear the accrued reward and deposit it as stake.
-The longer `compoundFor` overload may assign up to the full reward to a commission beneficiary.
-Deposit the remainder for the account and checkpoint the beneficiary before crediting any positive commission to its stake.
-A positive commission requires a nonzero beneficiary.
-The pool returns the full reward before commission.
-The smart account path in `RestakeManager.restakeReward()` also requires the reward to exceed its configured commission.
+Clear the reward and redeposit it as stake.
 
-StakeHub permits `transferStake(recipient, amount)` only when its configured `stakeTransferAccount` is nonzero and is either the caller or recipient.
-The recipient must be outside the blacklist.
-A separate pool `stakeTransferor` cannot transfer from an account for which `StakeHub.getValidatorAddress` returns a nonzero address, even after revocation.
+The longer `compoundFor` overload can assign up to the full reward as commission.
+Deposit the remainder for the account.
+For a positive commission, require a nonzero beneficiary and checkpoint it before crediting its stake.
+The pool returns the gross reward.
+`RestakeManager.restakeReward()` additionally requires the reward to exceed its configured commission.
 
-Require distinct, nonzero accounts.
-Update the pool, checkpoint the sender, compound any sender reward and checkpoint the recipient.
-Before PoSA, a positive reward makes this transfer revert, while a zero reward requires no compounding.
-Resolve `type(uint256).max` to the sender's entire balance after compounding.
-Move a positive amount up to that balance without changing `S` or moving unbonding requests.
-Return the reward compounded, which can differ from the amount transferred.
-StakeHub reverts the whole call if a registered, unrevoked sender would fall below `minValidatorStake`.
+| Transfer path | Restrictions |
+| --- | --- |
+| `StakeHub.transferStake(recipient, amount)` | The nonzero `stakeTransferAccount` must be the caller or recipient. The recipient must be outside the blacklist. A registered, unrevoked sender must retain `minValidatorStake` or the call reverts. |
+| Pool `stakeTransferor` | Reject senders with a nonzero `StakeHub.getValidatorAddress`, even after revocation. |
+
+Require distinct nonzero accounts and update the pool.
+Checkpoint the sender, compound any sender reward, then checkpoint the recipient.
+Before PoSA a positive reward reverts the transfer and zero requires no compounding.
+Resolve `type(uint256).max` to the full post-compounding balance.
+Move a positive amount up to that balance, preserving `S` and the unbonding queues.
+Return the reward compounded, which may differ from the transfer amount.
 
 ### Slashing
 
-For an [OIP-26 penalty](oip-26.md), require a nonzero operator and a positive requested amount.
+For an [OIP-26 penalty](oip-26.md), require a nonzero operator and positive request.
 Update the pool and checkpoint the operator.
-Take the requested amount first from `B`, reducing `S` by the same amount.
-Then consume unclaimed payouts in array order, including matured requests.
-Remove exhausted requests and retain the original maturity of any reduced request.
-The separate reward balance `R` remains intact.
+Take stake first, reducing `B` and `S` equally, then consume unclaimed payouts in queue order regardless of maturity.
+Remove exhausted requests, preserve the maturity of partial requests and leave `R` intact.
 
-Send any positive amount recovered to ProtocolReserve as slashed funds.
-Return the amount recovered, which can be zero or less than requested.
-A subsequent jail failure rolls back the pool changes even when ValidatorSlash records a deferred penalty.
+Send positive recoveries to ProtocolReserve as slashed funds.
+Return the amount recovered, possibly zero or less than requested.
+A subsequent jail failure rolls back the slash even if ValidatorSlash defers the penalty.
 
 ## Rationale
 
@@ -206,8 +201,7 @@ Matching the stored payout and time on cancellation protects callers when a slas
 
 ## Backwards Compatibility
 
-The [Breakpoint initialization](oip-21.md) supplies a pool address to the system contracts.
-It does not select a DelegationPool implementation.
+The [OIP-21 Breakpoint initialization](oip-21.md) supplies a pool address without selecting its implementation.
 The pool source at `373dfdd` used a different dust calculation, allowed the router to slash and lacked `cancelUnbonding`, `transferStake` and `compoundFor`.
 Use the ABI and accounting rules of the implementation active at the queried block.
 

@@ -1,8 +1,6 @@
 # OIP-39 Implementation Verification
 
-This record describes source inspection performed against [go-cross revision 4c0838f][baseline].
-It is supporting evidence for [OIP-39](../../OIPs/oip-39.md), not a definition of protocol requirements or proof of network activation.
-The original inspection took place on 2026-10-29.
+The original [OIP-39](../../OIPs/oip-39.md) inspection used [go-cross revision 4c0838f][baseline] on 2026-10-29.
 
 ## Source Inspection
 
@@ -19,14 +17,14 @@ The original inspection took place on 2026-10-29.
 
 ## Validator Registration Checks on 2026-12-17
 
-The [go-cross v1.5.0 Osaka map](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/vm/contracts.go) selected the repriced verifier with both Breakpoint and Osaka active.
-The [OIP-55 integration checks](../oip-55/verification.md#local-evm-integration) confirmed a `154000` gas charge for its 176-byte input and exercised registration and signer rotation.
+With both forks active, the [go-cross v1.5.0 Osaka map](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/vm/contracts.go) took precedence.
+[OIP-55 tests](../oip-55/verification.md#local-evm-integration) checked registration, signer rotation and the `154000` gas cost for 176 bytes.
 
 ## Verification Limits
 
 The original inspection at `4c0838f` did not run Go or Solidity tests.
-Adopted EIP behavior was compared with go-ethereum v1.16.9 source and the cited EIP text; upstream conformance tests were not run.
-No historical replay, network activation, deployed binary, or minimum release was verified.
+The EIP comparison used go-ethereum v1.16.9 source and the cited EIPs without running upstream conformance tests.
+Historical replay, network activation, deployed binaries and minimum releases remain unverified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
 [params-config-go]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/config.go

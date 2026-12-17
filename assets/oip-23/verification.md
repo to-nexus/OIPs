@@ -2,16 +2,12 @@
 
 This record supports [OIP-23](../../OIPs/oip-23.md).
 
-## BreakpointBravo Checks on 2026-12-17
+## Related Checks on 2026-12-17
 
-The [v1.5.0 encoder and hash filter](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/types/istanbul.go) keep both trailing signer lists in place when the ninth field carries a parent certificate.
-The child commits to all three certificate fields.
-The [OIP-53 checks](../oip-53/verification.md) cover canonical bitsets, quorum and a valid alternative aggregate signature for one parent.
-
-## Validator Registration Checks on 2026-12-17
-
-The [OIP-55 integration checks](../oip-55/verification.md#local-evm-integration) exercised BLS possession checks through `0xc0` with go-cross v1.5.0 and cross-contracts v2.0.12.
-Registration rejected a proof for a different operator or chain, including when a ValidatorAccount forwarded the call.
+| Check | Observed result |
+| --- | --- |
+| [Parent certificates](../oip-53/verification.md) | The [v1.5.0 filter](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/types/istanbul.go) preserves both signer positions and all three certificate fields. Tests covered canonical bitsets, quorum and a valid alternative aggregate signature. |
+| [BLS registration](../oip-55/verification.md#local-evm-integration) | With go-cross v1.5.0 and cross-contracts v2.0.12, `0xc0` rejected possession proofs for another operator or chain, including calls through ValidatorAccount. |
 
 ## Original Inspection
 
@@ -47,8 +43,8 @@ No runtime tests were run for this clarification.
 The domain separation tag was read from the Prysm v5.3.2 source used by the client.
 No independent aggregate-signature vector was produced.
 The original inspection did not run Go or Solidity tests.
-Contract sources are those named by the client's installation registry. They were not rebuilt to prove byte-for-byte agreement with the embedded runtime, and no deployment inventory was verified.
-No historical replay, network activation, deployed binary, or minimum release was verified.
+The registry's contract sources were neither rebuilt against embedded bytecode nor checked against live deployments.
+Historical replay, network activation, deployed binaries and minimum releases remain unverified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
 [core-types-istanbul-go]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/types/istanbul.go

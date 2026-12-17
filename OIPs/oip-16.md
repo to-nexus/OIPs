@@ -235,7 +235,7 @@ The reference service also exposes a deprecated `gasabs_whitelist` method with o
 An unchanged-version response must not erase the client's cached lists.
 Clients must accept a successful original-transaction response without mislabeling it as sponsored.
 Existing independently signed wrappers remain valid without GasAbs, subject to OIP-2 and the receiving node's admission policy.
-For example, [OIP-59](oip-59.md#transaction-submission) submits signed transactions directly to the pool without calling the sponsorship service.
+The [OIP-59 browser protocol](oip-59.md#transaction-submission) submits signed transactions directly to the pool without GasAbs.
 No new transaction type, receipt field, or consensus fork is introduced.
 
 ## Test Cases

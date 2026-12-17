@@ -1,6 +1,6 @@
 # OIP-54 Implementation Verification
 
-These checks support [OIP-54](../../OIPs/oip-54.md) and were performed on 2026-12-17.
+Checks for [OIP-54](../../OIPs/oip-54.md) ran on 2026-12-17.
 
 ## Release Boundary
 
@@ -18,7 +18,6 @@ The method rejects the negative values used internally for block tags.
 ## Client Test
 
 The [existing regression test](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/internal/ethapi/crossapi_test.go) passed on go-cross v1.5.0 with Go 1.27.1 on darwin/arm64.
-Run this command from the root of that release.
 
 ```sh
 go test -mod=readonly -count=1 -v ./internal/ethapi -run '^TestCrossAPI_GetCheckpointProof$'
@@ -52,8 +51,7 @@ The verifier rejected the old root, old sibling paths, a changed block number or
 
 ## Additional Local Checks
 
-A temporary Go test generated every proof for ranges of 2 through 70 blocks starting at height 100.
-All 2,484 proofs had the expected length and element widths and reconstructed the client tree root.
+For every range length from 2 to 70 starting at height 100, a temporary Go test verified proof lengths, sibling widths and the reconstructed root for all 2,484 proofs.
 
 A separate subtest used the in-process JSON-RPC HTTP handler with synthetic headers.
 It checked both example proof lengths, retention of the zero node, the 2- and 86,400-block limits and a range ending at `2^63 - 1`.
@@ -61,5 +59,5 @@ The handler rejected all five block tags, malformed quantities, a height above t
 
 ## Verification Limits
 
-The additional tests used a temporary harness outside the client release.
+The release excludes the temporary harness.
 The checks did not contact a live provider, verify a published checkpoint, execute a downstream verifier contract or establish when any service switched formats.

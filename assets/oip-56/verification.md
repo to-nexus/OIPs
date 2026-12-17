@@ -1,6 +1,6 @@
 # OIP-56 Implementation Verification
 
-These checks support [OIP-56](../../OIPs/oip-56.md) and were performed on 2026-12-17.
+Checks for [OIP-56](../../OIPs/oip-56.md) ran on 2026-12-17.
 References to `to-nexus/cross-contracts` are [internal verification sources](../../README.md#verification-sources) and require repository access.
 
 ## Source Revisions
@@ -36,7 +36,7 @@ All 157 tests passed with Foundry 1.9.0 and Solidity 0.8.30.
 | [RewardHub](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/test/RewardHub.t.sol) | 35 | Pool calls and settlement outcomes. |
 | [ValidatorAccount](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/test/ValidatorAccount.t.sol) | 9 | Manager permissions and forwarding. |
 
-In go-cross v1.5.0 run the following tests.
+Run the client tests in go-cross v1.5.0.
 
 ```sh
 go test ./consensus/istanbul/engine ./consensus/istanbul/backend -count=1 \
@@ -44,7 +44,7 @@ go test ./consensus/istanbul/engine ./consensus/istanbul/backend -count=1 \
 ```
 
 All 13 [engine tests](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/consensus_test.go) and one [backend test](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/backend/backend_test.go) passed with Go 1.27.1 on darwin/arm64.
-These checks cover client decisions and contract call inputs separately from Solidity execution.
+These tests checked client decisions and call inputs separately from Solidity execution.
 
 ## Additional Transition Checks
 
@@ -59,28 +59,17 @@ They used the `StakeHubTest` fixture with the real ValidatorSet implementation a
 
 With the current address, enough stake and no blacklist entry, `isEligibleValidator` returned true during suspension, during jail after blacklist removal and after revocation.
 
-## Delegation Pool Checks on 2026-12-17
+## Related Checks
 
-The [OIP-57 validator example](../oip-57/verification.md#additional-accounting-checks) confirmed that cancellation restored the stake threshold while jail persisted.
-After revocation, the separate pool transferor still failed the validator-address check.
-The operator could transfer the entire balance through StakeHub to the designated transfer account.
-
-## Validator Suspension RPC Checks on 2026-12-17
-
-The [OIP-58 local RPC checks](../oip-58/verification.md#local-rpc-checks) set and cleared maintenance through `admin_suspendIstanbulValidator`.
-With both the embedded contracts and the v2.0.12 runtimes, `getValidatorSuspendInfo(operator)` returned `(2000000000, true)` and then `(0, false)`.
-These reads checked contract state without advancing a live Istanbul council.
-
-## Browser Transaction Checks on 2026-12-17
-
-The [OIP-59 browser policy](../../OIPs/oip-59.md#browser-admission) uses the local OIP-28 eligibility result.
-The [protocol checks](../oip-59/verification.md#in-process-protocol-checks) exercised an eligible local address with a controlled checker.
-They did not combine a live suspension transaction with a browser connection.
+| Check | Observed result |
+| --- | --- |
+| [Stake and jail](../oip-57/verification.md#additional-accounting-checks) | Cancellation restored minimum stake but left jail in effect. After revocation the pool transferor remained blocked, while StakeHub allowed a full transfer to the designated account. |
+| [Suspension RPC](../oip-58/verification.md#local-rpc-checks) | With both embedded and v2.0.12 runtimes, `admin_suspendIstanbulValidator` set and cleared maintenance. `getValidatorSuspendInfo(operator)` returned `(2000000000, true)` then `(0, false)` without a live council update. |
+| [Browser admission](../../OIPs/oip-59.md#browser-admission) | The [protocol checks](../oip-59/verification.md#in-process-protocol-checks) used a controlled OIP-28 eligibility result without a concurrent live suspension. |
 
 ## Verification Limits
 
 The release commands exclude the three temporary tests.
 The StakeHub fixture substitutes an accepting verifier at `0xc0` for registration.
 See the [OIP-55 EVM checks](../oip-55/verification.md#local-evm-integration) for proof verification.
-No live proxies, peer connections or historical blocks were inspected.
-The checks did not produce an epoch block with a concurrent maintenance transaction against the v2.0.12 contracts.
+The tests excluded live proxies, peers, historical blocks and a v2.0.12 epoch block containing a maintenance transaction.

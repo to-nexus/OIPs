@@ -14,24 +14,21 @@ requires: 5, 22, 23, 26, 35
 
 ## Abstract
 
-From BreakpointBravo, an Istanbul block with a PoSA parent carries a commit certificate for that parent.
-The child commits to the certificate in both its block hash and its commit-signing hash.
-This gives the offline penalty calculation a common record of the round and participating validators.
+From BreakpointBravo, each Istanbul block with a PoSA parent commits to the parent's round, signer set and aggregate signature.
+Verifiers use this certificate to compute the same offline penalties.
 
 ## Motivation
 
-Two nodes can store the same parent hash with different valid commit rounds or signer sets.
-The parent hash excludes those fields so a proposer can form the block before collecting votes.
-If each node uses its local seals to compute penalties, the nodes can expect different system transactions for the same child.
-A proposer can resolve the ambiguity by including one verifiable certificate in the child.
+A parent's block hash excludes its final round and seals.
+Two nodes can therefore store different valid commits for the same hash and derive different penalty transactions from their local copies.
+A certificate in the child gives both nodes the same evidence.
 
 ## Specification
 
 ### Presence Rule
 
-Let `C` be a non-genesis header and `P` its parent.
-Evaluate BreakpointBravo under [OIP-35](oip-35.md) on `C` and Istanbul PoSA under [OIP-22](oip-22.md) on `P`.
-The reference client requires `IstanbulExtra.ParentCommit` exactly when `IsBreakpointBravo(C.Number, C.Time) && IsIstanbulPoSA(P.Number, P.Time)` holds.
+For a non-genesis child `C` and its parent `P`, evaluate [OIP-35 BreakpointBravo](oip-35.md) on `C` and [OIP-22 PoSA](oip-22.md) on `P`.
+The reference predicate for `IstanbulExtra.ParentCommit` is `IsBreakpointBravo(C.Number, C.Time) && IsIstanbulPoSA(P.Number, P.Time)`.
 
 | BreakpointBravo on C | PoSA on P | Required encoding |
 | --- | --- | --- |
@@ -39,14 +36,13 @@ The reference client requires `IstanbulExtra.ParentCommit` exactly when `IsBreak
 | Yes | No, including genesis | Omit the certificate. |
 | Yes | Yes | Include exactly one certificate. |
 
-A missing required certificate or an unexpected certificate invalidates the header.
-The first Bravo block requires a certificate for a PoSA parent that predates Bravo.
-If PoSA and Bravo start together, the first PoSA block has no PoSA parent.
+Reject any deviation from this table.
+The first Bravo block needs a certificate if its parent was already PoSA.
+Simultaneous activation of PoSA and Bravo leaves the first block without a certificate.
 
 ### Encoding and Hashing
 
-Append `parentCommit` as the ninth element of the [OIP-23](oip-23.md) extra-data list.
-With the certificate present, the child encodes the following list.
+A certificate extends the [OIP-23](oip-23.md) extra-data list to nine elements.
 
 ```text
 [vanity, validators, vote, round, committedSeals, randomReveal,
@@ -55,14 +51,13 @@ With the certificate present, the child encodes the following list.
 
 - `parentRound` is an unsigned 32-bit integer.
 - `parentSignersBitset` uses the list of unsigned 64-bit words and bit numbering of OIP-23.
-- `parentSeal` is a single 96-byte compressed BLS signature, taken from the sole entry in the parent's committed-seal list.
+- `parentSeal` is the parent's sole committed seal, a 96-byte compressed BLS signature.
 
-The encoder MUST include both preceding list positions, even when empty.
-When the certificate is absent, omit the ninth element entirely and follow OIP-23.
+With a certificate, the encoder MUST include both preceding lists, even when empty.
+Otherwise omit the ninth element and follow OIP-23.
 
-Use the filtered header `F` from [OIP-5](oip-5.md) with the OIP-35 signer-key rule.
-For a child carrying a certificate, clear only the child's own seals and signer bits and set its round to `r`.
-Both hashes MUST preserve the entire certificate, including at non-epoch heights where `signers` is empty.
+Apply the [OIP-5](oip-5.md) header filter `F` with the OIP-35 signer-key rule.
+Both hashes MUST preserve the entire parent certificate, even when `signers` is empty.
 
 ```text
 F(C, r).extraData = RLP([vanity, validators, vote, r, [], randomReveal, [], signers, parentCommit])
@@ -86,26 +81,23 @@ A verifier MUST check the parent link and validate the certificate during both p
 
 An implementation MAY reuse successful verification of the parent's own seal if its round, bitset and aggregate signature all match the certificate exactly.
 A verifier MUST check a different certificate for the same parent in full and accept it if valid.
-A verifier cannot perform this full check without the parent and its signing snapshot.
 
 ### Offline Penalties
 
-[OIP-26](oip-26.md) reads the committed round from the child and excludes proposers who signed a recent certified commit.
-Start with the certificate in `C` and walk backwards for at most `2N` certificates, stopping at the first header without one.
-Keep `N` fixed to the size of the set authorized to seal `P`.
-Interpret each bitset with the snapshot for its own certified block.
-If all candidates are excluded, there is no `slashOffline` call.
+[OIP-26](oip-26.md) uses the certified round to identify missed proposers and excludes recent signers.
+The scan starts at `C`, spans at most `2N` consecutive certificates and stops at the first gap.
+Keep `N` fixed for the window and resolve each bitset against its own signing snapshot.
+If no targets remain, omit `slashOffline`.
 
 ## Rationale
 
+The signature authenticates both the round and the selected keys.
 A round alone would leave signer participation unverified.
-Including the complete certificate allows an independent node to validate both facts without retrieving other nodes' copies of the parent.
 
 ## Backwards Compatibility
 
-Blocks before BreakpointBravo retain their prior hash and penalty rules.
-A decoder limited to eight elements cannot process a required ninth element.
-Clients must coordinate the change with [OIP-37](oip-37.md).
+Earlier blocks retain their hash and penalty rules.
+Eight-element decoders need an upgrade before the first required certificate.
 
 ## Test Cases
 
@@ -138,18 +130,14 @@ The [verification record](../assets/oip-53/verification.md) includes a signed te
 
 ## Implementation and Activation
 
-Block producers, importing clients and independent header verifiers must use the same fork configuration.
-The [OIP-37 presets](oip-37.md#activation-and-included-rules) describe the client configuration.
-The first activated blocks and deployed client versions remain unverified.
-No additional timestamp or contract upgrade is required by this specification.
-Historical replay across activation and a simultaneous validator rotation remain to be checked.
+Producers, importers and header verifiers must coordinate on the [OIP-37](oip-37.md#activation-and-included-rules) fork settings.
+No additional timestamp or contract upgrade is required.
+Deployed versions, first activated blocks and historical replay across a simultaneous validator rotation remain unverified.
 
 ## Security Considerations
 
-Trusting a matching parent hash alone would admit unauthenticated signer claims.
-Only previously verified seals qualify for the reuse rule.
-A certificate proves participation by the selected keys.
-An omitted validator might also have signed, so absence alone cannot establish that the validator was offline.
+Matching the parent hash alone cannot justify reusing a verified seal.
+The certificate proves that the selected keys signed, but omitted validators may also have signed.
 
 ## Copyright
 

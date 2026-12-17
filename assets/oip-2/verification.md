@@ -1,7 +1,6 @@
 # OIP-2 Implementation Verification
 
-This record describes checks performed on 2026-10-28 against [go-cross revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
-It is supporting evidence for [OIP-2](../../OIPs/oip-2.md), not a definition of protocol requirements or proof of network activation.
+The original [OIP-2](../../OIPs/oip-2.md) checks on 2026-10-28 used [go-cross revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
 
 ## Existing Regression Tests
 
@@ -39,9 +38,9 @@ These temporary checks targeted `buyGas` and are not permanent regression tests 
 
 ## Browser Transaction Checks on 2026-12-17
 
-The [OIP-59 loopback tests](../oip-59/verification.md#local-webtransport-checks) submitted the signed [fixture](fee-delegation.json) through `webtx/1`.
-After accepting the wrapper, the pool reported the sender transaction as already known and retained the wrapper.
-With an unfunded payer on a fresh node, the pool rejected the wrapper and accepted the sender transaction in the same batch.
+The [OIP-59 loopback tests](../oip-59/verification.md#local-webtransport-checks) used both encodings from the [fixture](fee-delegation.json).
+With the wrapper in the pool, `webtx/1` reported the sender transaction as already known.
+With an unfunded payer and an empty pool, only the sender transaction in the batch succeeded.
 
 ## Verification Limits
 

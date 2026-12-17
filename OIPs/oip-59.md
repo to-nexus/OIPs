@@ -14,22 +14,21 @@ requires: 2, 28
 
 ## Abstract
 
-`webtx/1` lets a browser send signed transactions to a ONEchain node over a single WebTransport stream.
-The node checks whether it accepts anonymous peers, submits one batch to its transaction pool, replies in input order and closes the connection.
-Each result describes local pool admission and gives no guarantee of inclusion or execution.
+`webtx/1` lets an anonymous browser submit one batch of signed transactions over WebTransport.
+The node reports local pool admission in input order and closes the session.
+Acceptance guarantees neither inclusion nor execution.
 
 ## Motivation
 
-A wallet with a signed transaction needs a way to submit it without running a full peer or relying on a JSON-RPC endpoint.
-Browser clients can use WebTransport over QUIC without holding a persistent node key.
-A short exchange limits the work requested of the node and lets validators apply a separate admission rule to anonymous clients.
+A wallet can submit signed transactions over QUIC without a persistent node key or a JSON-RPC endpoint.
+A single exchange bounds the work per session and lets validators restrict anonymous access.
 
 ## Specification
 
 ### Session Establishment
 
 The reference server advertises its QUIC port in the `quic` entry of its Ethereum Node Record (ENR).
-The `qh` entry contains the 32-byte SHA-256 digest of the current DER-encoded TLS certificate followed by the corresponding digest of the next certificate.
+The `qh` entry holds two 32-byte SHA-256 digests of DER-encoded TLS certificates, ordered current then next.
 Clients using these hashes MUST authenticate the record for the intended node and match the server certificate against one of the two digests.
 
 1. Open a WebTransport session over HTTP/3 at `https://<host>:<port>/devp2p`.
@@ -39,36 +38,33 @@ Clients using these hashes MUST authenticate the record for the intended node an
 3. The client MUST check that the list contains `webtx/1` before submitting.
    With the reference client's protocol set, offering `"eth/68", "webtx/1", "istanbul/100"` selects only `["webtx/1"]`.
 
-The server assigns a random 32-byte identifier to the connection.
-The browser supplies no devp2p identity and exchanges no Hello, [eth Status](oip-12.md#status-handshake) or consensus messages.
-The capability list carries no chain ID, genesis hash or fork ID.
-Clients MUST select the intended network before signing.
+The server assigns a random 32-byte ID without a devp2p identity exchange, Hello, [OIP-12 Status](oip-12.md#status-handshake) or consensus messages.
+Clients MUST select the network before signing because the capability list omits the chain ID, genesis hash and fork ID.
 
 ### Browser Admission
 
-The node checks its own validator eligibility under [OIP-28](oip-28.md#identity-and-eligibility).
-It MUST NOT use the browser's random identifier as a validator address.
-A trusted or static node designation grants no exception to an anonymous session.
+Check the node's own [OIP-28 eligibility](oip-28.md#identity-and-eligibility) after capability selection and again before pool admission.
+The node MUST NOT treat the random browser ID as a validator address.
+Static and trusted peer exceptions do not apply.
 
 | Local status | At protocol start | Immediately before pool admission |
 | --- | --- | --- |
 | Permission checker absent or local node ineligible | Read one submission. | Pass the batch to the pool. |
 | Local node eligible or lookup returns an error | Disconnect with `DiscUselessPeer` and no result. | Return code `7` for every item and leave the pool untouched. |
 
-Capability selection precedes the first check.
-A local lookup error blocks browser access even though the [authenticated peer policy](oip-28.md#admission-decision) allows synchronization in that case.
-The reference checker reports a missing current header as ineligible without an error.
-Both checks use the same validator checker, including its [eligibility caches](oip-28.md#reference-timing).
-An operator can remain eligible under OIP-28 during [maintenance](oip-56.md#rewards-and-peer-eligibility), so its node can still refuse browser submissions.
+A lookup error blocks browser access even when the [authenticated peer policy](oip-28.md#admission-decision) permits synchronization.
+A missing current header returns ineligible without error.
+Both checks share the [eligibility caches](oip-28.md#reference-timing).
+A node can remain eligible and refuse submissions during [OIP-56 maintenance](oip-56.md#rewards-and-peer-eligibility).
 
 ### Framing
 
-After capability selection, each frame consists of a one-byte message code, a three-byte unsigned big-endian length and exactly that many bytes of Snappy block data.
-Compress the RLP payload alone.
-Both the compressed and decompressed lengths MUST fit in 24 bits.
+Each frame carries a one-byte code, a three-byte unsigned big-endian length and that many bytes of Snappy block data.
+Compress only the RLP payload.
+Both compressed and decompressed sizes MUST fit in 24 bits.
 
-Message codes are relative to the capability's devp2p offset.
-When `webtx/1` is the only selected capability, its offset is `0x10`, after the 16 base protocol codes.
+Add the capability's devp2p offset to each relative code.
+For `webtx/1` alone the offset is `0x10`.
 
 | Direction | Message | Relative code | Frame code with only `webtx/1` | RLP payload |
 | --- | --- | --- | --- | --- |
@@ -82,23 +78,19 @@ The decompressed RLP list, including its prefix, MUST be at most 262,144 bytes a
 Encode each signed legacy transaction as an RLP list and each typed transaction as an RLP byte string containing the type byte and complete signed payload.
 For [OIP-2](oip-2.md#transaction-encoding), include the entire `0x07` wrapper with both signatures.
 
-The reference node allows ten seconds to read and decode the submission.
-A timeout ends the exchange with `DiscReadTimeout`.
-The handler returns `DiscProtocolError` if it receives `TxResult` in place of `TxSubmit`, if the submission exceeds either limit or if the list or any transaction fails to decode.
-In these cases the node sends no `TxResult` and passes no item to the pool.
-An empty list is valid and receives an empty result list (`0xc0`).
+The reference node allows ten seconds to read and decode the batch.
+Reject an unexpected `TxResult`, a limit violation, a decoding failure or a timeout before calling the pool.
+These cases receive no result.
+An empty list receives an empty list (`0xc0`).
 
-Once all items decode and the second admission check passes, submit the batch to the ordinary transaction pool.
-The pool evaluates each item separately and may account for earlier items in the batch.
-A rejected item does not roll back an accepted item.
-This route does not invoke the [OIP-13 raw submission RPC](oip-13.md#raw-submission-and-optional-sponsorship) or request [OIP-16 sponsorship](oip-16.md#node-eligibility-and-submission).
+After decoding every item and repeating the admission check, pass the batch to the ordinary pool.
+Earlier items can affect later decisions, but a rejection cannot roll back an accepted item.
+This path skips [OIP-13 raw submission](oip-13.md#raw-submission-and-optional-sponsorship) and [OIP-16 sponsorship](oip-16.md#node-eligibility-and-submission).
 
 ### Transaction Results
 
-The node MUST return one single-element list per transaction, in submission order.
-Encode each result as a canonical RLP unsigned integer.
-Zero encodes as `0x80`.
-There are no transaction hashes, request IDs or error strings in the reply.
+`TxResult` MUST contain one single-element list per transaction in submission order.
+Each holds only a canonical RLP unsigned integer, with zero encoded as `0x80`.
 
 | Code | Meaning | Reference examples |
 | --- | --- | --- |
@@ -138,15 +130,14 @@ These limits are local policy.
 
 ## Rationale
 
-A single ordered reply lets the browser associate each result with its original transaction even when two encodings share a hash.
-Decoding the whole list before calling the pool prevents a malformed final element from submitting a prefix of the batch.
-The second role check narrows the interval in which validator eligibility can change after the session opens.
+Ordering distinguishes transactions that share a hash.
+Decoding the whole batch first prevents a malformed final item from submitting a prefix.
+Rechecking eligibility accounts for role changes while the node waits for the batch.
 
 ## Backwards Compatibility
 
-The browser capability leaves the [OIP-12 wire profile](oip-12.md) and authenticated [OIP-28 admission rules](oip-28.md#admission-decision) unchanged.
-Nodes without WebTransport support can continue to accept transactions over existing interfaces.
-The protocol introduces no transaction type or consensus rule.
+`webtx/1` leaves the [OIP-12 wire profile](oip-12.md), [OIP-28 authenticated peer rules](oip-28.md#admission-decision) and transaction validity unchanged.
+Existing submission interfaces remain available.
 
 ## Test Cases
 
@@ -175,9 +166,8 @@ The [verification record](../assets/oip-59/verification.md) covers the revision,
 
 ## Implementation and Activation
 
-The go-cross v1.5.0 tag lacks `webtx/1`.
-The development revision enables the listener when `ListenQUICAddr` is set, including through an explicit `--quic.port`.
-Port zero selects an available port.
+go-cross v1.5.0 lacks `webtx/1`.
+The development revision enables WebTransport through `ListenQUICAddr` or an explicit `--quic.port`, with zero selecting an available port.
 The default browser budget is 100 connections, with up to eight per non-LAN source IP, separate from `MaxPeers`.
 Setting `MaxBrowserPeers` to zero disables browser peers.
 Setting `MaxBrowserPeersPerIP` to zero removes only the per-IP count limit.

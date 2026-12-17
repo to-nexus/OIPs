@@ -13,20 +13,18 @@ requires: 26, 34, 35, 36, 53
 
 ## Abstract
 
-This profile groups the changes that go-cross v1.5.0 selects at BreakpointBravo.
-It connects header verification to offline penalty selection and system transaction checks.
+BreakpointBravo changes the Istanbul digest and uses parent commit certificates to determine which offline penalties a block must include.
 
 ## Motivation
 
-A block producer and every verifier must reconstruct the same parent round, signer participation and expected penalty calls.
-The same timestamp also changes the digest used for block identity and randomness.
+Producers and verifiers need the same parent round and signer set to derive identical penalty calls.
+They must also switch the digest used for block identity and randomness at the same height.
 
 ## Specification
 
 ### Activation and Included Rules
 
-BreakpointBravo is active when London is active, `breakpointBravoTime` is configured, and the block timestamp reaches that value.
-The predicate is evaluated on the child.
+For a child block, BreakpointBravo requires London and a timestamp at or above the configured `breakpointBravoTime`.
 The following values come from the [v1.5.0 network presets](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/config_cross.go).
 
 | Network | Chain ID | `breakpointBravoTime` | UTC |
@@ -44,8 +42,7 @@ This profile extends [OIP-34](oip-34.md).
 | [OIP-36](oip-36.md) | Reject omission of an expected slash or mitigation transaction whose trial succeeds. |
 
 The timestamp enters the EIP-2124 fork identifier of [OIP-12](oip-12.md).
-The certificate rule changes header validation and the inputs to the existing slash call.
-It adds no contract replacement or new system transaction type.
+The certificate changes the inputs to the existing slash call without replacing contracts or adding a transaction type.
 
 ## Rationale
 
@@ -80,15 +77,14 @@ See the [verification record](../assets/oip-37/verification.md) for the scope of
 
 ## Implementation and Activation
 
-These timestamps describe client configuration.
-Independent confirmation of the deployed clients, first activated blocks and governance decisions remains outstanding.
+The presets establish configured times only.
+Deployed versions, first activated blocks and governance decisions remain unverified.
 Operators and client maintainers must coordinate compatible releases before activation.
-Full-state replay should cover activation together with a change of validator set.
+Full-state replay should cover a simultaneous validator-set change.
 
 ## Security Considerations
 
-Partial adoption can produce different block hashes or system transactions at the boundary.
-Operators must agree on the activation timestamp, since it changes block hashes, random values, and block validity.
+Disagreement over activation can split consensus by changing block hashes, random values and expected system transactions.
 
 ## Copyright
 

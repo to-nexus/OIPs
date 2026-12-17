@@ -49,9 +49,8 @@ The source for node-side eligibility, asynchronous policy synchronization, and s
 
 ## Browser Transaction Checks on 2026-12-17
 
-At go-cross `1c8d07292`, the [raw submission RPC](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/internal/ethapi/api.go) invokes `applyGasAbs`.
-The [browser protocol](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/eth/protocols/webtx/webtx.go) calls the pool directly.
-The [OIP-59 loopback checks](../oip-59/verification.md#local-webtransport-checks) submitted a signed wrapper without a configured sponsorship service.
+At go-cross `1c8d07292` the [raw submission RPC](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/internal/ethapi/api.go) calls `applyGasAbs`, while [webtx](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/eth/protocols/webtx/webtx.go) calls the pool directly.
+The [OIP-59 test](../oip-59/verification.md#local-webtransport-checks) submitted a signed wrapper without a sponsorship service.
 
 ## Verification Limits
 
