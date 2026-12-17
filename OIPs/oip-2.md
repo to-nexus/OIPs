@@ -212,6 +212,7 @@ Refunding the payer returns unused prepaid gas to the account that supplied it.
 Ordinary dynamic fee transactions retain their encoding, signature, hash, and sender-funded execution.
 Clients that do not support `0x07` cannot validate or execute a block containing this type.
 Wallets and indexers must recognize that the wrapper's transaction hash is not the Keccak-256 hash of its raw bytes.
+The [OIP-59 browser protocol](oip-59.md#transaction-results) can report either encoding as already known when the pool holds the other under their shared hash.
 
 This proposal also does not add fee delegation to blob or set-code transactions.
 Calling an account that has delegated code remains subject to the ordinary rules of the active fork; it does not add an authorization list to the wrapper.

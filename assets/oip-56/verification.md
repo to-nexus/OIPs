@@ -71,6 +71,12 @@ The [OIP-58 local RPC checks](../oip-58/verification.md#local-rpc-checks) set an
 With both the embedded contracts and the v2.0.12 runtimes, `getValidatorSuspendInfo(operator)` returned `(2000000000, true)` and then `(0, false)`.
 These reads checked contract state without advancing a live Istanbul council.
 
+## Browser Transaction Checks on 2026-12-17
+
+The [OIP-59 browser policy](../../OIPs/oip-59.md#browser-admission) uses the local OIP-28 eligibility result.
+The [protocol checks](../oip-59/verification.md#in-process-protocol-checks) exercised an eligible local address with a controlled checker.
+They did not combine a live suspension transaction with a browser connection.
+
 ## Verification Limits
 
 The release commands exclude the three temporary tests.

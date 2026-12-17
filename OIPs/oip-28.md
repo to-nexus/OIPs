@@ -52,6 +52,8 @@ Active council membership is not required.
 
 ### Admission Decision
 
+Apply the following rules to authenticated peers.
+
 | Local or peer condition | Decision |
 | --- | --- |
 | Outbound connection dialed as a static peer, or a trusted peer | Allow before eligibility lookups. |
@@ -65,6 +67,9 @@ An inbound connection from a node listed as static is checked like any other pee
 Configured bootnodes do not receive an eligibility exemption; the reference omits the handshake rejection log for them but disconnects them during revalidation like other peers.
 Apply the decision before the [OIP-12](oip-12.md) status exchange and when re-evaluating connected peers; a rejected peer exchanges no status message.
 An admission decision grants connectivity, not a consensus vote or transaction validity exception.
+
+For anonymous [OIP-59 browser submissions](oip-59.md#browser-admission), the node checks its own eligibility at protocol start and again before pool admission.
+Either an eligible local address or a lookup error closes browser access.
 
 ### Reference Timing
 

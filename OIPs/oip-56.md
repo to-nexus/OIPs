@@ -146,6 +146,7 @@ The separate `validatorToActiveOperator` lookup also returns zero during suspens
 
 For a nonmember of the snapshot, the [OIP-28 peer check](oip-28.md#identity-and-eligibility) tests the current address, operator blacklist and minimum stake.
 Suspension, jail and revocation alone do not exclude that address from the contract check.
+A node that still qualifies under OIP-28 continues to reject [anonymous browser submissions](oip-59.md#browser-admission) during maintenance.
 
 ## Rationale
 

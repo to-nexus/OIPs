@@ -28,9 +28,14 @@ Because the vectors come from the reference code, they are not an independent im
 
 The statement that upstream go-ethereum v1.16.9 sends a zero total difficulty was checked against the upstream `StatusPacket68` construction, which leaves the field unset.
 
+## Browser Transaction Checks on 2026-12-17
+
+The [OIP-59 loopback tests](../oip-59/verification.md#local-webtransport-checks) offered `eth/68`, `webtx/1` and `istanbul/100` on a WebTransport connection.
+The server selected only `webtx/1` and accepted a signed transaction without an `eth` Status exchange.
+
 ## Verification Limits
 
-No connection to a live peer, multi-node propagation run, or synchronization across forks was performed.
+The original `eth/68` checks did not connect to a live peer, test multi-node propagation or synchronize across forks.
 The informative reference values for peer counts, timers, and discovery were inspected in source but not exercised.
 No network activation, deployed binary, or minimum release was verified.
 

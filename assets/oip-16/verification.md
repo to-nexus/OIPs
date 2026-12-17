@@ -47,6 +47,12 @@ A temporary `TestGasAbs_OIPProfile` passed these eight cases using in-process JS
 These temporary checks are not permanent regression tests in the service repository.
 The source for node-side eligibility, asynchronous policy synchronization, and submission handling was inspected separately; these tests did not run the complete node-to-service-to-pool route.
 
+## Browser Transaction Checks on 2026-12-17
+
+At go-cross `1c8d07292`, the [raw submission RPC](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/internal/ethapi/api.go) invokes `applyGasAbs`.
+The [browser protocol](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/eth/protocols/webtx/webtx.go) calls the pool directly.
+The [OIP-59 loopback checks](../oip-59/verification.md#local-webtransport-checks) submitted a signed wrapper without a configured sponsorship service.
+
 ## Verification Limits
 
 The mock simulation does not prove that an actual transaction executes successfully or that a sponsor has funds.
