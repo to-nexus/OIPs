@@ -54,8 +54,10 @@ A caller MUST check call success, returned length, and returned bytes; an absent
 
 ### Gas and Authorization
 
-For structurally sized input, required gas is `1000 + 3500 * N`.
-Malformed length has a required gas of `1000`.
+At the reference revision `4c0838f`, structurally valid input costs `1000 + 3500 * N` gas.
+Malformed length costs the base charge of `1000`.
+In [go-cross v1.5.0](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/vm/contracts.go), the Breakpoint map keeps that schedule and the Osaka map changes the [base charge](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/protocol_params.go) to `150500`.
+Verifying the [StakeHub proof of possession](oip-55.md#bls-proof-of-possession) uses a 176-byte input and costs `4500` or `154000` gas respectively, excluding the surrounding contract call.
 As for other precompiles, an execution error consumes all gas supplied to the call, not only the required gas.
 
 Verification does not establish that supplied keys belong to validators, are distinct, or have proven possession.
@@ -70,16 +72,16 @@ Keeping authorization separate prevents a cryptographically valid signature from
 
 ## Backwards Compatibility
 
-This Draft preserves the baseline address and gas schedule.
-Changing pricing, return encoding, key policy, or activation would change contract behavior and is not authorized here.
+The v1.5.0 Osaka price change preserves the address, input and result encoding.
+Callers with a fixed gas allowance for the earlier schedule must account for the active map.
 
 ## Test Cases
 
 | Case | Expected result |
 | --- | --- |
-| Valid single-key input, length 176 | Required gas 4500; successful verification returns one byte 0x01. |
-| Valid two-key input, length 224 | Required gas 8000; apply aggregate verification. |
-| Input length 128 or 177 | Required gas 1000; the call fails and consumes all supplied gas. |
+| Valid single-key input, length 176 | 4500 gas under Breakpoint or 154000 under v1.5.0 Osaka. Return `0x01`. |
+| Valid two-key input, length 224 | 8000 gas under Breakpoint or 157500 under v1.5.0 Osaka. Apply aggregate verification. |
+| Input length 128 or 177 | Charge the active base price. The execution error consumes all supplied gas. |
 | Well-formed signature for another message | Successful call with empty output. |
 | Malformed compressed key | Precompile execution error consuming all supplied gas. |
 | Call before an applicable precompile map is active | Do not interpret empty return data as a verified signature. |
@@ -90,26 +92,25 @@ These cases define verification work; they are not a report of passing runtime t
 
 ## Reference Implementation
 
-Reference client: [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
+The baseline is [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
 
 - [Precompile maps and implementation](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/vm/contracts.go).
 - [Gas constants](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/protocol_params.go).
 - [Compressed BLS backend](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/crypto/bls/bls.go).
-- [Single-key vector](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/vm/testdata/precompiles/blsSignatureVerification.json); the [precompile test harness](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/vm/contracts_test.go) does not currently run it.
+- [Single-key verification tests in v1.5.0](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/vm/contracts_test.go) cover the [Breakpoint](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/vm/testdata/precompiles/blsSignatureVerification.json) and [Osaka](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/vm/testdata/precompiles/blsSignatureVerificationOsaka.json) prices.
 
 Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-27/verification.md).
 
 ## Implementation and Activation
 
-Breakpoint map selection is the source-defined activation condition.
-This Draft does not infer a deployed activation timestamp from them.
+The selected precompile map determines availability and pricing.
+The [OIP-39 Osaka map](oip-39.md#precompile-map) takes precedence when both Osaka and Breakpoint are active.
 
 This Draft schedules no new activation.
 Source settings and implementation presence do not establish historical deployment or the binaries running on a network.
 
 Before advancing beyond Draft:
 
-- Run the existing vector through the precompile test harness.
 - Add independent single-key and aggregate vectors under the ciphersuite of [OIP-23](oip-23.md).
 - Test malformed, infinity, subgroup, duplicate-key, insufficient-gas, and inactive-address behavior.
 

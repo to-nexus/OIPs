@@ -49,7 +49,9 @@ A valid P-256 signature returns a 32-byte word equal to one; a wrong input lengt
 
 ### Precompile Map
 
-The Osaka map inherits the earlier precompiles, adds P-256, and retains the [OIP-27](oip-27.md) `0xc0` BLS signature verifier at its existing gas schedule.
+The Osaka map inherits the earlier precompiles, adds P-256, and retains the [OIP-27](oip-27.md) `0xc0` BLS signature verifier.
+Revision `4c0838f` kept the Breakpoint price.
+The [v1.5.0 Osaka map](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/vm/contracts.go) raises the base charge to `150500` gas, bringing a single [OIP-55](oip-55.md) proof to `154000` gas.
 It includes `0xc0` even on a configuration without Breakpoint.
 The reference selector gives the Osaka map precedence over the Breakpoint map when both predicates hold.
 Transaction preparation MUST warm the same complete map that execution uses.

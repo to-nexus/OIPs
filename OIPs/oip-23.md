@@ -124,7 +124,8 @@ Before advancing beyond Draft:
 ## Security Considerations
 
 Rogue keys, duplicate keys, malformed encodings, and incorrect snapshot selection can undermine aggregate verification.
-The referenced StakeHub requires, when a key is registered or updated, a signature by that key over a hash binding the operator, the key, and the chain ID, verified through [OIP-27](oip-27.md).
+When an operator registers or replaces a BLS key, StakeHub verifies the [OIP-55 proof of possession](oip-55.md#bls-proof-of-possession) through [OIP-27](oip-27.md).
+The separate ECDSA authorization in newer StakeHub versions covers the consensus address and cannot substitute for the BLS proof.
 Keys supplied by network configuration are trusted by that configuration.
 A valid aggregate over the wrong round or key list is not a valid block certificate.
 

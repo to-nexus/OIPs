@@ -2,7 +2,7 @@
 
 This record describes source inspection performed against [go-cross revision 4c0838f][baseline].
 It is supporting evidence for [OIP-28](../../OIPs/oip-28.md), not a definition of protocol requirements or proof of network activation.
-The source was inspected on 2026-10-29.
+The original inspection took place on 2026-10-29.
 
 References to `to-nexus/cross-contracts` are [internal verification sources](../../README.md#verification-sources) and require access to the cited repositories.
 
@@ -23,10 +23,16 @@ References to `to-nexus/cross-contracts` are [internal verification sources](../
 | --- | --- |
 | [StakeHub.sol at 5cbc608][stakehub-sol-5cbc608] | Operator and validator mappings, blacklist, minimum stake, and revocation. |
 
+## Validator Registration Checks on 2026-12-17
+
+After a consensus address update, the [OIP-55 integration checks](../oip-55/verification.md#local-evm-integration) confirmed that the old reverse mapping was retained.
+In [StakeHub v2.0.12](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/StakeHub.sol), `isEligibleValidator` returned false for the old address and true for its replacement.
+This check covered the contract predicate only.
+
 ## Verification Limits
 
 No connection to a live peer was made, and cache expiry was not exercised.
-No Go or Solidity test was run for this record; linked test files are starting points for verification, not a reported passing run.
+The original inspection at `4c0838f` did not run Go or Solidity tests.
 Contract sources are those named by the client's installation registry. They were not rebuilt to prove byte-for-byte agreement with the embedded runtime, and no deployment inventory was verified.
 No historical replay, network activation, deployed binary, or minimum release was verified.
 

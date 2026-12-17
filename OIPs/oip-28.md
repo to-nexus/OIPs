@@ -37,6 +37,9 @@ For nonmembers after PoSA activation, StakeHub eligibility requires all of:
 - The operator is not blacklisted.
 - Its staked amount is at least `minValidatorStake`.
 
+After an [OIP-55 address rotation](oip-55.md#key-rotation), the old address still maps to the operator.
+The current-address check prevents that mapping alone from admitting the old address through the nonmember path.
+
 Before PoSA, snapshot membership supplies eligibility; do not apply the later contract rule to earlier blocks.
 The council-selection process is specified in [OIP-22](oip-22.md).
 Jail, revocation, and active-council membership are not additional checks in the nonmember peer-eligibility predicate.

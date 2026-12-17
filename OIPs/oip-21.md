@@ -60,6 +60,8 @@ It does not clear unrelated storage or balances.
 Initialize ValidatorSet, StakeHub, RewardHub, and ValidatorSlash in that order using the signed system transactions in [OIP-19](oip-19.md).
 ValidatorSet receives the configured administrator, validator addresses, and BLS keys.
 StakeHub receives the delegation-pool address, administrator, operators, validators, BLS keys, and validator IDs.
+This initialization path trusts the configured identities and supplies neither of the operator registration proofs in [OIP-55](oip-55.md).
+The newer StakeHub registration ABI leaves the historical installation artifacts unchanged.
 ValidatorSet receives each configured BLS key normalized to 48 bytes, keeping its last 48 bytes or left-padding it with zeros, whereas StakeHub receives the configured bytes unchanged.
 RewardHub receives the delegation-pool address, administrator, and reward start block.
 ValidatorSlash receives the administrator.

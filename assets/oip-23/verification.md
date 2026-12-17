@@ -8,6 +8,11 @@ The [v1.5.0 encoder and hash filter](https://github.com/to-nexus/go-cross/blob/4
 The child commits to all three certificate fields.
 The [OIP-53 checks](../oip-53/verification.md) cover canonical bitsets, quorum and a valid alternative aggregate signature for one parent.
 
+## Validator Registration Checks on 2026-12-17
+
+The [OIP-55 integration checks](../oip-55/verification.md#local-evm-integration) exercised BLS possession checks through `0xc0` with go-cross v1.5.0 and cross-contracts v2.0.12.
+Registration rejected a proof for a different operator or chain, including when a ValidatorAccount forwarded the call.
+
 ## Original Inspection
 
 The 2026-10-29 inspection used [go-cross revision 4c0838f][baseline].
