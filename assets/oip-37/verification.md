@@ -1,10 +1,18 @@
 # OIP-37 Implementation Verification
 
-This record describes source inspection performed against [go-cross revision 4c0838f][baseline].
-It is supporting evidence for [OIP-37](../../OIPs/oip-37.md), not a definition of protocol requirements or proof of network activation.
-The source was inspected on 2026-10-29.
+This record supports [OIP-37](../../OIPs/oip-37.md).
 
-## Source Inspection
+## BreakpointBravo Checks on 2026-12-17
+
+The [v1.5.0 presets](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/config_cross.go) configure `breakpointBravoTime` as `1794286800` for ZoneZero and `1797919200` for mainnet.
+The [OIP-53 checks](../oip-53/verification.md) cover the new certificate, recent signer filter and optional-call checks with synthetic inputs.
+The preset values establish only the configured times.
+
+## Original Inspection
+
+The 2026-10-29 inspection used [go-cross revision 4c0838f][baseline].
+
+### Source Inspection
 
 | Source | Inspected behavior |
 | --- | --- |
@@ -14,7 +22,7 @@ The source was inspected on 2026-10-29.
 ## Verification Limits
 
 No combined boundary replay was performed.
-No Go or Solidity test was run for this record; linked test files are starting points for verification, not a reported passing run.
+The original inspection did not run Go or Solidity tests.
 No historical replay, network activation, deployed binary, or minimum release was verified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156

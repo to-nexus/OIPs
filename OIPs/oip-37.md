@@ -1,96 +1,93 @@
 ---
 oip: 37
 title: BreakpointBravo Hardfork
-description: The BreakpointBravo profile of Istanbul digest version 2 and the optional system call omission check.
+description: Istanbul digest version 2, parent commit certificates, recent signer filtering and optional system call checks.
 author: ONEchain Contributors
 status: Draft
 type: Meta
 created: 2026-10-29
-requires: 34, 35, 36
+requires: 26, 34, 35, 36, 53
 ---
 
 # OIP-37: BreakpointBravo Hardfork
 
 ## Abstract
 
-This Meta proposal lists the BreakpointBravo changes present in the reference main-branch revision.
-It includes Istanbul digest version 2 and the optional system call omission check.
+This profile groups the changes that go-cross v1.5.0 selects at BreakpointBravo.
+It connects header verification to offline penalty selection and system transaction checks.
 
 ## Motivation
 
-A fork name can also appear on development branches carrying additional changes.
-A reproducible profile must identify exactly which rules exist in its pinned implementation.
+A block producer and every verifier must reconstruct the same parent round, signer participation and expected penalty calls.
+The same timestamp also changes the digest used for block identity and randomness.
 
 ## Specification
 
 ### Activation and Included Rules
 
 BreakpointBravo is active when London is active, `breakpointBravoTime` is configured, and the block timestamp reaches that value.
-The mainnet and ZoneZero presets leave that timestamp unset; this Draft does not describe other source presets.
-That fact does not establish how any independently configured or subsequently upgraded node is running.
+The predicate is evaluated on the child.
+The following values come from the [v1.5.0 network presets](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/config_cross.go).
 
-This profile builds on the Breakpoint profile in [OIP-34](oip-34.md) and includes:
+| Network | Chain ID | `breakpointBravoTime` | UTC |
+| --- | --- | --- | --- |
+| ZoneZero | 612044 | 1794286800 | 2026-11-10 05:00 |
+| ONEchain mainnet | 612055 | 1797919200 | 2026-12-22 06:00 |
+
+This profile extends [OIP-34](oip-34.md).
 
 | Specification | Change |
 | --- | --- |
-| [OIP-35](oip-35.md) | Digest version 2 prefix and the commitment of epoch signer keys to header hashes. |
-| [OIP-36](oip-36.md) | Rejection of an omitted slash or mitigation call that would succeed. |
+| [OIP-35](oip-35.md) | Select digest version 2 on non-genesis blocks and commit to epoch signer keys. |
+| [OIP-53](oip-53.md) | Require a parent commit certificate exactly when the parent was PoSA. Preserve it in both filtered hashes. |
+| [OIP-26](oip-26.md) | Use the certified round and exclude recent commit signers from the offline targets. |
+| [OIP-36](oip-36.md) | Reject omission of an expected slash or mitigation transaction whose trial succeeds. |
 
-The BreakpointBravo timestamp also enters the EIP-2124 fork identifier of [OIP-12](oip-12.md), and the blob schedule continues to use the Prague entry.
-BreakpointBravo introduces no additional instruction table, precompile gas schedule, or contract-replacement registry entry in this revision.
-
-### Revision Boundary
-
-The pinned `IstanbulExtra` has no parent-commit certificate field.
-Offline proposer selection still reads the parent's round under [OIP-26](oip-26.md).
-Do not import a later parent-certificate, signer-filtering, or slashing change merely because another branch uses the same fork name.
-Such additions require a separately identified implementation revision and a decision on compatibility before being included in this profile.
+The timestamp enters the EIP-2124 fork identifier of [OIP-12](oip-12.md).
+The certificate rule changes header validation and the inputs to the existing slash call.
+It adds no contract replacement or new system transaction type.
 
 ## Rationale
 
-A narrow profile makes the source revision auditable and prevents branch-specific behavior from being presented as an already merged consensus rule.
+The child hash binds the round and signer set used to reconstruct penalties.
+The omission check then tests the exact call derived from that data against the current execution state.
 
 ## Backwards Compatibility
 
-The included rules must not be applied retroactively to blocks before activation.
-Adding a required certificate to an already used historical timestamp would need separate replay analysis.
+The [earlier client at `4c0838f`](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156) implemented digest version 2 and the omission check without the parent certificate.
+It cannot validate this profile at the same activation boundary.
+Retain the pre-fork hashing and penalty rules before the configured time.
 
 ## Test Cases
 
 | Case | Expected result |
 | --- | --- |
-| Timestamp before BreakpointBravo | Apply neither included rule. |
-| Timestamp at BreakpointBravo | Apply both OIP-35 and OIP-36. |
-| Decode the pinned header format | Do not require an absent parent-certificate extension. |
-| Independent clients replay the boundary | Agree on block hashes, random values, and accepted blocks. |
-
-These cases define verification work; they are not a report of passing runtime tests.
+| Last block before Bravo | Omit the certificate and use the pre-fork rules. |
+| First Bravo child of a PoSA parent with the old digest | Verify the parent with its old digest and the child with version 2. |
+| Bravo child of a non-PoSA parent | Forbid a certificate. |
+| Every missed proposer signed within the lookback window | Expect no slash call. |
+| A slash call with the filtered targets would succeed | Reject omission. |
 
 ## Reference Implementation
 
-Reference client: [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
+The reference is [go-cross v1.5.0](https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9).
 
-- [BreakpointBravo predicate and schedules](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/config.go).
-- [Digest selection and omission check](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine.go).
+- [Fork predicates](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/config.go)
+- [Certificate validation and finalization](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/engine.go)
+- [Penalty selection](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/consensus.go)
 
-Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-37/verification.md).
+See the [verification record](../assets/oip-37/verification.md) for the scope of the checks.
 
 ## Implementation and Activation
 
-No public activation time is assigned here.
-Any future revision of this profile must identify its implementing commit and distinguish newly introduced rules from those in 4c0838f.
-
-This Draft schedules no new activation.
-Source settings and implementation presence do not establish historical deployment or the binaries running on a network.
-
-Before advancing beyond Draft:
-
-- Run digest, signer-key, optional-call, and full-state replay tests at the exact intended activation boundary.
-- Resolve which implementation revision is to be documented before adding any development-branch extensions.
+These timestamps describe client configuration.
+Independent confirmation of the deployed clients, first activated blocks and governance decisions remains outstanding.
+Operators and client maintainers must coordinate compatible releases before activation.
+Full-state replay should cover activation together with a change of validator set.
 
 ## Security Considerations
 
-Clients that adopt only one of the included rules split from the network at the activation boundary.
+Partial adoption can produce different block hashes or system transactions at the boundary.
 Operators must agree on the activation timestamp, since it changes block hashes, random values, and block validity.
 
 ## Copyright

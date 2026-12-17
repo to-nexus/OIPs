@@ -31,7 +31,10 @@ It does not apply to earlier blocks.
 
 ### Omission Rule
 
-The rule covers the optional calls of OIP-19: the offline-proposer penalty call and the penalty mitigation call specified in [OIP-26](oip-26.md).
+The rule covers the offline penalty and mitigation calls specified in [OIP-26](oip-26.md).
+For a slash call, first derive the targets under OIP-26 using the [OIP-53](oip-53.md) parent certificates.
+If the signer filter removes all targets, there is no expected slash call to try.
+
 When the next system transaction in the block does not match an expected optional call, the client MUST execute the expected call against the current state as a trial and then revert every change made by the trial.
 If the trial succeeds, the block is invalid.
 If the trial fails, the call is treated as omitted, and processing continues with the next expected call.
@@ -53,6 +56,7 @@ From activation, a block that omits an optional call that would succeed becomes 
 
 | Case | Expected result |
 | --- | --- |
+| All missed proposers signed within the OIP-53 window | No slash call or omission trial is required. |
 | Missing optional call that succeeds in the trial | Reject the block. |
 | Missing optional call that reverts in the trial | Permit omission. |
 | Trial changes storage, logs, or nonce before completing | Leave none of those changes in the accepted result. |
@@ -63,18 +67,17 @@ These cases define verification work; they are not a report of passing runtime t
 
 ## Reference Implementation
 
-Reference client: [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
+Reference client: [go-cross v1.5.0 at 496548228](https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9).
 
-- [Optional system call and trial execution](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine.go).
-- [Existing omission cases](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/consensus_test.go).
+- [Optional system call and trial execution](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/engine.go).
+- [Existing omission cases](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/consensus_test.go).
 
 Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-36/verification.md).
 
 ## Implementation and Activation
 
 The check follows `IsBreakpointBravo`, independently of the ordinary transaction checks.
-The mainnet and ZoneZero presets leave `breakpointBravoTime` unset, and this Draft proposes no activation time.
-Activation is coordinated through the BreakpointBravo profile in [OIP-37](oip-37.md).
+See [OIP-37](oip-37.md) for the go-cross v1.5.0 timestamps and the distinction between configured and observed activation.
 
 Before advancing beyond Draft:
 
