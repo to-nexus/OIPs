@@ -53,7 +53,7 @@ OIPs and [ORCs](ORCs/README.md#proposals) share a single proposal number sequenc
 | [OIP-14](OIPs/oip-14.md) | ONEchain RPC Compatibility Profile | Standards Track | Interface | Final |
 | [OIP-15](OIPs/oip-15.md) | Checkpoint Merkle Proof RPC | Standards Track | Interface | Final |
 | [OIP-16](OIPs/oip-16.md) | Gas Abstraction Sponsorship Service | Standards Track | Interface | Final |
-| [OIP-17](OIPs/oip-17.md) | Adventure Hardfork | Meta | — | Draft |
+| [OIP-17](OIPs/oip-17.md) | Adventure Hardfork | Meta | — | Final |
 | [OIP-18](OIPs/oip-18.md) | ONEchain Network Parameters and Genesis | Informational | — | Final |
 | [OIP-19](OIPs/oip-19.md) | Deterministic Istanbul System Transactions | Standards Track | Core | Draft |
 | [OIP-21](OIPs/oip-21.md) | System Contract Upgrades at Fork Boundaries | Standards Track | Core | Draft |
