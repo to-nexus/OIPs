@@ -35,7 +35,7 @@ INTERNAL_REPOSITORIES = {
     "to-nexus/cross-contracts", "to-nexus/gasabs", "to-nexus/cross-account-contracts",
     "to-nexus/one-account-contracts", "to-nexus/one-account-sdk",
     "to-nexus/one-account-wallet-sample", "to-nexus/one-paymaster-contracts",
-    "to-nexus/stake-one-contracts",
+    "to-nexus/stake-one-contracts", "to-nexus/checkpoint-validator", "to-nexus/cross-check-contracts",
 }
 
 

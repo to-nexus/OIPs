@@ -3,7 +3,7 @@ oip: 54
 title: Checkpoint Merkle Proofs Bound to Block Numbers
 description: Each checkpoint leaf commits to a block number and hash, and every proof element is 32 bytes.
 author: ONEchain Contributors
-status: Draft
+status: Final
 type: Standards Track
 category: Interface
 created: 2026-12-17
@@ -70,16 +70,18 @@ Pad the leaf level on the right with absent entries to length `2^d` and use the 
 
 Begin at index `i = blockNumber - startBlock`.
 At each level below the root, append the sibling at index `i XOR 1` if it is present, then shift `i` right by one bit.
-Only the last leaf of an odd-sized range has an absent sibling.
 Every present sibling, including `Z`, MUST appear in the proof.
+When `c` is odd and `blockNumber = endBlock`, the leaf has no sibling and the proof MUST contain `d - 1` siblings.
+All other proofs MUST contain `d` siblings.
 
 ### Verification
 
-Obtain the root, network, range and proof format from an authenticated checkpoint record.
-Check the range and claimed block number using the request rules above.
-Require a 32-byte claimed hash and exactly `d` siblings, reduced to `d - 1` only for the last block of an odd-sized range.
-Every sibling MUST decode to exactly 32 bytes.
+To validate an RPC response, obtain the root, network, range and proof format from an authenticated checkpoint record.
+Check the range and claimed block number against the request rules and reject an incorrect sibling count.
+The claimed hash and each sibling MUST decode to exactly 32 bytes.
 Reject the OIP-15 empty string `"0x"` in any position.
+
+Then check membership against the authenticated root.
 
 ```text
 node = leaf(blockNumber, claimedHash)
@@ -87,6 +89,9 @@ for sibling in proof:
     node = pair(node, sibling)
 accept if node == root
 ```
+
+The sibling count rule applies to RPC responses.
+An on-chain membership check alone cannot establish that the response has the required length.
 
 ## Rationale
 
@@ -148,14 +153,16 @@ The reference client is [go-cross v1.5.0](https://github.com/to-nexus/go-cross/c
 - [Block number decoding](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/rpc/types.go)
 - [Request tests and proof vectors](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/internal/ethapi/crossapi_test.go)
 
-The [verification record](../assets/oip-54/verification.md) covers the release boundary, test results and verification limits.
+The [verification record](../assets/oip-54/verification.md) includes live RPC observations, checkpoint producer and verifier tests, and their limits.
 
 ## Implementation and Activation
 
-This interface change requires no consensus fork.
+OIP-54 records existing RPC behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
+On 2026-12-17, [RPC checks](../assets/oip-54/verification.md#live-rpc-checks) on ONEchain mainnet (`612055`) and ZoneZero (`612044`) matched this format for all five blocks in the range 100–104.
 The serving client applies its proof construction even to ranges that predate the upgrade.
 Checkpoint publishers, relayers and verifiers must coordinate the switch and preserve access to proofs for older roots.
 The first checkpoint using this format on each service remains unverified.
+Registration requires no consensus fork.
 
 ## Security Considerations
 
