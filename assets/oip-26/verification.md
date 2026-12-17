@@ -13,6 +13,12 @@ The [OIP-56 release tests](../oip-56/verification.md#release-tests) include a [S
 [ValidatorSlash v2.0.12](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/ValidatorSlash.sol) kept the last active validator's penalty pending without transferring slashed funds.
 Once another member returned, retrying after address rotation applied the penalty once using the current address.
 
+## Delegation Pool Checks on 2026-12-17
+
+The [OIP-57 slash example](../oip-57/verification.md#additional-accounting-checks) exercised a pool slash against a staked balance and two unclaimed payouts with different maturities.
+The call took the payouts in request order and preserved the maturity of the remaining amount.
+It tested the pool directly with StakeHub as the caller.
+
 ## Original Inspection
 
 The 2026-10-29 inspection used [go-cross revision 4c0838f][baseline].

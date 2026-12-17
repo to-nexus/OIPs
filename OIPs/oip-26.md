@@ -76,9 +76,12 @@ If the operator is already marked penalized, skip an inactive reported address a
 At the threshold, call `StakeHub.penalizeOffline`.
 StakeHub requests the pool slash before applying the [OIP-56 jail checks](oip-56.md#jail-and-release).
 A revoked record skips jail but can still incur a slash.
+Under [OIP-57](oip-57.md#slashing), the pool consumes staked funds first and then unclaimed payouts in queue order, even after maturity.
+The amount recovered can be less than the requested penalty.
 
 If `penalizeOffline` reverts, including when the last active validator is protected, `slashOffline` catches the failure.
-It preserves the count, marks the operator's penalty pending, emits `OfflinePenaltyDeferred` and continues the batch.
+The failed call rolls back the pool slash.
+ValidatorSlash preserves the count, marks the operator's penalty pending, emits `OfflinePenaltyDeferred` and continues the batch.
 A subsequent counted report retries the penalty without incrementing the count.
 Anyone may also call `retryOfflinePenalty(operator)`, which uses the current validator address.
 A failed explicit retry reverts and leaves the penalty pending.

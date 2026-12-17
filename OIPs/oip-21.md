@@ -65,6 +65,7 @@ The newer StakeHub registration ABI leaves the historical installation artifacts
 ValidatorSet receives each configured BLS key normalized to 48 bytes, keeping its last 48 bytes or left-padding it with zeros, whereas StakeHub receives the configured bytes unchanged.
 RewardHub receives the delegation-pool address, administrator, and reward start block.
 ValidatorSlash receives the administrator.
+The registry does not deploy the pool or set its [PoSA activation height](oip-57.md#transition-to-posa).
 The administrator and delegation-pool addresses MUST be nonzero, and the reward start block MUST be configured; operators SHOULD validate these values before the boundary.
 A block whose initialization calls cannot be constructed or fail MUST NOT be accepted or produced.
 

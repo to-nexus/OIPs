@@ -35,6 +35,12 @@ The [OIP-56 release tests](../oip-56/verification.md#release-tests) include `tes
 With [RewardHub v2.0.12](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/RewardHub.sol) and its [pool](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/DelegationPool.sol), the suspended producer had zero election power but received the commission and a one-ether tip as stake.
 After jail, the same amounts went to ProtocolReserve.
 
+## Delegation Pool Checks on 2026-12-17
+
+The [OIP-57 checks](../oip-57/verification.md#additional-accounting-checks) verified allocation before the commission deposit.
+The [RewardHub suite](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/test/RewardHub.t.sol) also exercised a malformed pool response.
+The self-call reverted, leaving the reserve balance untouched and the tip in RewardHub.
+
 ## Verification Limits
 
 The DelegationPool and reserve versions in use on any network were not established.

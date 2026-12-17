@@ -34,6 +34,11 @@ This check covered the contract predicate only.
 The [OIP-56 transition checks](../oip-56/verification.md#additional-transition-checks) confirmed that a funded, current address passed the contract predicate during suspension, during jail after blacklist removal and after revocation.
 Separate [go-cross v1.5.0 tests](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/consensus_test.go) exercised `isEligibleValidator` and the fallback to individual lookups after a revert.
 
+## Delegation Pool Checks on 2026-12-17
+
+In the [OIP-57 validator example](../oip-57/verification.md#additional-accounting-checks), a below-minimum withdrawal made `isEligibleValidator` false.
+Cancelling the request restored eligibility at the contract while election power remained zero during jail.
+
 ## Verification Limits
 
 No connection to a live peer was made, and cache expiry was not exercised.
