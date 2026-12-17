@@ -15,7 +15,7 @@ requires: 19, 22, 23
 ## Abstract
 
 This proposal records how the reference PoSA client derives offline proposer targets and invokes ValidatorSlash and StakeHub.
-It covers the baseline round-based calculation.
+It covers both the original round source and the certified round and signer filter introduced at BreakpointBravo.
 
 ## Motivation
 
@@ -27,15 +27,29 @@ Penalty counters, monetary slashing, jail, and peer eligibility have separate ef
 ### Client Target Selection
 
 Use the system transactions of [OIP-19](oip-19.md), council rules of [OIP-22](oip-22.md), and BLS header profile of [OIP-23](oip-23.md).
-While finalizing a PoSA child, examine its parent block's committed round.
-For the baseline algorithm, only round-robin policy is supported; genesis cases, unavailable predecessor context, empty validator sets, or round zero produce no targets where the implementation explicitly returns an empty result.
-Use the validator snapshot at the parent's predecessor, sorted by address, and that predecessor's author to calculate proposers for rounds `0` through `parentRound - 1`.
-Deduplicate the resulting addresses and sort them by address before encoding `slashOffline(address[])`.
-Do not penalize an address multiple times for repeated appearances in this target list.
+When finalizing a PoSA child `C`, let `P` be its parent and `G` its grandparent.
+Use the round-robin proposer policy at `P` and the address-sorted validator snapshot at `G`.
+The reference produces no targets for an unsupported policy, a missing parent or grandparent, a genesis grandparent, an empty initial set or a zero committed round.
+Header validation still applies independently.
 
-The reference revision reads the round from the parent header itself.
-It has no child-carried parent certificate or recent-parent-commit signer filter; such later changes are outside this Draft.
-The relationship between this historical round field and certificate validation requires explicit boundary tests.
+Before BreakpointBravo, read the round from `P` itself.
+From BreakpointBravo, use the round in the parent certificate carried by `C` under [OIP-53](oip-53.md).
+A child for which no certificate applies has no targets under this rule.
+A missing required certificate invalidates the header.
+
+Compute the missed proposers for rounds `0` through `parentRound - 1` using the author of `G` as the last proposer.
+From BreakpointBravo, apply the following filter before constructing the system transaction.
+
+1. Fix `N` to the number of validators that were authorized to seal `P`.
+2. Starting with `C`, scan at most `2N` consecutive headers backwards.
+   Stop at the first header without a parent certificate or once every candidate has been excluded.
+3. For each certificate, resolve its signer bits against the snapshot immediately before the certified block.
+   Remove every occurrence of those signer addresses from the candidates.
+   At epoch boundaries the index-to-address mapping can change, but the window length stays fixed.
+
+If the scan cannot retrieve a required ancestor or a nonempty historical validator set, it returns an error before constructing a slash call.
+For either fork version, deduplicate remaining addresses and sort them by ascending address bytes before encoding `slashOffline(address[])`.
+An empty result requires no slash transaction.
 
 ### Contract Counters and Penalties
 
@@ -72,7 +86,8 @@ Separating counting from contract penalties preserves the historical behavior wh
 
 ## Backwards Compatibility
 
-This Draft preserves the baseline round source and does not retroactively apply later certificate formats.
+Apply the certificate and signer filter only when BreakpointBravo is active on the child.
+The client change leaves the installed contract's counter and jail rules intact.
 Changing target selection, skipped calls, thresholds, or mitigation arithmetic can alter historical state and requires separate activation analysis.
 
 ## Test Cases
@@ -81,6 +96,10 @@ Changing target selection, skipped calls, thresholds, or mitigation arithmetic c
 | --- | --- |
 | Parent round zero | No offline target call. |
 | One address appears in several missed rounds | Include it once in the sorted target array. |
+| Local parent round differs from the verified certificate | From Bravo, use the round in the child. |
+| Three validators, missed proposer signed only the sixth certificate counting backwards from the child | Exclude that proposer. A signature only on the seventh does not qualify. |
+| Epoch change inside the window | Match signers by address using the snapshot for each certified block. |
+| Every missed proposer signed in the window | Expect no slash transaction. |
 | Counter 49 with threshold 50 | The next counted event invokes the configured penalty and resets the count, unless the penalty call reverts. |
 | Penalty would jail the last active validator | The slash call reverts; no counter changes in that block. |
 | Counter 20 with threshold 50 and divisor 4 | Mitigation leaves 8. |
@@ -93,11 +112,11 @@ These cases define verification work; they are not a report of passing runtime t
 
 References to `to-nexus/cross-contracts` are [internal verification sources](../README.md#verification-sources) and require access to the cited repositories.
 
-Reference client: [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
+Reference client: [go-cross v1.5.0 at 496548228](https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9).
 
-- [Target selection, calls, and mitigation](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/consensus.go).
-- [Optional-call finalization](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine.go).
-- [Existing penalty tests](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/consensus_test.go).
+- [Target selection, calls, and mitigation](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/consensus.go).
+- [Optional-call finalization](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/engine.go).
+- [Existing penalty tests](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/consensus_test.go).
 - [Referenced ValidatorSlash](https://github.com/to-nexus/cross-contracts/blob/5cbc608bd77ef186120308ec8219a016197efba2/src/ValidatorSlash.sol).
 - [Referenced StakeHub](https://github.com/to-nexus/cross-contracts/blob/5cbc608bd77ef186120308ec8219a016197efba2/src/StakeHub.sol).
 
@@ -106,6 +125,7 @@ Implementation checks and their scope are recorded in the separate [verification
 ## Implementation and Activation
 
 Target calculation runs in the PoSA finalization path.
+[OIP-37](oip-37.md) records the reference BreakpointBravo settings.
 Historical contract state determines penalty policy.
 
 This Draft schedules no new activation.

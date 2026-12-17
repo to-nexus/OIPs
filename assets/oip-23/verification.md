@@ -1,12 +1,20 @@
 # OIP-23 Implementation Verification
 
-This record describes source inspection performed against [go-cross revision 4c0838f][baseline].
-It is supporting evidence for [OIP-23](../../OIPs/oip-23.md), not a definition of protocol requirements or proof of network activation.
-The source was inspected on 2026-10-29.
+This record supports [OIP-23](../../OIPs/oip-23.md).
+
+## BreakpointBravo Checks on 2026-12-17
+
+The [v1.5.0 encoder and hash filter](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/types/istanbul.go) keep both trailing signer lists in place when the ninth field carries a parent certificate.
+The child commits to all three certificate fields.
+The [OIP-53 checks](../oip-53/verification.md) cover canonical bitsets, quorum and a valid alternative aggregate signature for one parent.
+
+## Original Inspection
+
+The 2026-10-29 inspection used [go-cross revision 4c0838f][baseline].
 
 References to `to-nexus/cross-contracts` are [internal verification sources](../../README.md#verification-sources) and require access to the cited repositories.
 
-## Source Inspection
+### Source Inspection
 
 | Source | Inspected behavior |
 | --- | --- |
@@ -15,13 +23,13 @@ References to `to-nexus/cross-contracts` are [internal verification sources](../
 | [consensus/istanbul/core/commit.go][consensus-istanbul-core-commit-go] | COMMIT handling with inner BLS seals. |
 | [crypto/bls/bls.go][crypto-bls-bls-go] | Backend selection and key and signature sizes. |
 
-## Contract Sources
+### Contract Sources
 
 | Source | Inspected behavior |
 | --- | --- |
 | [StakeHub.sol at 5cbc608][stakehub-sol-5cbc608] | Signature check on key registration and key update. |
 
-## Extra-Data Extension Compatibility
+### Extra-Data Extension Compatibility
 
 Source inspection on 2026-11-13 rechecked the optional trailing fields in [core/types/istanbul.go][core-types-istanbul-go] at the same reference revision.
 The encoder appends both fields when either is non-`nil`, including a present but empty list.
@@ -33,7 +41,7 @@ No runtime tests were run for this clarification.
 
 The domain separation tag was read from the Prysm v5.3.2 source used by the client.
 No independent aggregate-signature vector was produced.
-No Go or Solidity test was run for this record; linked test files are starting points for verification, not a reported passing run.
+The original inspection did not run Go or Solidity tests.
 Contract sources are those named by the client's installation registry. They were not rebuilt to prove byte-for-byte agreement with the embedded runtime, and no deployment inventory was verified.
 No historical replay, network activation, deployed binary, or minimum release was verified.
 

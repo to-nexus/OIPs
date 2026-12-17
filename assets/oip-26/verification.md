@@ -1,27 +1,34 @@
 # OIP-26 Implementation Verification
 
-This record describes source inspection performed against [go-cross revision 4c0838f][baseline].
-It is supporting evidence for [OIP-26](../../OIPs/oip-26.md), not a definition of protocol requirements or proof of network activation.
-The source was inspected on 2026-10-29.
+This record supports [OIP-26](../../OIPs/oip-26.md).
+
+## BreakpointBravo Checks on 2026-12-17
+
+In [v1.5.0 target selection](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/consensus.go), BreakpointBravo switches the round source to the child certificate and excludes recent signers by address.
+The [OIP-53 checks](../oip-53/verification.md) cover the round source, the inclusive `2N` window and termination at a missing certificate.
+
+## Original Inspection
+
+The 2026-10-29 inspection used [go-cross revision 4c0838f][baseline].
 
 References to `to-nexus/cross-contracts` are [internal verification sources](../../README.md#verification-sources) and require access to the cited repositories.
 
-## Source Inspection
+### Source Inspection
 
 | Source | Inspected behavior |
 | --- | --- |
 | [consensus/istanbul/engine/consensus.go][consensus-istanbul-engine-consensus-go] | Offline target derivation, the slashed-list query, and the mitigation call. |
 | [consensus/istanbul/engine/engine.go][consensus-istanbul-engine-engine-go] | Optional-call handling and parent-PoSA conditions. |
-| [core/types/istanbul.go][core-types-istanbul-go] | Absence of a parent-certificate field. |
+| [core/types/istanbul.go][core-types-istanbul-go] | The header format at `4c0838f` predates the parent certificate. |
 
-## Contract Sources
+### Contract Sources
 
 | Source | Inspected behavior |
 | --- | --- |
 | [ValidatorSlash.sol at 5cbc608][validatorslash-sol-5cbc608] | Counting, threshold, penalized flag, mitigation, and the uncaught penalty call. |
 | [StakeHub.sol at 5cbc608][stakehub-sol-5cbc608] | `penalizeOffline`, jail, `unjail`, and the last-validator guard. |
 
-## Calculation Checks
+### Calculation Checks
 
 The mitigation results `50 / 4 = 12`, `20 -> 8`, and removal at `12` were checked by hand.
 These are arithmetic checks, not output from running the reference client.
@@ -29,7 +36,7 @@ These are arithmetic checks, not output from running the reference client.
 ## Verification Limits
 
 Slash amounts recovered from a pool and jail recovery were not executed end to end.
-No Go or Solidity test was run for this record; linked test files are starting points for verification, not a reported passing run.
+The original inspection did not run Go or Solidity tests.
 Contract sources are those named by the client's installation registry. They were not rebuilt to prove byte-for-byte agreement with the embedded runtime, and no deployment inventory was verified.
 No historical replay, network activation, deployed binary, or minimum release was verified.
 

@@ -43,18 +43,17 @@ A validator MUST recompute and compare the complete digest; recognizing either p
 
 When a header's validated `mixDigest` carries the version 2 prefix, the filtered header defined in [OIP-23](oip-23.md) retains `signers`.
 With the original prefix, the filtered header clears `signers` as specified by OIP-23.
-Committed seals and `signersBitset` remain cleared in both versions; the block hash sets the round to zero, and the commit-signing hash uses the committed round.
-With retained keys, the filtered extra-data has eight elements and `signersBitset` is encoded as the empty list `0xc0`; otherwise it has six elements.
-
-### Revision Boundary
-
-The pinned `IstanbulExtra` has no parent-commit certificate field.
-This proposal does not include certificate, signer-filtering, or slashing changes found on later development branches.
+Both versions clear the current block's committed seals and `signersBitset`.
+The block hash sets the round to zero and the commit-signing hash uses the committed round.
+With no parent certificate, the filtered list has eight elements when signer keys remain and six when both trailing fields are absent.
+When [OIP-53](oip-53.md) requires a parent certificate, the filtered list always has nine elements.
+The seventh element is the empty list `0xc0`, the eighth is the epoch key list or `0xc0`, and the ninth retains the complete parent certificate.
+The parent certificate uses the parent's digest version for its signature check, including when the child is the first version 2 block.
 
 ## Rationale
 
 Selecting the hashing rule from the validated prefix keeps each header self-describing and leaves earlier block hashes unchanged.
-Committed seals and the signer bitset stay outside the hash because they are assembled after the block content is fixed.
+The current block's committed seals and signer bitset stay outside its hash because they are assembled after the block content is fixed.
 
 ## Backwards Compatibility
 
@@ -72,27 +71,27 @@ The BreakpointBravo timestamp also enters the EIP-2124 fork identifier of [OIP-1
 | Non-PoSA block after BreakpointBravo | Keep the OIP-8 reveal derivation with the version 2 prefix. |
 | Change an epoch signer key under the version 2 prefix | Change the filtered block hash. |
 | Original-prefix historical header | Exclude signer keys from the filtered hash. |
-| Version 2 epoch header with signer keys | Encode eight filtered elements with `signersBitset` as `0xc0`. |
+| Version 2 epoch header with signer keys and no PoSA parent | Encode eight filtered elements with `signersBitset` as `0xc0`. |
+| Version 2 non-epoch header with a PoSA parent | Include both empty lists followed by the parent certificate. |
 | Correct prefix with a modified tail | Reject the mix-digest mismatch. |
 
 These cases define verification work; they are not a report of passing runtime tests.
 
 ## Reference Implementation
 
-Reference client: [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
+Reference client: [go-cross v1.5.0 at 496548228](https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9).
 
-- [Digest prefixes and filtered-header hashing](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/types/istanbul.go).
-- [Digest selection, genesis prefix, and validation](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine.go).
-- [BreakpointBravo predicate](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/config.go).
-- [Existing digest tests](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/types/istanbul_test.go).
+- [Digest prefixes and filtered-header hashing](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/types/istanbul.go).
+- [Digest selection, genesis prefix, and validation](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/engine.go).
+- [BreakpointBravo predicate](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/config.go).
+- [Existing digest tests](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/types/istanbul_test.go).
 
 Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-35/verification.md).
 
 ## Implementation and Activation
 
 Digest version 2 follows `IsBreakpointBravo`.
-The mainnet and ZoneZero presets leave `breakpointBravoTime` unset, and this Draft proposes no activation time.
-Activation is coordinated through the BreakpointBravo profile in [OIP-37](oip-37.md).
+See [OIP-37](oip-37.md) for the go-cross v1.5.0 timestamps and the distinction between configured and observed activation.
 
 Before advancing beyond Draft:
 
