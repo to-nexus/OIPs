@@ -57,7 +57,7 @@ OIPs and [ORCs](ORCs/README.md#proposals) share a single proposal number sequenc
 | [OIP-18](OIPs/oip-18.md) | ONEchain Network Parameters and Genesis | Informational | — | Final |
 | [OIP-19](OIPs/oip-19.md) | Deterministic Istanbul System Transactions | Standards Track | Core | Final |
 | [OIP-21](OIPs/oip-21.md) | System Contract Upgrades at Fork Boundaries | Standards Track | Core | Final |
-| [OIP-22](OIPs/oip-22.md) | Stake-Based Validator Council Selection | Standards Track | Core | Draft |
+| [OIP-22](OIPs/oip-22.md) | Stake-Based Validator Council Selection | Standards Track | Core | Final |
 | [OIP-23](OIPs/oip-23.md) | BLS Istanbul Consensus and Header Extensions | Standards Track | Core | Draft |
 | [OIP-24](OIPs/oip-24.md) | PoSA Random Reveal | Standards Track | Core | Draft |
 | [OIP-25](OIPs/oip-25.md) | PoSA Fee Routing and Reward Distribution | Standards Track | Core | Draft |

@@ -6,6 +6,7 @@ This record supports [OIP-23](../../OIPs/oip-23.md).
 
 | Check | Observed result |
 | --- | --- |
+| [PoSA activation and epochs](../oip-22/verification.md#archive-checks) | BLS commit verification passed on six sampled blocks per network, including the first PoSA block, two epochs and their children. Neither sampled election changed membership. |
 | [Parent certificates](../oip-53/verification.md) | The [v1.5.0 filter](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/types/istanbul.go) preserves both signer positions and all three certificate fields. Tests covered canonical bitsets, quorum and a valid alternative aggregate signature. |
 | [BLS registration](../oip-55/verification.md#local-evm-integration) | With go-cross v1.5.0 and cross-contracts v2.0.12, `0xc0` rejected possession proofs for another operator or chain, including calls through ValidatorAccount. |
 
@@ -43,8 +44,9 @@ No runtime tests were run for this clarification.
 The domain separation tag was read from the Prysm v5.3.2 source used by the client.
 No independent aggregate-signature vector was produced.
 The original inspection did not run Go or Solidity tests.
-The registry's contract sources were neither rebuilt against embedded bytecode nor checked against live deployments.
-Historical replay, network activation, deployed binaries and minimum releases remain unverified.
+The [OIP-21 runtime builds](../oip-21/verification.md#runtime-builds) matched the installed bytecode.
+The archive checks did not replay complete blocks or test a live signer rotation.
+Deployed binaries and minimum releases remain unverified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
 [core-types-istanbul-go]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/types/istanbul.go

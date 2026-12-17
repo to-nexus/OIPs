@@ -3,7 +3,7 @@ oip: 22
 title: Stake-Based Validator Council Selection
 description: Stake ranking, deterministic council selection, and validator epoch publication for Istanbul PoSA.
 author: ONEchain Contributors
-status: Draft
+status: Final
 type: Standards Track
 category: Core
 created: 2026-10-29
@@ -14,122 +14,130 @@ requires: 19, 21
 
 ## Abstract
 
-This proposal specifies how Istanbul PoSA derives its active council from StakeHub and publishes validator addresses and BLS keys at validator epochs.
-It distinguishes council selection from peer eligibility.
+Istanbul PoSA elects a council from staked validators at time-based intervals.
+Epoch headers publish the addresses and BLS keys that authorize subsequent blocks.
 
 ## Motivation
 
-Stake, registration, council membership, and the validator snapshot change at different points.
-Clients need identical ranking and boundary rules to agree on which validators authorize a block.
+A stake change, a contract update and a change of signing authority can occur in different blocks.
+Clients must agree on which state to read and which validators authorize the transition itself.
 
 ## Specification
 
 ### Activation and State Inputs
 
-PoSA is active only when the block number is at least `1`, London is active, Istanbul PoSA configuration exists, and the timestamp is at least `breakpointTime + 1`.
-The Breakpoint installation boundary and the first PoSA block are therefore separate conditions.
-Read `StakeHub.getValidators(0, 0)` and `maxCouncil()` from parent state.
-Each entry supplies a validator address, BLS key, voting power and creation time.
+These rules describe go-cross v1.5.0.
+[Backwards Compatibility](#backwards-compatibility) covers the earlier ZoneZero implementation.
 
-- [OIP-55](oip-55.md) registration and rotation set the current address and key without updating the consensus snapshot.
-- Inactive validators and those below minimum stake have zero power.
-  [OIP-56](oip-56.md#activity-and-membership) defines inactivity in cross-contracts v2.0.12.
-- Only staked balances in the [OIP-57 pool](oip-57.md#account-balances) count toward power.
-  Exclude unbonding payouts and uncompounded rewards.
+PoSA requires a non-genesis block, active London and Breakpoint rules, an Istanbul PoSA configuration and a timestamp of at least `breakpointTime + 1`.
+The [installation boundary](oip-21.md) and PoSA activation are separate predicates.
+If the boundary block lands exactly at the configured time, PoSA starts with its child.
+If it lands later, both predicates can hold in the same block.
+
+For an election at height `H`, read `StakeHub.getValidators(0, 0)` and `maxCouncil()` at height `H - 1`.
+Use the returned voting power, validator address, BLS key and creation time for each candidate.
+At mainnet Breakpoint, StakeHub assigned zero power to revoked, jailed, suspended, blacklisted and under-staked validators.
+For eligible candidates, only the [staked balance](oip-57.md#account-balances) counts.
+[Registration or rotation](oip-55.md) alone does not change the signing snapshot.
 
 ### Council Algorithm
 
-Reject an empty candidate result or a zero maximum council size.
-Sort candidates by descending power, then ascending creation time, then ascending validator-address bytes.
-Take at most `maxCouncil` entries and discard zero-power entries.
-Reject an empty selected result.
-Sort the selected entries by ascending validator address, preserving each address/key pairing.
-At a council-period transition with both blocks under PoSA, submit the result to `ValidatorSet.updateValidators` through [OIP-19](oip-19.md).
+1. Reject a failed read, an empty candidate list, a zero council limit or a mismatch between the reported count and the address, key or power counts.
+2. Normalize each key to 48 bytes by keeping the last 48 bytes or padding on the left with zeros.
+   Rank by descending power, then ascending creation time, then ascending address bytes.
+3. Take at most `maxCouncil` entries and discard zero-power entries.
+   Reject an empty result.
+4. Sort the winners by ascending address bytes, keeping each key with its address.
 
-Earlier transactions in the update block can affect which winners serve.
-Under [OIP-56](oip-56.md#council-updates-and-signing-duties), ValidatorSet skips suspended winners without backfilling seats and preserves same-block deactivations.
-If no winner can serve, it keeps the current membership.
+When both parent and child use PoSA and a council period changes, submit these pairs to `ValidatorSet.updateValidators` during finalization as a mandatory [OIP-19 system transaction](oip-19.md).
+The contract version determines which winners become active.
+The original Breakpoint contracts activated the distinct submitted pairs.
+The [v2.0.12 rules](oip-56.md#council-updates-and-signing-duties) additionally filter suspended winners, preserve same-block deactivations and defer replacement if no winner can serve.
 
 ### Breakpoint Boundary
 
-At the block where the Breakpoint predicate first holds, the validator snapshot replaces its validator set with the configured PoSA validators and BLS keys, or keeps its current list when none are configured.
-The same block discards pending votes and tallies, and its header vote is not applied.
-From the first PoSA block, header votes are no longer read, and the validator set changes only through epoch headers.
-ValidatorSet keeps the [OIP-21](oip-21.md) initial membership until the first council update.
+The parent snapshot authorizes the boundary block.
+When applying that block, replace the snapshot with the configured PoSA addresses and normalized keys, retaining the current set if the configuration supplies none.
+Discard pending votes and tallies and ignore the boundary header's vote.
+This step takes precedence over epoch replacement when both conditions hold.
 
 ### Periods and Epochs
 
-A council period changes when `parentTime != 0` and `floor(parentTime / P) != floor(blockTime / P)`.
-The reference uses `86400` seconds for a zero `P`.
-An epoch occurs when `blockNumber mod E == 0`, with a fallback of `E = 300` blocks.
+A period changes when `parentTime != 0` and `floor(parentTime / P) != floor(blockTime / P)`.
+An epoch occurs when `H mod E == 0`.
+A zero setting defaults to `P = 86400` seconds or `E = 300` blocks.
 
-Preparation and verification MUST derive epoch headers from the same parent state.
-
-| Condition | Header contents |
+| PoSA block | Source of the header's address and key lists |
 | --- | --- |
-| Non-epoch PoSA block | Empty address and signer-key lists. |
-| Epoch coinciding with a council transition and a PoSA parent | Run the council algorithm on the parent's StakeHub state. |
-| Other epoch | Read the parent's active ValidatorSet. Check equal address and key counts and 48-byte keys, then sort pairs by address. |
+| Non-epoch block | Both lists MUST be empty, even if the council changes. |
+| Epoch and period change with a PoSA parent | Compute the election from the parent's StakeHub before finalization. |
+| Any other epoch | Read `ValidatorSet.getActiveValidators()` from the parent. |
 
-On the ValidatorSet path, missing code or an empty active list means the header MUST repeat the parent snapshot's addresses and keys unchanged.
-The epoch header determines the next consensus snapshot.
-Suspension or deactivation during finalization can change the installed council without changing that header.
-Consensus keys follow byte-sorted addresses, and peer eligibility alone grants no vote.
+On the ValidatorSet path, reject unequal list lengths, keys other than 48 bytes and call errors other than missing code.
+Sort the pairs by ascending address bytes.
+When code is missing or the active list is empty, the producer copies the parent snapshot's sorted pairs.
+For a nonempty contract result or election, verification compares both lists exactly.
+On the snapshot fallback, v1.5.0 compares addresses only during epoch verification.
+Snapshot application checks that the address and key counts agree.
+
+The outgoing snapshot authorizes the epoch block.
+The epoch header's nonempty pairs replace the snapshot for the next block.
+Other PoSA headers retain the current set and header votes have no effect.
+Changes during finalization cannot revise an already prepared header.
+[Peer eligibility](oip-28.md) alone grants no signing authority.
 
 ## Rationale
 
-A deterministic tie-break and stable address order keep selection and BLS bitsets consistent.
-Precomputing at coincident boundaries prevents the header from publishing the council that is about to be replaced.
+A stable ranking resolves ties at the last seat.
+Sorting the selected pairs by address gives every client the same validator indices for [BLS commits](oip-23.md).
+When both boundaries coincide, reading the parent's ValidatorSet would publish the previous council.
 
 ## Backwards Compatibility
 
-Validator changes by header vote, specified in [OIP-6](oip-6.md), end at the Breakpoint boundary when PoSA is configured.
-This Draft does not change how blocks before that boundary are validated and requires no new deployment.
+The original ZoneZero StakeHub returned no creation times and did not apply mainnet's separate minimum-stake check in `getValidators`.
+Its client ranked by power alone before sorting the selected pairs by address.
+It skipped an empty candidate list and prepared epochs from ValidatorSet without a separate rule for coincident elections.
+Use the historical implementation for those blocks.
+Neither the later client rules nor the v2.0.12 contract behavior establish when a network adopted them.
 
 ## Test Cases
 
 | Case | Expected result |
 | --- | --- |
-| Equal stake and different creation times | Select the older entry first. |
-| Equal stake and creation time | Break the tie by ascending validator address. |
-| Zero-power candidate or zero council size | Exclude zero-power entries; reject a zero size or empty selection. |
-| Epoch coincides with council rollover | Prepare and verify the same recomputed council from parent state. |
-| Every winner enters maintenance before the update under OIP-56 | Emit `ValidatorSetUpdateDeferred` and keep the current membership. A coincident epoch header still uses the parent-state election. |
-| Non-epoch PoSA header carries a validator list | Reject under the PoSA header rules. |
-| ValidatorSet returns no active validators at an epoch | Publish the parent snapshot's addresses and keys unchanged. |
-| Breakpoint boundary block | Replace the snapshot with the configured PoSA validators and keys and discard pending votes. |
+| Equal power at the cutoff | Prefer the earlier creation time, then the lower address. |
+| Zero-power entry or empty election | Exclude the entry and reject an election with no winners. |
+| Period change at an epoch | Prepare and verify the parent-state election, even if the contract later defers replacement. |
+| Key rotation | Reject the previous key when the election publishes the new one. |
+| Empty active list | Prepare the parent snapshot's pairs. |
+| Breakpoint transition | Install configured pairs and clear pending votes. |
+| Epoch replacement | Authorize the epoch with the outgoing set and its child with the published set. |
 
 ## Reference Implementation
 
-References to `to-nexus/cross-contracts` are [internal verification sources](../README.md#verification-sources) and require access to the cited repositories.
-
-The reference client is [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
-
-- [Council computation and contract reads](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/consensus.go).
-- [Epoch header preparation](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine.go).
-- [Snapshot replacement at the boundary and at epochs](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/backend/engine.go).
-- [Periods and defaults](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/config.go).
-- [Existing council and coincident-boundary tests](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/consensus_test.go).
-- [StakeHub source recorded by the installation registry](https://github.com/to-nexus/cross-contracts/blob/5cbc608bd77ef186120308ec8219a016197efba2/src/StakeHub.sol).
-
-See the [verification record](../assets/oip-22/verification.md) for tested cases and limits.
+The reference client is [go-cross v1.5.0](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/consensus.go).
+The reference for ZoneZero's first election is [revision `bbfcdb4`](https://github.com/to-nexus/go-cross/blob/bbfcdb49559801ed8a5bcefa3a312359897489aa/consensus/istanbul/engine/consensus.go).
+The [verification record](../assets/oip-22/verification.md) links the contract versions, implementation reviews and reproducible tests.
 
 ## Implementation and Activation
 
-The baseline network PoSA presets specify a council period of 86400 seconds and validator epochs of 300 blocks.
-Contract parameters such as maximum council size and minimum stake are read from state and must not be inferred from current source defaults for historical blocks.
+OIP-22 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
+[Archive checks](../assets/oip-22/verification.md#archive-checks) on 2026-12-17 confirmed the first PoSA block, first epoch and first council update on each network.
 
-Deployed versions and historical activation remain unverified.
+| Network | First PoSA block | First PoSA epoch | First council update |
+| --- | --- | --- | --- |
+| ONEchain mainnet | 34,808,968 | 34,809,000 | 34,884,567 |
+| ZoneZero | 29,365,582 | 29,365,800 | 29,441,180 |
 
-The following checks remain before advancing beyond Draft.
-
-- Verify snapshot activation at every epoch and the first PoSA blocks with the installed contract bytecode.
-- Record registration, jail, and rotation vectors, including malformed or mismatched returned arrays.
+The sampled updates retained the same members.
+Deployed binaries, minimum compatible releases and the activation of later revisions remain unverified.
+Registration schedules no new activation.
 
 ## Security Considerations
 
-Selection from a different state height or a different tie-break changes block authority.
-Address rotation, jail status, and BLS key registration must preserve the distinction between operator identity, consensus address, and signing key.
+Using the wrong state height or a different tie-break changes block authority.
+The client expects a creation time for each candidate and relies on the contract for valid registered keys.
+The fallback address check alone cannot establish that the published keys match the parent snapshot.
+Outgoing validators remain responsible for signing until the replacement takes effect.
 
 ## Copyright
 
