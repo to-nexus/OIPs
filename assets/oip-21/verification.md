@@ -28,16 +28,18 @@ References to `to-nexus/cross-contracts` are [internal verification sources](../
 
 | Check | Observed result |
 | --- | --- |
+| [Historical initializers](../oip-19/verification.md#historical-initializers) | All four mainnet inputs matched the v1.5.0 registry. ZoneZero used earlier ValidatorSet and ValidatorSlash calls. |
 | [Registration](../oip-55/verification.md#source-revisions) | The [v1.5.0 registry](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/contracts/upgrade.go) still pins StakeHub to `5cbc608`, before the new registration ABI. |
 | [Pool setup](../oip-57/verification.md#release-tests) | In v1.5.0, `TestInitSystemContract` passed the same pool address to StakeHub and RewardHub without initializing the pool. |
 | [Suspension RPC](../oip-58/verification.md#release-boundary) | `suspendByValidator` was absent at [5cbc608][stakehub-sol-5cbc608] and v2.0.8 but present in v2.0.9 and v2.0.12. Proxy code alone cannot establish support. |
 
 ## Verification Limits
 
-Initializer argument vectors and runtime hashes were not reproduced for any network.
+The OIP-19 checks compared calldata with archived transactions.
+Independent runtime builds and standalone initializer vectors remain open.
 The original inspection at `4c0838f` did not run Go or Solidity tests.
 The registry's contract sources were neither rebuilt against embedded bytecode nor checked against live deployments.
-Historical replay, network activation, deployed binaries and minimum releases remain unverified.
+Full historical replay, deployed binaries and minimum releases remain unverified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
 [contracts-upgrade-go]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/contracts/upgrade.go

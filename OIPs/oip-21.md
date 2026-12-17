@@ -81,6 +81,8 @@ Code installation and contract initialization are separate state transitions, so
 ## Backwards Compatibility
 
 Historical replay requires the original runtime, storage writes, initializer arguments and execution order.
+At [ZoneZero block 29,365,581](../assets/oip-19/verification.md#historical-initializers), ValidatorSet used `updateValidators` and ValidatorSlash used the no-argument `initialize()`.
+The initialization table above describes the mainnet registry.
 Later proxy upgrades and registration ABI changes leave the fork registry unchanged.
 The Breakpoint StakeHub supports operator `suspend` but lacks `suspendByValidator` for [OIP-58](oip-58.md).
 
@@ -112,8 +114,9 @@ See the [verification record](../assets/oip-21/verification.md) for tested cases
 Prague uses `IsOnPrague` and Breakpoint requires both `IsOnBreakpoint` and PoSA configuration.
 Reproduction of the embedded bytecode from the registry's source revisions remains open.
 
+The [OIP-19 archive checks](../assets/oip-19/verification.md#archive-rpc-checks) identify the Breakpoint initialization blocks on mainnet and ZoneZero.
+Deployed client versions remain unverified.
 This Draft schedules no activation.
-Deployed versions and activation history remain unverified.
 
 The following checks remain before advancing beyond Draft.
 

@@ -3,7 +3,7 @@ oip: 19
 title: Deterministic Istanbul System Transactions
 description: Identification, ordering, execution, receipts, and omission rules for signed consensus system transactions.
 author: ONEchain Contributors
-status: Draft
+status: Final
 type: Standards Track
 category: Core
 created: 2026-10-28
@@ -27,43 +27,58 @@ Clients must reconstruct the expected calls and distinguish mandatory operations
 
 A system transaction is a legacy transaction with a non-null destination in `0x1001` through `0x1004`, zero gas price, and a recovered sender equal to the block coinbase.
 The reference engine uses its local signer as a fallback while constructing a block whose coinbase is not yet set.
-Published-block checks MUST use the authenticated block author, not an unrelated local node identity.
+Published-block checks MUST use the authenticated block author.
 All ordinary transactions MUST precede the system transaction suffix.
-Classification does not authorize an arbitrary call: finalization also reconstructs each expected transaction.
+Finalization MUST independently reconstruct each expected call.
 
 An [OIP-58 suspension request](oip-58.md#inclusion-and-retry) with dynamic fees remains an ordinary transaction even if the producer signs it.
 A system transaction can consume the same nonce first.
 
 ### Expected Calls
 
-The conditional order is:
+Apply the following operations in order, skipping those whose conditions are false.
+Use the contract registry and call inputs applicable to the network and block being processed.
 
-1. Fork initialization calls, in registry order.
-2. Offline-proposer penalty call, when targets exist and PoSA is active.
-3. Reward distribution, on every PoSA block.
-4. Penalty mitigation on a council-period transition, when both parent and child are PoSA blocks and the parent state lists penalized validators.
-5. Council update on that transition, when both parent and child are PoSA blocks.
+| Order | Operation | Condition |
+| --- | --- | --- |
+| 1 | Initialize contracts in registry order | The fork upgrade specifies initialization calls. |
+| 2 | Penalize offline proposers at `0x1004` | PoSA is active and the target set is nonempty. |
+| 3 | Distribute rewards at `0x1003` | Every PoSA block, including blocks without ordinary transactions. |
+| 4 | Mitigate penalties at `0x1004` | Both parent and child use PoSA, the council period changes and the parent state lists penalized validators. |
+| 5 | Update the council at `0x1001` | Both parent and child use PoSA and the council period changes. |
 
-An expected transaction uses the sender's current state nonce, the expected destination, value and calldata, gas price `0`, and gas limit `2^63 - 1`.
-Import compares its chain-aware signing hash with the next classified transaction.
-Unconsumed transactions at the end of finalization invalidate the block.
-Changing a destination, nonce, value, gas limit, calldata, or call order MUST NOT silently substitute another operation.
+For each call, construct a legacy transaction with the author's current state nonce, the expected destination, value and calldata, gas price `0` and gas limit `2^63 - 1`.
+On import, compare its chain-aware signing hash with that of the next classified transaction.
+Consume that transaction only on a match.
+Any unconsumed transaction at the end of finalization invalidates the block.
 
 ### Execution and Receipts
 
-Execute the expected call directly through the EVM, without intrinsic gas, the [OIP-30](oip-30.md) calldata floor, or gas purchase.
+Execute the expected call directly through the EVM, without intrinsic gas, the [OIP-30](oip-30.md) calldata floor or gas purchase.
 Value transfer still requires the sender's balance.
-From Cancun, prepare the transaction access state using the active rules and precompiles.
-On success, increment the sender nonce, add the call's consumed gas (the declared limit minus the remaining gas, with no refund or calldata floor) to cumulative block gas, and append a success receipt containing the call's logs and bloom.
-The declared system gas limit is not the actual block gas consumed.
-Historical reconstruction and tracing use the same system execution semantics.
+Warm the destination and, from Cancun, prepare the transaction access state using the active rules and precompiles.
+
+On success, increment the sender nonce once and add the gas consumed by the call to cumulative block gas.
+Compute consumption as the call limit minus remaining gas, without a refund or calldata floor.
+Append a success receipt with the resulting cumulative gas, logs and bloom.
+Total gas used by ordinary and system transactions MUST equal the header's `gasUsed` and MUST NOT exceed `gasLimit`.
+
+Historical reconstruction and tracing re-execute validated system transactions through the same EVM path.
+A replay of one call reports its own gas usage without reconstructing the block's cumulative gas.
 
 ### Failure and Omission
 
-Initialization, reward distribution, and council update failures abort block processing or assembly.
-Errors from the optional slash and mitigation calls do not abort block processing.
-A block can omit an expected optional slash or mitigation call; from BreakpointBravo, [OIP-36](oip-36.md) limits omission to calls that would fail.
-Only omission is permitted: a present transaction that differs from the expected optional call is not consumed, so the next expected call or the leftover check rejects the block.
+Initialization, reward distribution and council updates are mandatory when their conditions hold.
+An absent, mismatched or reverting mandatory call invalidates the block.
+Assembly MUST abort if a mandatory call fails.
+
+A producer can omit a failed slash or mitigation call without consuming a nonce, charging gas or appending a receipt.
+Before BreakpointBravo, import permits omission even if the call would succeed.
+From BreakpointBravo, [OIP-36](oip-36.md) permits omission only if the expected call would fail.
+
+When an optional call is omitted, leave the next transaction available for the following operation.
+A matching optional transaction that reverts produces no receipt.
+Such a block is invalid because every transaction in the body MUST have a receipt.
 
 These rules do not apply to unsigned EVM system calls such as the history-storage update.
 
@@ -77,6 +92,8 @@ Separating mandatory from optional calls lets penalty bookkeeping fail without s
 These rules retain the existing legacy transaction encoding.
 Ordinary zero-price transactions do not gain privileged execution merely by targeting a system address.
 The ordinary transaction gas cap in [OIP-38](oip-38.md) does not govern this dedicated execution path.
+Historical replay must use the original initialization calldata.
+At the ZoneZero Breakpoint boundary, the ValidatorSet and ValidatorSlash calls [differed from the v1.5.0 registry](../assets/oip-19/verification.md#historical-initializers).
 
 ## Test Cases
 
@@ -85,34 +102,29 @@ The ordinary transaction gas cap in [OIP-38](oip-38.md) does not govern this ded
 | Ordinary transaction after a classified system transaction | Reject. |
 | Expected call with changed nonce, value, or calldata | Reject the block, for mandatory and optional calls alike. |
 | Successful system call | Increment nonce once and include actual call gas and logs in the receipt. |
-| Reverting mandatory call | Fail the block rather than accept a failed mandatory-operation receipt. |
+| Reverting mandatory call | Reject the block. |
 | Missing optional call before BreakpointBravo | Continue with the next expected call. |
+| Missing optional call from BreakpointBravo | Reject if the expected call would succeed. |
+| Included optional call reverts | Reject the block. The transaction has no receipt. |
 | Unknown or duplicated suffix transaction | Reject leftover system transactions. |
+| Ordinary and system gas together exceed the block limit | Abort assembly or reject the block. |
+| Replay and trace the same accepted block | Reproduce the final state root on replay and the per-call gas in the trace. |
 
 ## Reference Implementation
 
-The reference client is [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
-
-- [Classification, finalization, and execution](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine.go).
-- [Expected slash, reward, mitigation, and council calls](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/consensus.go).
-- [Suffix separation during import](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/state_processor.go).
-- [System addresses](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/contracts/const.go).
-- [Existing system execution tests](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine_test.go).
-- [Existing finalization tests](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/consensus_test.go).
-
-See the [verification record](../assets/oip-19/verification.md) for tested cases and limits.
+The reference client is [go-cross v1.5.0](https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9).
+The [verification record](../assets/oip-19/verification.md) links the execution paths, [reproducible tests](../assets/oip-19/verification.md#reproducing-the-tests) and their limits.
 
 ## Implementation and Activation
 
-Fork initializers run at their configured boundaries and ongoing PoSA calls follow `IsIstanbulPoSA`.
+OIP-19 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
+With PoSA configured, the Breakpoint initializers run on the first block crossing the fork boundary.
+The [PoSA predicate](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/config.go#L810-L818) requires a non-genesis block, active Breakpoint rules and a timestamp at least one second after the configured Breakpoint time.
 
-This Draft schedules no activation.
-Deployed versions and activation history remain unverified.
-
-The following checks remain before advancing beyond Draft.
-
-- Run import, assembly, historical tracing, and replay tests against identical blocks.
-- Cover optional-call omission, mismatches, reverts, and total block gas.
+[Archive checks](../assets/oip-19/verification.md#archive-rpc-checks) on 2026-12-17 found the four initialization transactions in ONEchain mainnet block 34,808,967 and ZoneZero block 29,365,581.
+On each network the next block included reward distribution.
+The deployed binaries and minimum compatible releases remain unverified.
+Registration schedules no new activation.
 
 ## Security Considerations
 
