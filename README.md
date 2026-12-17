@@ -78,6 +78,7 @@ OIPs and [ORCs](ORCs/README.md#proposals) share a single proposal number sequenc
 | [OIP-53](OIPs/oip-53.md) | Parent Commit Certificates for Istanbul | Standards Track | Core | Draft |
 | [OIP-54](OIPs/oip-54.md) | Checkpoint Merkle Proofs Bound to Block Numbers | Standards Track | Interface | Draft |
 | [OIP-55](OIPs/oip-55.md) | Validator Registration and Key Authorization | Standards Track | Core | Draft |
+| [OIP-56](OIPs/oip-56.md) | Validator Lifecycle and Maintenance | Standards Track | Core | Draft |
 
 ## License
 

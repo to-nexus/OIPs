@@ -29,11 +29,17 @@ References to `to-nexus/cross-contracts` are [internal verification sources](../
 The fee totals `F = 252000` and `T = 42000` and the commission formula in the proposal were checked by hand.
 These are arithmetic checks, not output from running the reference client.
 
+## Validator Lifecycle Checks on 2026-12-17
+
+The [OIP-56 release tests](../oip-56/verification.md#release-tests) include `test_distributeReward_suspendedProducerEarnsCommissionAndTipUntilJailed` in the [StakeHub suite](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/test/StakeHub.t.sol).
+With [RewardHub v2.0.12](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/RewardHub.sol) and its [pool](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/DelegationPool.sol), the suspended producer had zero election power but received the commission and a one-ether tip as stake.
+After jail, the same amounts went to ProtocolReserve.
+
 ## Verification Limits
 
 The DelegationPool and reserve versions in use on any network were not established.
-No Go or Solidity test was run for this record; linked test files are starting points for verification, not a reported passing run.
-Contract sources are those named by the client's installation registry. They were not rebuilt to prove byte-for-byte agreement with the embedded runtime, and no deployment inventory was verified.
+The original inspection at `4c0838f` did not run Go or Solidity tests.
+The original inspection used the contract sources named by the client's installation registry. They were not rebuilt to prove byte-for-byte agreement with the embedded runtime, and no deployment inventory was verified.
 No historical replay, network activation, deployed binary, or minimum release was verified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156

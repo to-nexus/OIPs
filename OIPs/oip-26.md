@@ -51,7 +51,7 @@ If the scan cannot retrieve a required ancestor or a nonempty historical validat
 For either fork version, deduplicate remaining addresses and sort them by ascending address bytes before encoding `slashOffline(address[])`.
 An empty result requires no slash transaction.
 
-### Contract Counters and Penalties
+### Contract Counters and Penalties at Breakpoint Installation
 
 The installation registry references ValidatorSlash and StakeHub at `5cbc608bd77ef186120308ec8219a016197efba2`.
 ValidatorSlash skips an unregistered or rotated-away validator address.
@@ -62,22 +62,41 @@ At the configured threshold, reset its offline count, invoke `StakeHub.penalizeO
 The initial threshold is `50`.
 
 StakeHub checks the calling contract and current validator identity, requests a pool slash, deactivates the validator in ValidatorSet, and jails it with a release time set by the configured jail duration.
-Jail does not end automatically: after the release time, the operator must call `unjail()` while meeting the minimum stake.
+At or after the release time, the operator must call `unjail()` while meeting the minimum stake.
 StakeHub returns without effect for a revoked or unregistered operator.
 The referenced initialization values are `10000 * 10^18` wei for the requested slash and two days for jail duration.
 These are mutable contract parameters, not claims about current deployed settings or guaranteed amounts recovered from a pool.
+
+### Offline Penalties with cross-contracts v2.0.12
+
+ValidatorSlash tracks reports by operator, counting at most one per block.
+Skip unmapped addresses.
+For a rotated address, use the retained operator mapping and deactivate the old address if it is still active.
+If the operator is already marked penalized, skip an inactive reported address and clear the flag when the reported address is active again.
+At the threshold, call `StakeHub.penalizeOffline`.
+StakeHub requests the pool slash before applying the [OIP-56 jail checks](oip-56.md#jail-and-release).
+A revoked record skips jail but can still incur a slash.
+
+If `penalizeOffline` reverts, including when the last active validator is protected, `slashOffline` catches the failure.
+It preserves the count, marks the operator's penalty pending, emits `OfflinePenaltyDeferred` and continues the batch.
+A subsequent counted report retries the penalty without incrementing the count.
+Anyone may also call `retryOfflinePenalty(operator)`, which uses the current validator address.
+A failed explicit retry reverts and leaves the penalty pending.
+Success clears the pending flag, resets the count and marks the operator penalized.
 
 ### Mitigation and Failure
 
 At a council-period transition where both the parent and the block are PoSA blocks, after reward distribution and before council update, the client queries the slashed list at the parent state.
 An empty result or a failed list query causes no mitigation call in the reference path.
 Otherwise call `mitigate()`.
-Subtract `floor(offlineSlashThreshold / mitigateRate)` from positive counters, saturating at zero and removing cleared records.
+With v2.0.12, skip operators reported in the current block and operators with pending penalties.
+For each eligible counter subtract `floor(offlineSlashThreshold / mitigateRate)`, saturating at zero and removing cleared records.
 The initial mitigation divisor is `4`, giving a reduction of `12` with threshold `50`.
 
 Slash and mitigation use OIP-19's optional-call semantics.
 From BreakpointBravo, [OIP-36](oip-36.md) limits omission of these calls to calls that would fail.
-A counter reduction is not itself an unjail operation or a promise of immediate council reentry.
+A successful `slashOffline` call that records a deferred penalty still counts as a successful call under OIP-36.
+Mitigation leaves jail and council membership unchanged.
 
 ## Rationale
 
@@ -88,6 +107,7 @@ Separating counting from contract penalties preserves the historical behavior wh
 
 Apply the certificate and signer filter only when BreakpointBravo is active on the child.
 The client change leaves the installed contract's counter and jail rules intact.
+The v2.0.12 behavior depends on the proxy implementations at the execution block.
 Changing target selection, skipped calls, thresholds, or mitigation arithmetic can alter historical state and requires separate activation analysis.
 
 ## Test Cases
@@ -101,10 +121,11 @@ Changing target selection, skipped calls, thresholds, or mitigation arithmetic c
 | Epoch change inside the window | Match signers by address using the snapshot for each certified block. |
 | Every missed proposer signed in the window | Expect no slash transaction. |
 | Counter 49 with threshold 50 | The next counted event invokes the configured penalty and resets the count, unless the penalty call reverts. |
-| Penalty would jail the last active validator | The slash call reverts; no counter changes in that block. |
+| Penalty would jail the last active validator at `5cbc608` | The slash call reverts and no counter changes in that block. |
+| Same penalty with v2.0.12 | Keep the report pending. After another validator returns, a successful retry applies the penalty once. |
 | Counter 20 with threshold 50 and divisor 4 | Mitigation leaves 8. |
 | Counter 12 with the same settings | Mitigation removes the cleared counter record. |
-| Rotated-away validator address | Skip the stale identity in the referenced contract. |
+| Rotated-away validator address | Skip it at `5cbc608`. At v2.0.12 resolve the retained operator mapping. |
 
 These cases define verification work; they are not a report of passing runtime tests.
 
