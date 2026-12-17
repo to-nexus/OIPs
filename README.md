@@ -40,7 +40,7 @@ OIPs and [ORCs](ORCs/README.md#proposals) share a single proposal number sequenc
 | [OIP-1](OIPs/oip-1.md) | OIP Purpose and Guidelines | Meta | — | Living |
 | [OIP-2](OIPs/oip-2.md) | Fee-Delegated Dynamic Fee Transactions | Standards Track | Core | Final |
 | [OIP-3](OIPs/oip-3.md) | Native Coin Transfer Logs | Standards Track | Core | Final |
-| [OIP-4](OIPs/oip-4.md) | Istanbul Chains Without the Merge Transition | Standards Track | Core | Draft |
+| [OIP-4](OIPs/oip-4.md) | Istanbul Chains Without the Merge Transition | Standards Track | Core | Final |
 | [OIP-5](OIPs/oip-5.md) | Istanbul Block Format | Standards Track | Core | Final |
 | [OIP-6](OIPs/oip-6.md) | Istanbul QBFT Consensus | Standards Track | Core | Final |
 | [OIP-7](OIPs/oip-7.md) | Istanbul Consensus Protocol | Standards Track | Networking | Final |
