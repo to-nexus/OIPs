@@ -65,6 +65,12 @@ The [OIP-57 validator example](../oip-57/verification.md#additional-accounting-c
 After revocation, the separate pool transferor still failed the validator-address check.
 The operator could transfer the entire balance through StakeHub to the designated transfer account.
 
+## Validator Suspension RPC Checks on 2026-12-17
+
+The [OIP-58 local RPC checks](../oip-58/verification.md#local-rpc-checks) set and cleared maintenance through `admin_suspendIstanbulValidator`.
+With both the embedded contracts and the v2.0.12 runtimes, `getValidatorSuspendInfo(operator)` returned `(2000000000, true)` and then `(0, false)`.
+These reads checked contract state without advancing a live Istanbul council.
+
 ## Verification Limits
 
 The release commands exclude the three temporary tests.

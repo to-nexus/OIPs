@@ -72,6 +72,7 @@ Changing the end of a suspension still in effect or clearing it does not repeat 
 The operator calls `suspend(uint256 endTime)`.
 When a ValidatorAccount is the operator, its validator manager can forward `suspend`, `unjail` and `revokeValidator` through that account.
 The current validator address may call `suspendByValidator(uint256 endTime)` for the same operator.
+The [OIP-58](oip-58.md) method `admin_suspendIstanbulValidator` signs this call with the local node key.
 A retained mapping from a previous address does not authorize that address to change maintenance.
 Both calls require an unpaused StakeHub, a caller outside the blacklist and a registered, unrevoked operator.
 A jailed operator cannot start, change or clear maintenance.

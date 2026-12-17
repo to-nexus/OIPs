@@ -31,6 +31,9 @@ Published-block checks MUST use the authenticated block author, not an unrelated
 All ordinary transactions MUST precede the system transaction suffix.
 Classification does not authorize an arbitrary call: finalization also reconstructs each expected transaction.
 
+The dynamic-fee transaction sent by the [OIP-58 suspension RPC](oip-58.md#inclusion-and-retry) is an ordinary transaction even when the block producer signs it.
+A system transaction from the same address can consume its nonce before inclusion.
+
 ### Expected Calls
 
 The conditional order is:

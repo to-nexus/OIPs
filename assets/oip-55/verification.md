@@ -75,6 +75,11 @@ The old address could no longer request maintenance and the new address had zero
 The [v2.0.12 registration path](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/StakeHub.sol) calls `delegationPool.deposit` for positive attached value before checking `balanceOf(operator)`.
 The [OIP-57 release checks](../oip-57/verification.md#release-tests) included `test_applyValidator` in the StakeHub suite.
 
+## Validator Suspension RPC Checks on 2026-12-17
+
+The [OIP-58 release tests](../oip-58/verification.md#release-tests) recovered the node address from the signed suspension transaction.
+In cross-contracts v2.0.12, `test_suspendByValidator_oldValidatorAddress` confirmed that StakeHub rejects the previous validator address after rotation.
+
 ## Verification Limits
 
 The integration harness ran in a temporary source export and used synthetic state with explicit ValidatorSet updates.

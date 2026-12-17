@@ -28,10 +28,15 @@ To repeat these tests from a checkout of the reference revision:
 go test ./eth/gasprice ./consensus/istanbul/backend -run '^(TestFeeHistory|TestSuggestTipCap|TestAPI_Status|TestBackend_IsValidatorAt)$' -count=1
 ```
 
+## Validator Suspension RPC Checks on 2026-12-17
+
+The [OIP-58 release comparison](../oip-58/verification.md#release-boundary) found `admin_suspendIstanbulValidator` in go-cross v1.4.2 and confirmed its absence at `4c0838f`.
+The later method signs a StakeHub transaction independently of local Istanbul voting requests.
+
 ## Verification Limits
 
 The fee-history tests use upstream test chains rather than Istanbul base fee parameters, and the proposal's percentile example was checked by arithmetic.
-No node was started and no RPC method, including the mutating voting methods, was called over a transport.
+The original OIP-14 checks did not start a node or call any RPC method over a transport.
 No provider exposure, history retention, or production endpoint behavior was audited.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156

@@ -115,6 +115,7 @@ Previous entries in `validatorToOperator` and `signerToOperator` remain reserved
 Read `getValidatorAddress(operator)` and `getSignerAddress(operator)` to identify the current pair.
 During [OIP-56 maintenance](oip-56.md#maintenance), rotation preserves the operator's suspension deadline and zero election power.
 Only the current validator address may use `suspendByValidator` after rotation.
+For the [OIP-58 suspension RPC](oip-58.md#transaction-construction), the replacement node signs a separate transaction with its node key and needs funds at the new address to pay for gas.
 [OIP-22](oip-22.md) governs council selection and when a new pair enters the consensus snapshot.
 
 ## Rationale
