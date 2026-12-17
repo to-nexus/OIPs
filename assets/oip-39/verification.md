@@ -2,7 +2,7 @@
 
 This record describes source inspection performed against [go-cross revision 4c0838f][baseline].
 It is supporting evidence for [OIP-39](../../OIPs/oip-39.md), not a definition of protocol requirements or proof of network activation.
-The source was inspected on 2026-10-29.
+The original inspection took place on 2026-10-29.
 
 ## Source Inspection
 
@@ -17,9 +17,14 @@ The source was inspected on 2026-10-29.
 | [consensus/misc/eip4844/eip4844.go][consensus-misc-eip4844-eip4844-go] | The Osaka blob schedule entry and the Istanbul EIP-7918 exclusion. |
 | [internal/ethapi/api.go][internal-ethapi-api-go] | Sidecar version selection after Osaka. |
 
+## Validator Registration Checks on 2026-12-17
+
+The [go-cross v1.5.0 Osaka map](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/vm/contracts.go) selected the repriced verifier with both Breakpoint and Osaka active.
+The [OIP-55 integration checks](../oip-55/verification.md#local-evm-integration) confirmed a `154000` gas charge for its 176-byte input and exercised registration and signer rotation.
+
 ## Verification Limits
 
-No Go or Solidity test was run for this record; linked test files are starting points for verification, not a reported passing run.
+The original inspection at `4c0838f` did not run Go or Solidity tests.
 Adopted EIP behavior was compared with go-ethereum v1.16.9 source and the cited EIP text; upstream conformance tests were not run.
 No historical replay, network activation, deployed binary, or minimum release was verified.
 

@@ -2,7 +2,7 @@
 
 This record describes source inspection performed against [go-cross revision 4c0838f][baseline].
 It is supporting evidence for [OIP-21](../../OIPs/oip-21.md), not a definition of protocol requirements or proof of network activation.
-The source was inspected on 2026-10-29.
+The original inspection took place on 2026-10-29.
 
 References to `to-nexus/cross-contracts` are [internal verification sources](../../README.md#verification-sources) and require access to the cited repositories.
 
@@ -26,10 +26,15 @@ References to `to-nexus/cross-contracts` are [internal verification sources](../
 | [RewardHub.sol at 373dfdd][rewardhub-sol-373dfdd] | `initialize` arguments. |
 | [ValidatorSlash.sol at 5cbc608][validatorslash-sol-5cbc608] | `initialize` arguments. |
 
+## Validator Registration Checks on 2026-12-17
+
+The [go-cross v1.5.0 registry](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/contracts/upgrade.go) still identifies `5cbc608` as the Breakpoint StakeHub source.
+The [OIP-55 comparison](../oip-55/verification.md#source-revisions) distinguishes that installation from the later registration ABI.
+
 ## Verification Limits
 
 Initializer argument vectors and runtime hashes were not reproduced for any network.
-No Go or Solidity test was run for this record; linked test files are starting points for verification, not a reported passing run.
+The original inspection at `4c0838f` did not run Go or Solidity tests.
 Contract sources are those named by the client's installation registry. They were not rebuilt to prove byte-for-byte agreement with the embedded runtime, and no deployment inventory was verified.
 No historical replay, network activation, deployed binary, or minimum release was verified.
 

@@ -2,7 +2,7 @@
 
 This record describes source inspection performed against [go-cross revision 4c0838f][baseline].
 It is supporting evidence for [OIP-22](../../OIPs/oip-22.md), not a definition of protocol requirements or proof of network activation.
-The source was inspected on 2026-10-29.
+The original inspection took place on 2026-10-29.
 
 References to `to-nexus/cross-contracts` are [internal verification sources](../../README.md#verification-sources) and require access to the cited repositories.
 
@@ -28,10 +28,15 @@ References to `to-nexus/cross-contracts` are [internal verification sources](../
 The ranking and tie-break examples and the period and epoch arithmetic in the proposal were checked by hand.
 These are arithmetic checks, not output from running the reference client.
 
+## Validator Registration Checks on 2026-12-17
+
+The [OIP-55 integration checks](../oip-55/verification.md#local-evm-integration) exercised registration, rotation and ValidatorSet deactivation with cross-contracts v2.0.12.
+The test supplied council updates explicitly and did not run the client election or publish an epoch header.
+
 ## Verification Limits
 
-Registration, jail, and rotation vectors were not executed against the installed contracts.
-No Go or Solidity test was run for this record; linked test files are starting points for verification, not a reported passing run.
+No live registration, jail or rotation was tested.
+The original inspection at `4c0838f` did not run Go or Solidity tests.
 Contract sources are those named by the client's installation registry. They were not rebuilt to prove byte-for-byte agreement with the embedded runtime, and no deployment inventory was verified.
 No historical replay, network activation, deployed binary, or minimum release was verified.
 

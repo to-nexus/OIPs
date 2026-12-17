@@ -30,6 +30,8 @@ PoSA is active only when the block number is at least `1`, London is active, Ist
 The Breakpoint installation boundary and the first PoSA block are therefore separate conditions.
 Use the parent block state for `StakeHub.getValidators(0, 0)` and `maxCouncil()`.
 The returned entries associate validator address, BLS signer key, voting power, and creation time.
+For StakeHub versions implementing [OIP-55](oip-55.md), registration and key rotation set the operator's current address and signer.
+These calls do not insert the new pair into the consensus snapshot.
 The referenced StakeHub gives zero power to an inactive validator or one below the minimum stake.
 
 ### Council Algorithm
