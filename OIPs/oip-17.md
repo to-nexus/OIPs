@@ -3,7 +3,7 @@ oip: 17
 title: Adventure Hardfork
 description: Included specifications, activation conditions, and compatibility boundaries of the Adventure hardfork.
 author: ONEchain Contributors
-status: Draft
+status: Final
 type: Meta
 created: 2026-10-28
 requires: 2, 3, 4, 5, 6, 7, 8, 9, 11
@@ -74,12 +74,9 @@ The Adventure predicate itself does not check `ShanghaiTime`.
 Clients must preserve the separate Shanghai checks used for coinbase warming, contract-creation transaction metering, and initcode-size validation, as well as the inherited Shanghai instruction table.
 Enabling only the Adventure opcodes is not a complete implementation of this profile.
 
-At the reference revision `4c0838f`, continuous Istanbul production required simultaneous Shanghai and Adventure activation.
-Shanghai alone selected zero-difficulty block preparation through `IsPostMerge`.
-As documented in [OIP-4](oip-4.md#backwards-compatibility), go-cross v1.4.2 and v1.5.0 select Istanbul preparation independently of Adventure.
-The execution predicates and fork ordering above still apply.
-
-Historical execution must evaluate the complete chain configuration; `AdventureTime` alone does not identify the entire rule set.
+The reference client selects Istanbul block preparation independently of Adventure.
+[OIP-4](oip-4.md#backwards-compatibility) explains why revision `4c0838f` required simultaneous Shanghai and Adventure activation for continuous block production.
+Historical execution must evaluate the complete chain configuration.
 
 ### ONEchain Compatibility Rules
 
@@ -152,8 +149,8 @@ Contracts targeting additional instructions or different execution semantics may
 
 ## Test Cases
 
-The following are acceptance criteria for the combined profile, not a report of executed tests.
-Individual transaction and log vectors remain in OIP-2 and OIP-3.
+The table defines acceptance criteria for the combined profile.
+The [verification record](../assets/oip-17/verification.md#reproducing-the-tests) identifies the cases exercised with the [OIP-2 vector](../assets/oip-2/fee-delegation.json) and the release tests.
 Boundary tests must use a configuration limited to the execution rules listed in this profile.
 
 | Case | Expected result |
@@ -173,36 +170,24 @@ Boundary tests must use a configuration limited to the execution rules listed in
 
 ## Reference Implementation
 
-Reference implementation: [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
-
-- [Fork configuration and activation predicates](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/config.go).
-- [Execution instruction sets](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/vm/jump_table.go).
-- [Istanbul header and consensus integration](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine.go).
-
-Source observations and verification limits are recorded in the separate [verification record](../assets/oip-17/verification.md).
+The reference client is [go-cross v1.5.0](https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9).
+The [implementation review](../assets/oip-17/verification.md#implementation-review) traces the activation predicates, instruction selection, transaction handling and Istanbul rules.
 
 ## Implementation and Activation
 
-The reference client's default source configurations contain:
+OIP-17 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
+The [go-cross presets](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/config_cross.go) for ONEchain mainnet (`612055`) and ZoneZero (`612044`) set `londonBlock`, `shanghaiTime` and `adventureTime` to zero.
+These settings enable Adventure from genesis in both presets.
 
-| Network | Chain ID | London block | Shanghai time | Adventure time |
-| --- | --- | --- | --- | --- |
-| ONEchain mainnet | `612055` | `0` | `0` | `0` |
-| ZoneZero | `612044` | `0` | `0` | `0` |
+On 2026-12-17, [archive RPC checks](../assets/oip-17/verification.md#archive-rpc-checks) confirmed a native transfer log in a mainnet legacy receipt and a ZoneZero type `0x07` receipt with a separate payer.
+Calls at block 100 on both networks returned the expected result for `TSTORE`, `TLOAD` and `MCOPY`.
+The [local Istanbul tests](../assets/oip-17/verification.md#reproducing-the-tests) checked these features immediately before and at activation.
 
-These values satisfy the London, Shanghai, and Adventure activation predicates from genesis.
-The table records only the activation parameters relevant to this profile.
-The table records source defaults, not independently verified deployment dates, activation blocks, or currently running binaries.
-Generated genesis files and custom network configurations must be checked separately.
+The first activation block, minimum compatible release and deployed binaries remain unverified.
+Registration schedules no fork.
 
-This proposal schedules no new hardfork.
-For any future activation or historical deployment record, maintainers must identify the network and genesis hash, authoritative chain configuration, activation decision, compatible client release, and boundary verification evidence.
-Node operators, validators, RPC providers, wallets, and receipt consumers must coordinate any activation on a network where Adventure is not already active.
-Historical network activation evidence, minimum compatible release identification, and the combined profile test results remain unverified in this proposal.
-
-This proposal is intended for Final registration under [OIP-1's retrospective path](oip-1.md#documenting-existing-deployed-behavior).
-All required OIPs are Final.
-Verification of the combined Adventure profile and maintainer agreement remain outstanding.
+For any future activation or historical deployment record, maintainers must identify the network and genesis hash, authoritative chain configuration, activation decision, compatible client release and boundary verification evidence.
+Node operators, validators, RPC providers, wallets and receipt consumers must coordinate any activation on a network where Adventure is inactive.
 
 ## Security Considerations
 
