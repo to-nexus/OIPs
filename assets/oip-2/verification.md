@@ -37,6 +37,12 @@ Temporary checks also exercised gas purchase with `g = 30,000`, `c = 20`, `t = 2
 
 These temporary checks targeted `buyGas` and are not permanent regression tests in the reference repository.
 
+## Browser Transaction Checks on 2026-12-17
+
+The [OIP-59 loopback tests](../oip-59/verification.md#local-webtransport-checks) submitted the signed [fixture](fee-delegation.json) through `webtx/1`.
+After accepting the wrapper, the pool reported the sender transaction as already known and retained the wrapper.
+With an unfunded payer on a fresh node, the pool rejected the wrapper and accepted the sender transaction in the same batch.
+
 ## Verification Limits
 
 The conformance cases in OIP-2 specify expected behavior; they are not a claim that every case has an executed regression test.

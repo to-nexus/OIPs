@@ -39,9 +39,15 @@ Separate [go-cross v1.5.0 tests](https://github.com/to-nexus/go-cross/blob/49654
 In the [OIP-57 validator example](../oip-57/verification.md#additional-accounting-checks), a below-minimum withdrawal made `isEligibleValidator` false.
 Cancelling the request restored eligibility at the contract while election power remained zero during jail.
 
+## Browser Transaction Checks on 2026-12-17
+
+The [OIP-59 protocol checks](../oip-59/verification.md#in-process-protocol-checks) used a controlled local validator checker.
+An initial lookup error closed the session before submission.
+A lookup error or a change to eligible status at the second check returned code `7` for each transaction without calling the underlying pool.
+
 ## Verification Limits
 
-No connection to a live peer was made, and cache expiry was not exercised.
+The original admission checks did not connect to a live peer or exercise cache expiry.
 The original inspection at `4c0838f` did not run Go or Solidity tests.
 The original inspection used the contract sources named by the client's installation registry. They were not rebuilt to prove byte-for-byte agreement with the embedded runtime, and no deployment inventory was verified.
 No historical replay, network activation, deployed binary, or minimum release was verified.
