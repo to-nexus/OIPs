@@ -33,6 +33,7 @@ The returned entries associate validator address, BLS signer key, voting power, 
 For StakeHub versions implementing [OIP-55](oip-55.md), registration and key rotation set the operator's current address and signer.
 These calls do not insert the new pair into the consensus snapshot.
 The referenced StakeHub gives zero power to an inactive validator or one below the minimum stake.
+[OIP-56](oip-56.md#activity-and-membership) defines how suspension, jail and revocation affect this calculation in cross-contracts v2.0.12.
 
 ### Council Algorithm
 
@@ -43,6 +44,10 @@ Reject an empty selected result.
 Sort the selected entries by ascending validator address, preserving each address/key pairing.
 On a council-period transition where both the parent and the block are PoSA blocks, submit that result through `ValidatorSet.updateValidators` using [OIP-19](oip-19.md).
 Protocol contract installation is defined in [OIP-21](oip-21.md).
+
+The election uses parent state, while ValidatorSet applies the result after earlier transactions in the update block.
+Under [OIP-56](oip-56.md#council-updates-and-signing-duties), ValidatorSet omits suspended winners without filling their seats and preserves deactivations from the same block.
+If no winner can serve, it defers replacement and keeps the current membership.
 
 ### Breakpoint Boundary
 
@@ -62,7 +67,9 @@ Non-epoch PoSA headers carry no validator-address or signer-key lists.
 At an epoch, read the active ValidatorSet result from the parent state, validate matching address/key counts and 48-byte keys, and sort paired entries by address.
 If the epoch is also a council-period transition and the parent is PoSA, compute the new council from parent StakeHub state instead of reading the old council from ValidatorSet.
 Preparation and verification MUST use the same calculation.
-If ValidatorSet has no code or returns no active validators at the parent state, the epoch header MUST publish the parent snapshot's validator addresses and signer keys unchanged.
+A suspension or deactivation in the update block can change the installed council without changing that block's epoch header.
+On the path that reads ValidatorSet, missing contract code or an empty active list at the parent state triggers a fallback.
+In that case the epoch header MUST publish the parent snapshot's validator addresses and signer keys unchanged.
 
 Consensus keys are indexed by the byte-sorted validator list; a peer being eligible does not by itself give it a council vote.
 
@@ -84,6 +91,7 @@ This Draft does not change how blocks before that boundary are validated and req
 | Equal stake and creation time | Break the tie by ascending validator address. |
 | Zero-power candidate or zero council size | Exclude zero-power entries; reject a zero size or empty selection. |
 | Epoch coincides with council rollover | Prepare and verify the same recomputed council from parent state. |
+| Every winner enters maintenance before the update under OIP-56 | Emit `ValidatorSetUpdateDeferred` and keep the current membership. A coincident epoch header still uses the parent-state election. |
 | Non-epoch PoSA header carries a validator list | Reject under the PoSA header rules. |
 | ValidatorSet returns no active validators at an epoch | Publish the parent snapshot's addresses and keys unchanged. |
 | Breakpoint boundary block | Replace the snapshot with the configured PoSA validators and keys and discard pending votes. |

@@ -7,6 +7,12 @@ This record supports [OIP-26](../../OIPs/oip-26.md).
 In [v1.5.0 target selection](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/consensus.go), BreakpointBravo switches the round source to the child certificate and excludes recent signers by address.
 The [OIP-53 checks](../oip-53/verification.md) cover the round source, the inclusive `2N` window and termination at a missing certificate.
 
+## Validator Lifecycle Checks on 2026-12-17
+
+The [OIP-56 release tests](../oip-56/verification.md#release-tests) include a [StakeHub case](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/test/StakeHub.t.sol) with a threshold of four and two of three validators suspended.
+[ValidatorSlash v2.0.12](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/ValidatorSlash.sol) kept the last active validator's penalty pending without transferring slashed funds.
+Once another member returned, retrying after address rotation applied the penalty once using the current address.
+
 ## Original Inspection
 
 The 2026-10-29 inspection used [go-cross revision 4c0838f][baseline].
@@ -37,7 +43,7 @@ These are arithmetic checks, not output from running the reference client.
 
 Slash amounts recovered from a pool and jail recovery were not executed end to end.
 The original inspection did not run Go or Solidity tests.
-Contract sources are those named by the client's installation registry. They were not rebuilt to prove byte-for-byte agreement with the embedded runtime, and no deployment inventory was verified.
+The original inspection used the contract sources named by the client's installation registry. They were not rebuilt to prove byte-for-byte agreement with the embedded runtime, and no deployment inventory was verified.
 No historical replay, network activation, deployed binary, or minimum release was verified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156

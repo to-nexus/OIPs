@@ -44,7 +44,7 @@ Do not include the system-transaction suffix in either sum.
 After the optional slash call, execute `RewardHub.distributeReward(coinbase, T)` with value `F` through [OIP-19](oip-19.md).
 This call is mandatory even when the fee sum is zero; a failure aborts finalization.
 
-### Referenced RewardHub Behavior
+### RewardHub at Breakpoint Installation
 
 The fork registry identifies RewardHub source revision `373dfdd9ec4b53f7f3efc0516a7b7cfaa7cab0f6`.
 At that revision, distribution checkpoints the current block and rejects another distribution in the same block.
@@ -66,6 +66,15 @@ If the pool call reverts, RewardHub catches the revert and retains the tip rathe
 If the pool call returns without reverting but reports failure, the tip has already been transferred; the DelegationPool source at the same revision credits it to the reserve when PoSA is inactive there or no stake exists.
 The contract records pooled, commission, fee, burned, unpaid, and success results.
 Live pool/reserve versions and their full settlement behavior remain to be pinned; the installed RewardHub source is not proof of their deployment.
+
+### Producer Eligibility During Maintenance
+
+With the cross-contracts v2.0.12 implementations, RewardHub uses `StakeHub.validatorToRewardOperator`.
+Under [OIP-56](oip-56.md#rewards-and-peer-eligibility), a suspended validator may still produce blocks while it remains in the consensus snapshot.
+Suspension alone preserves the operator's commission and tip even when its election power is zero.
+Unknown, revoked, jailed or blacklisted operators yield a zero beneficiary.
+On successful settlement the pool credits the commission and tip to the beneficiary's stake or sends them to ProtocolReserve for a zero beneficiary.
+This lookup depends on the installed contract versions.
 
 ## Rationale
 
@@ -89,6 +98,7 @@ The initialization schedule is not a claim about current reward rates or circula
 | Burn-address call fails | Retain that amount and record retention. |
 | Pool call reverts | Retain the tip and record the unsuccessful settlement without inventing a refund. |
 | Proposer's validator is jailed | Pass a zero operator; the referenced pool sends commission and tip to the reserve. |
+| Suspended producer with no other restriction, successful settlement | The Breakpoint lookup returns zero. With v2.0.12 the operator receives the commission and tip as stake. |
 | Reward tier boundary | Use the entry active at the current block height. |
 
 These cases define verification work; they are not a report of passing runtime tests.

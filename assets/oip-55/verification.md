@@ -65,6 +65,11 @@ The following checks passed in all four runs.
 - The old and new address and signer mappings still pointed to the operator.
   Reusing either old key failed the duplicate check.
 
+## Validator Lifecycle Checks on 2026-12-17
+
+The [OIP-56 release tests](../oip-56/verification.md#release-tests) include `test_suspendByValidator_oldValidatorAddress` and `test_suspend_rotatedAddressHasNoPowerDuringMaintenance` in the [StakeHub suite](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/test/StakeHub.t.sol).
+The old address could no longer request maintenance and the new address had zero election power until the operator cleared the suspension.
+
 ## Verification Limits
 
 The integration harness ran in a temporary source export and used synthetic state with explicit ValidatorSet updates.

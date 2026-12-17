@@ -33,11 +33,16 @@ These are arithmetic checks, not output from running the reference client.
 The [OIP-55 integration checks](../oip-55/verification.md#local-evm-integration) exercised registration, rotation and ValidatorSet deactivation with cross-contracts v2.0.12.
 The test supplied council updates explicitly and did not run the client election or publish an epoch header.
 
+## Validator Lifecycle Checks on 2026-12-17
+
+The [OIP-56 release tests](../oip-56/verification.md#release-tests) covered parent-state selection in go-cross v1.5.0 and execution in [ValidatorSet v2.0.12](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/ValidatorSet.sol) separately.
+The contract tests exercised omission during maintenance, preservation of same-block deactivations and deferral when no winner could serve.
+
 ## Verification Limits
 
 No live registration, jail or rotation was tested.
 The original inspection at `4c0838f` did not run Go or Solidity tests.
-Contract sources are those named by the client's installation registry. They were not rebuilt to prove byte-for-byte agreement with the embedded runtime, and no deployment inventory was verified.
+The original inspection used the contract sources named by the client's installation registry. They were not rebuilt to prove byte-for-byte agreement with the embedded runtime, and no deployment inventory was verified.
 No historical replay, network activation, deployed binary, or minimum release was verified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156

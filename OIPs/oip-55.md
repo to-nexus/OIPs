@@ -112,6 +112,8 @@ It emits `ValidatorUpdated` for an address change or `SignerUpdated` for a BLS k
 
 Previous entries in `validatorToOperator` and `signerToOperator` remain reserved.
 Read `getValidatorAddress(operator)` and `getSignerAddress(operator)` to identify the current pair.
+During [OIP-56 maintenance](oip-56.md#maintenance), rotation preserves the operator's suspension deadline and zero election power.
+Only the current validator address may use `suspendByValidator` after rotation.
 [OIP-22](oip-22.md) governs council selection and when a new pair enters the consensus snapshot.
 
 ## Rationale

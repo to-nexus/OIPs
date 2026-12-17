@@ -42,7 +42,9 @@ The current-address check prevents that mapping alone from admitting the old add
 
 Before PoSA, snapshot membership supplies eligibility; do not apply the later contract rule to earlier blocks.
 The council-selection process is specified in [OIP-22](oip-22.md).
-Jail, revocation, and active-council membership are not additional checks in the nonmember peer-eligibility predicate.
+The [OIP-56 lifecycle status](oip-56.md#activity-and-membership) is independent of this lookup.
+A suspended, jailed or revoked operator's current address can still qualify if it meets the conditions above.
+Active council membership is not required.
 
 ### Admission Decision
 
@@ -82,6 +84,7 @@ Static/trusted configuration remains an operator choice and can admit nodes that
 | Case | Expected result |
 | --- | --- |
 | Snapshot validator with a rotated operator address | Allow until it ceases to be a snapshot member. |
+| Suspended nonmember with the current address, sufficient stake and no blacklist entry | Pass the StakeHub eligibility check even with zero election power. |
 | Static nonvalidator peer dialed by the local node | Allow. |
 | Inbound connection from a static-listed nonvalidator | Check eligibility as for another peer. |
 | Unknown local eligibility during sync | Allow. |
