@@ -91,11 +91,11 @@ Implementation checks and their scope are recorded in the separate [verification
 
 ## Implementation and Activation
 
-The scoped activation predicate is Prague.
-The shared record identifies source ordering only; the first stored height and historical deployment state were not queried from a live network.
-
+Prague enables the parent-hash call.
+[Archive checks](../assets/oip-21/verification.md#archive-rpc-checks) showed that the first stored hashes belonged to mainnet block 34,808,967 and ZoneZero block 29,365,581.
+Each hash appeared in the next block's state, while the preceding height's slot remained zero.
+The deployed binaries remain unverified.
 This Draft schedules no new activation.
-Source settings and implementation presence do not establish historical deployment or the binaries running on a network.
 
 Before advancing beyond Draft:
 

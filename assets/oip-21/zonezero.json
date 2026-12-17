@@ -1,0 +1,94 @@
+{
+  "chainId": 612044,
+  "blockNumber": 29365581,
+  "blockHash": "0xa31271a9a2fd409fd8cecd990ee035f2f4a4e578122701d070fac247de31ab38",
+  "timestamp": 1778814000,
+  "posa": {
+    "admin": "0x1b1154b25435bB1dE06C6FC8CA8Df79050ca33c1",
+    "delegationPool": "0x0000000c5BB5C7B081237B5efaFC753D61201b94",
+    "rewardStartBlock": 26182221,
+    "validators": [
+      {
+        "id": "cross01",
+        "operator": "0x83dD61E67EBFB60bB4bC3f814D8095CB50217AaA",
+        "validator": "0x3AeE6025948c380cD0E4e71cBB041337cc0E2C4E",
+        "signer": "0xa64af411e912aed7f7060fe83f666d31a01bffbb65ffc23ed3869c3f65fccd02a2b8ce1249f9494ad6f73dadc4ccaa86"
+      },
+      {
+        "id": "cross02",
+        "operator": "0x51e9FADB56701d4822a662b84b12261752bBBd0a",
+        "validator": "0x2bCFC7F77555B585941Ddb04d9B7977f1Ae612CB",
+        "signer": "0xa1bdecc1744d0130b43dcc7d3120de493727e4ca040ebc984baf305e689e47e93cbea42a842349e0501e11b8c3992b23"
+      },
+      {
+        "id": "cross03",
+        "operator": "0x5044693656F8b4c0C613e475f24A3aC4e9f95B4d",
+        "validator": "0xfb2Ce154CF90F35851D3D3c2C378D9820dEd4eb5",
+        "signer": "0x9205dcff62f1df29e2b4efd8a69d60125629fc686608e7e0d4e80da26b15e806a636ea9ce0714bb5569db611f3f18506"
+      },
+      {
+        "id": "cross04",
+        "operator": "0x76760a878F7000485943D626384Ce8bDb64C91Cc",
+        "validator": "0xd3f69551F006075aA71351a387eE23DdeaA5DbF1",
+        "signer": "0xb297b9ba8fecffff5e5399db7a49e6ae0e6f9f18e8718b5337db9db5c13f8b21f75ec88afba6f40b16127242a3ee44e1"
+      },
+      {
+        "id": "cross05",
+        "operator": "0x1FF80eaB19c61915ef0EC7752163d72E7274416b",
+        "validator": "0x53bDC4196454c15af773BF00D3b4bC1BC913B751",
+        "signer": "0xb65cd9b1401a72ff382a5740a4171dcab7f74417497c4c5c5c627d7aef9489d16e655823a49a93a04be8c7a0f2961105"
+      },
+      {
+        "id": "cross06",
+        "operator": "0xDdD4F04Dd932f4c2ba7b8D12e8B1136D2c7f850B",
+        "validator": "0x28a0Ef4a0cb8204a810615C9b01475006dA35ECD",
+        "signer": "0x919ab85dd0f4e5a871f1ae922240b8ae81ca2fe0a5d51592833b23727b001c6de28fdb3c452af9e85a40b8af06b0fa5a"
+      },
+      {
+        "id": "cross07",
+        "operator": "0xebB17c6cBE05507Eb358c4BE1305e179A721bfD0",
+        "validator": "0x88501713D1Bb34d81c4857C8F32905574D67Cd57",
+        "signer": "0xb42ae214f042f3eaa1092378c3cff63d2fb412775f03f08e394e52712cd9077133d712bc47f665f13e6554c6e02f3d8b"
+      }
+    ]
+  },
+  "initializers": [
+    {
+      "to": "0x0000000000000000000000000000000000001001",
+      "selector": "0x8ee214d3",
+      "calldataHash": "0x5fc20cf5322eac65d9113d427315288a3154ec2c30121d852368ce403b208a7d",
+      "gasUsed": 1002106
+    },
+    {
+      "to": "0x0000000000000000000000000000000000001002",
+      "selector": "0x049626ca",
+      "calldataHash": "0x678775113df8c1fe249f5732887be546bc19645c2353475679cff36e00692679",
+      "gasUsed": 2068985
+    },
+    {
+      "to": "0x0000000000000000000000000000000000001003",
+      "selector": "0x1794bb3c",
+      "calldataHash": "0xd4170b851551fa81fbd690ad64f219209731dbf68c9637041e5977010239597f",
+      "gasUsed": 656909
+    },
+    {
+      "to": "0x0000000000000000000000000000000000001004",
+      "selector": "0x8129fc1c",
+      "calldataHash": "0xddae96687aaba6fca3dc52f8bdce6ce84858a12b818b829a13ef2b462c335089",
+      "gasUsed": 46205
+    }
+  ],
+  "runtimeHashes": {
+    "0x0000f90827f1c53a10cb7a02335b175320002935": "0x6e49e66782037c0555897870e29fa5e552daf4719552131a0abce779daec0a5d",
+    "0xfeed00000000000000000000000000000000c0de": "0xb377190fa28822db6f642913214aac30fcb3d2d016cbe1145a6c691dff5d2684",
+    "0x0000000000000000000000000000000000001001": "0xf26fa37a62986ed09003fdb5d85ba382f96103916c42e17849e90b01f42ac97c",
+    "0x0000000000000000000000000000000000001002": "0xcb3127f93664205d6698822f13c463ceff3a816614aa2b9ef5f7ca829ab338e0",
+    "0x0000000000000000000000000000000000001003": "0xcb3127f93664205d6698822f13c463ceff3a816614aa2b9ef5f7ca829ab338e0",
+    "0x0000000000000000000000000000000000001004": "0x32565bf0fed8ca6f5cf3369694ce24b42885fed1a32ee0cf6f0ec8e412c162fe",
+    "0x000000000000000000000000000000000000a002": "0x007b13614e32a9bb01165892e07aa7eb59aec5789e4d1b541e6540bde2f69cd7",
+    "0x000000000000000000000000000000000000a003": "0x31fd8ced35922a084bf48ca6080f74e06465098aadb77da5fc826458ac570a5e"
+  },
+  "preexistingBalances": {
+    "0x0000000000000000000000000000000000001002": 401000000000000000000
+  }
+}

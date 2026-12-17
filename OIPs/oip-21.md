@@ -3,7 +3,7 @@ oip: 21
 title: System Contract Upgrades at Fork Boundaries
 description: Ordered code, storage, and initialization changes for protocol contracts at execution fork boundaries.
 author: ONEchain Contributors
-status: Draft
+status: Final
 type: Standards Track
 category: Core
 created: 2026-10-29
@@ -14,8 +14,8 @@ requires: 19
 
 ## Abstract
 
-This proposal records the reference client's fork-driven system contract installation and replacement rules.
-It covers the Prague history contract and Breakpoint PoSA contracts, separately from the genesis allocations in [OIP-18](oip-18.md).
+OIP-21 records how ONEchain mainnet and ZoneZero installed the Prague history contract and upgraded system contracts at Breakpoint.
+It also covers ZoneZero's later conversion of two direct deployments to proxies at BreakpointAlpha.
 
 ## Motivation
 
@@ -26,52 +26,66 @@ A proxy address alone does not identify the implementation or its initialization
 
 ### Activation and Ordering
 
-A fork boundary occurs when the parent does not satisfy the fork predicate and the child does.
-The reference registry applies Prague changes first and Breakpoint changes second when both boundaries occur in the same block.
-The Breakpoint registry and its initialization calls are skipped when `istanbul` or its `posa` configuration is absent.
-Registry lookup uses a chain-specific entry when present and otherwise the entry for chain ID `0`.
-A fork already active at genesis has no boundary, so its registry entry is never applied; the genesis allocation MUST then contain the corresponding code and storage.
+A fork boundary occurs when the child satisfies the fork predicate and its parent does not.
+For these forks, London must be active and the timestamp must reach the configured fork time.
+If a fork is already active at genesis, its code and storage MUST come from the [genesis allocation](oip-18.md).
 
-On the ordinary Istanbul processing path, these changes occur during finalization after ordinary transactions.
-Import and block assembly MUST use the same registry and ordering.
-The earlier parent-hash system call and its first-fork-block implications are specified in [OIP-31](oip-31.md).
+Istanbul block assembly and import MUST apply the same historical registry during finalization, after ordinary transactions.
+Apply all qualifying entries in order, then execute the Breakpoint initializers before other PoSA system transactions.
+The [parent-hash call](oip-31.md) precedes ordinary transactions and therefore precedes installation.
+
+The v1.5.0 registry checks Prague, Breakpoint and BreakpointAlpha in that order.
+It selects the chain-specific entry, falls back to chain ID `0` and writes nothing if neither exists.
+Without `istanbul.posa`, v1.5.0 skips Breakpoint and BreakpointAlpha entirely, including the CrossEx replacement and initialization calls.
+The original ZoneZero Breakpoint registry used the fork predicate alone and required PoSA inputs for initialization.
 
 ### Installed State
 
-| Boundary | Address | Change |
-| --- | --- | --- |
-| Prague | `0x0000F90827F1C53a10cb7A02335B175320002935` | Install the configured history-storage runtime. |
-| Breakpoint | `0xfeed00000000000000000000000000000000C0DE` | Replace CrossEx runtime. |
-| Breakpoint | `0x1001` / `0xa001` | ValidatorSet proxy / implementation. |
-| Breakpoint | `0x1002` / `0xa002` | StakeHub proxy / implementation. |
-| Breakpoint | `0x1003` / `0xa003` | RewardHub proxy / implementation. |
-| Breakpoint | `0x1004` / `0xa004` | ValidatorSlash proxy / implementation. |
+Prague installs the history runtime at `0x0000F90827F1C53a10cb7A02335B175320002935`.
+Breakpoint replaces CrossEx at `0xfeed00000000000000000000000000000000C0DE`, then installs the following contracts in order.
+Short addresses are left-padded to 20 bytes.
 
-Short addresses in this table are left-padded to 20 bytes.
-Each implementation receives the value `0xffffffffffffffff` in the OpenZeppelin `Initializable` slot `0xf0c57e16840df040f15088dc2f81fe391c3923bec73e23a9662efc9c229c6a00`, which disables its initializers.
-Each proxy receives its implementation address in ERC-1967 slot `0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc`.
-The complete runtime bytes and additional storage values are those in the pinned registry and embedded artifacts; they MUST NOT be replaced by artifacts from a newer contract build.
+| Contract | Address | Mainnet at Breakpoint | ZoneZero at Breakpoint |
+| --- | --- | --- | --- |
+| ValidatorSet | `0x1001` | Proxy to `0xa001` | Direct |
+| StakeHub | `0x1002` | Proxy to `0xa002` | Proxy to `0xa002` |
+| RewardHub | `0x1003` | Proxy to `0xa003` | Proxy to `0xa003` |
+| ValidatorSlash | `0x1004` | Proxy to `0xa004` | Direct |
 
-The reference updater writes nonempty replacement code, sets nonce `1` when first deploying to a previously nonexistent account, and overwrites only the explicitly listed storage slots.
-It does not clear unrelated storage or balances.
+For each pair, install the implementation first and disable its initializers by writing `0xffffffffffffffff` to the OpenZeppelin `Initializable` slot `0xf0c57e16840df040f15088dc2f81fe391c3923bec73e23a9662efc9c229c6a00`.
+Then install the proxy and write the implementation address to ERC-1967 slot `0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc`.
+Use the exact runtimes identified by the [mainnet](../assets/oip-21/mainnet.json) and [ZoneZero](../assets/oip-21/zonezero.json) vectors.
+
+Registry writes preserve balances and unrelated storage.
+On mainnet and at ZoneZero BreakpointAlpha, set nonce `1` only for a previously nonexistent account.
+The original ZoneZero registry sets nonce `1` for deployments to addresses without code, even when prefunded.
+It treats CrossEx as a replacement and preserves its nonce.
 
 ### Initialization
 
-Use signed [OIP-19](oip-19.md) system transactions in this order.
+Use signed [OIP-19](oip-19.md) system transactions in this order, preserving the configured validator order.
 
 | Order | Contract | Configured inputs |
 | --- | --- | --- |
-| 1 | ValidatorSet | Administrator, validator addresses and BLS keys normalized to 48 bytes. Keep the last 48 bytes or left-pad shorter keys with zeros. |
+| 1 | ValidatorSet | Mainnet calls `initialize` with the administrator, validator addresses and normalized BLS keys. ZoneZero calls `updateValidators` with only the addresses and normalized keys. |
 | 2 | StakeHub | Delegation-pool address, administrator, operators, validators, unmodified BLS keys and validator IDs. |
 | 3 | RewardHub | Delegation-pool address, administrator and reward start block. |
-| 4 | ValidatorSlash | Administrator. |
+| 4 | ValidatorSlash | Mainnet calls `initialize(address)` with the administrator. ZoneZero calls `initialize()`. |
 
+ValidatorSet takes the last 48 bytes of each BLS key or left-pads shorter keys with zeros.
 Initialization trusts configured identities and skips both [OIP-55](oip-55.md) registration proofs.
 The registry neither deploys the pool nor sets its [OIP-57 activation height](oip-57.md#transition-to-posa).
 
 The administrator and pool addresses MUST be nonzero and the reward start block MUST be configured.
 Operators SHOULD check these inputs before the boundary.
 Clients MUST NOT produce or accept a block if they cannot construct or execute all initializers successfully.
+
+### ZoneZero BreakpointAlpha
+
+Replace ValidatorSet and ValidatorSlash with the mainnet proxy pairs in that order, using the same implementation and initializer slots.
+Write the ZoneZero administrator `0x1b1154b25435bb1de06c6fc8ca8df79050ca33c1` to slot `0x86f0e39a3c4d21deb4b9249c3b1ec8d10355c59608a22092a826f5aa57331300` on both proxies.
+Set ValidatorSlash slots `4` and `5` to decimal `4` and `50`, respectively.
+This entry leaves StakeHub and RewardHub unchanged and adds no initialization transactions.
 
 ## Rationale
 
@@ -80,48 +94,38 @@ Code installation and contract initialization are separate state transitions, so
 
 ## Backwards Compatibility
 
-Historical replay requires the original runtime, storage writes, initializer arguments and execution order.
-At [ZoneZero block 29,365,581](../assets/oip-19/verification.md#historical-initializers), ValidatorSet used `updateValidators` and ValidatorSlash used the no-argument `initialize()`.
-The initialization table above describes the mainnet registry.
-Later proxy upgrades and registration ABI changes leave the fork registry unchanged.
-The Breakpoint StakeHub supports operator `suspend` but lacks `suspendByValidator` for [OIP-58](oip-58.md).
+The v1.5.0 fallback registry contains the mainnet Breakpoint contracts.
+Replaying ZoneZero from genesis requires its earlier Breakpoint registry.
+The v1.5.0 registry assumes an existing ZoneZero database already contains that transition.
+Later upgrades cannot substitute for the original runtimes, even where proxy addresses match.
+The mainnet Breakpoint StakeHub supports operator `suspend` but lacks `suspendByValidator` for [OIP-58](oip-58.md).
 
 ## Test Cases
 
 | Case | Expected result |
 | --- | --- |
-| Parent before the boundary; child at or after it | Apply the corresponding registry exactly on that transition. |
+| Parent before the boundary and child at or after it | Apply the corresponding registry exactly on that transition. |
 | Prague and Breakpoint activate together | Apply Prague, then the configured Breakpoint entries. |
-| Breakpoint with no PoSA configuration | Skip the whole Breakpoint registry entry, including the CrossEx replacement, and its initialization. |
+| v1.5.0 without PoSA configuration | Apply Prague independently and skip Breakpoint, including CrossEx and the four calls. |
+| Prefunded address without code | Preserve the balance and apply the network's nonce rule. |
 | Existing proxy with unrelated storage | Preserve unrelated slots while writing the declared implementation slot. |
 | Missing, reordered, or reverting initialization transaction | Reject the block or fail block assembly. |
-| Breakpoint active at genesis | Apply no registry entry; take code and storage from the genesis allocation. |
+| Breakpoint active at genesis | Take code and storage from genesis without repeating initialization in block 1. |
+| ZoneZero BreakpointAlpha | Update both proxy pairs and the specified slots without rerunning Breakpoint initialization. |
 | Replay from the same parent state | Match code hashes, storage, receipts, and the final state root. |
 
 ## Reference Implementation
 
-The reference client is [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
-
-- [Upgrade registry and application](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/contracts/upgrade.go).
-- [Addresses and storage slots](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/contracts/const.go).
-- [Finalization and initialization calls](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine.go).
-- [Existing upgrade tests, including Breakpoint runtime code-hash checks](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/contracts/upgrade_test.go).
-
-See the [verification record](../assets/oip-21/verification.md) for tested cases and limits.
+The reference registries are [go-cross v1.5.0](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/contracts/upgrade.go) for mainnet and ZoneZero BreakpointAlpha, and [revision `bbfcdb4`](https://github.com/to-nexus/go-cross/blob/bbfcdb49559801ed8a5bcefa3a312359897489aa/contracts/upgrade.go) for ZoneZero's original Breakpoint.
+The [verification record](../assets/oip-21/verification.md) includes build settings, archive observations and [reproducible tests](../assets/oip-21/verification.md#reproducing-the-tests).
 
 ## Implementation and Activation
 
-Prague uses `IsOnPrague` and Breakpoint requires both `IsOnBreakpoint` and PoSA configuration.
-Reproduction of the embedded bytecode from the registry's source revisions remains open.
-
-The [OIP-19 archive checks](../assets/oip-19/verification.md#archive-rpc-checks) identify the Breakpoint initialization blocks on mainnet and ZoneZero.
-Deployed client versions remain unverified.
-This Draft schedules no activation.
-
-The following checks remain before advancing beyond Draft.
-
-- Record independently reproduced runtime hashes and initializer argument vectors for each target network.
-- Verify fork-boundary processing, genesis-active configurations, and replay across installed contract versions.
+OIP-21 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
+[Archive checks](../assets/oip-21/verification.md#archive-rpc-checks) on 2026-12-17 confirmed Prague and Breakpoint together at ONEchain mainnet block 34,808,967 and ZoneZero block 29,365,581.
+ZoneZero switched ValidatorSet and ValidatorSlash to proxies at block 31,791,033.
+The deployed client binaries and minimum compatible releases remain unverified.
+Registration schedules no new activation.
 
 ## Security Considerations
 
