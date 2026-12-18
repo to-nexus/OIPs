@@ -53,7 +53,8 @@ For the byte-signature profile, smart-account owners MUST use the message-signat
 The account verifies the token's typed-data digest, and integrations MUST NOT add a personal-message prefix.
 A defensive-rehash profile such as [ERC-7739](https://eips.ethereum.org/EIPS/eip-7739) MAY be used when both the account and the verifier support it, as described in ORC-40.
 Validator signatures can have different lengths; the complete envelope MUST NOT be restricted to 65 bytes.
-For an owner with an EIP-7702 delegation, ERC-2612 verification recovers the EOA key, whereas an ERC-7597 verifier that dispatches on code size calls the account's ERC-1271 path.
+For an owner with an [OIP-29 delegation](../OIPs/oip-29.md), ERC-2612 verification recovers the EOA key.
+An ERC-7597 verifier that checks code size sees the 23-byte indicator and calls the account's ERC-1271 path.
 Applications MUST NOT assume that a signature valid under one profile is valid under the other for such an owner.
 Deploying or initializing an account before verification remains a separate requirement; this baseline does not include counterfactual verification.
 

@@ -3,7 +3,7 @@ oip: 29
 title: EOA Code Delegation Transactions
 description: EIP-7702 transaction authorization, delegated execution, and ONEchain sponsorship boundaries.
 author: ONEchain Contributors
-status: Draft
+status: Final
 type: Standards Track
 category: Core
 created: 2026-10-29
@@ -13,98 +13,109 @@ created: 2026-10-29
 
 ## Abstract
 
-This proposal records the EIP-7702 transaction and EOA code-delegation behavior in ONEchain's Prague-derived execution profile.
-It does not extend the fee-delegated transaction format.
+From Prague, a type `0x04` transaction can install, replace or clear an externally owned account's code delegation.
+The transaction sender pays for execution.
+Each authority signs its own delegation.
 
 ## Motivation
 
-Wallets and clients must distinguish a delegation authorization from the transaction that carries it and pays for execution.
-Protocol code delegation also needs to remain separate from application account standards.
+The sender can submit an authorization on behalf of another account.
+A wallet needs to distinguish the permission granted by that account from the call the sender chooses to execute.
+It also needs to report a delegation that survives a failed call.
 
 ## Specification
 
-### Adopted Transaction and Authorization Rules
+### Transaction and Authorization
 
-Adopt [EIP-7702](https://eips.ethereum.org/EIPS/eip-7702) by reference for transaction type `0x04`, authorization signing, delegation indicators, execution, and gas accounting.
-The pool rejects this type before Prague and rejects an empty authorization list.
-A set-code transaction has a destination; it is not a contract-creation transaction.
+ONEchain adopts [EIP-7702](https://eips.ethereum.org/EIPS/eip-7702) for transaction encoding, signing, execution and gas accounting.
+A set-code transaction MUST have a destination and a nonempty authorization list.
+A network with Breakpoint MUST activate Prague no later than Breakpoint.
 
-Each authorization contains chain ID, target address, authority nonce, and signature fields.
-The reference state transition checks, in order, the chain ID (zero or the current chain), authority nonce overflow, signature recovery, existing authority code (empty or already a delegation indicator), and nonce equality.
-It adds the authority to the access list before the code and nonce checks.
-An accepted tuple for an existing authority adds 12,500 gas to the refund counter.
-The refund cap and [OIP-30 calldata gas floor](oip-30.md) determine how much of that refund reduces the final charge.
-Process the tuples in order; an invalid tuple is skipped under the adopted rules rather than treated as a successful authorization.
-An accepted tuple increments the authority nonce and installs `0xef0100 || target`; a zero target clears the delegation.
-Authorization processing occurs before the destination call, so an execution revert does not imply that accepted authorizations were rolled back.
+Each tuple contains `[chainId, target, nonce, yParity, r, s]`.
+The authority signs `keccak256(0x05 || rlp([chainId, target, nonce]))`.
+The outer transaction signature covers the ordered list and the call.
 
-### ONEchain Boundaries
+Increment the sender nonce before processing the tuples in order.
+For each tuple, apply the following checks and skip the tuple on failure.
 
-[OIP-2](oip-2.md) wraps a type `0x02` dynamic-fee transaction as type `0x07`.
-It does not wrap a type `0x04` set-code transaction or add an authorization list to that wrapper.
-Do not advertise protocol fee-payer authorization for set-code transactions based solely on OIP-2 or [OIP-16](oip-16.md) GasAbs support.
+1. Require chain ID zero or the current chain ID and a nonce below `2^64 - 1`.
+2. Recover the authority from the signature and add its address to the warm access set.
+3. Require empty code or an existing delegation indicator at the authority and a matching account nonce.
 
-A delegated authority and the outer transaction sender can differ according to EIP-7702.
-That arrangement is distinct from ONEchain's payer signature and from ERC-4337 UserOperations.
-The pool's limits for delegated senders and pending authorities apply to the transaction sender, not to an OIP-2 fee payer.
-Contract-level account modules, validation policies, and wallet negotiation belong in ORCs.
+Each accepted tuple increments the authority nonce.
+A nonzero target installs the 23-byte indicator `0xef0100 || target` at the authority.
+The zero address clears the code.
+Later tuples see the updated nonce and code.
 
-The EVM resolves delegated code for execution when the Prague rules are active; the Prague-derived instruction table changes only the gas of the CALL-family instructions, and EXTCODE* instructions observe the delegation indicator itself.
-A configuration MUST activate Prague no later than Breakpoint: the Breakpoint transaction signer accepts type `0x04` without checking Prague, while pool admission and delegated-code resolution require Prague.
+### Execution and Gas
+
+Apply authorizations before calling the destination.
+If the destination is then delegated, add its target to the warm access set.
+An execution failure reverts the call's state changes and preserves the accepted authorizations, including their nonce increments.
+A successful receipt alone does not establish which tuples were accepted.
+
+For a call to a delegated account, resolve one indicator and execute the target code in the account's context.
+Storage belongs to the account.
+The `EXTCODE*` instructions inspect its indicator, while `CODESIZE` measures the executing code.
+An account with a delegation indicator can still originate transactions.
+
+Intrinsic gas includes 25,000 gas for every tuple, even if skipped.
+Each accepted tuple for an existing authority adds 12,500 gas to the refund counter.
+The refund cap and [OIP-30 calldata gas floor](oip-30.md) determine the final charge.
+
+### ONEchain Sponsorship and Pool Policy
+
+[OIP-2](oip-2.md) wraps a type `0x02` transaction in type `0x07`.
+Neither that wrapper nor [OIP-16 GasAbs](oip-16.md) provides a fee-payer signature for type `0x04`.
+[ORC-40](../ORCs/orc-40.md) describes how a bundler carries an account authorization.
+
+The reference pool rejects set-code transactions before Prague.
+It limits a delegated sender or an account with a pending authorization to one executable transaction at a time.
+It permits a qualifying replacement at the same nonce and rejects nonce gaps.
+These limits apply to the sender independently of fee-payer budget checks.
 
 ## Rationale
 
-Reusing the upstream transaction format preserves interoperability while documenting the limits of the separate ONEchain sponsorship mechanism.
+Separate signatures let a sender pay for delegation while each authority controls its target and nonce.
+Checking the resulting account state lets a wallet distinguish authorization effects from call effects.
 
 ## Backwards Compatibility
 
-Existing transaction types retain their encodings.
-Delegated EOAs require wallets, gas estimators, and code-inspection tools to distinguish an indicator from the code it points to.
+Existing transaction encodings are unchanged.
+The Breakpoint signer can recover a type `0x04` sender independently of the Prague predicate.
+Pool admission, execution checks and code resolution in the reference release require Prague.
 
 ## Test Cases
 
 | Case | Expected result |
 | --- | --- |
-| Set-code transaction before Prague | Reject from the public pool. |
-| Empty authorization list or contract-creation destination | Reject the transaction structure. |
-| Wrong authorization chain ID or nonce | Do not apply that tuple. |
-| Accepted authorization targeting zero | Clear delegation and increment authority nonce. |
-| Accepted authorization followed by reverting execution | Preserve authorization effects under the adopted semantics. |
-| Attempt to wrap type 0x04 using OIP-2 | Do not treat it as the defined fee-delegated transaction type. |
-
-These cases define verification work; they are not a report of passing runtime tests.
+| Missing destination or empty list | Reject the transaction. |
+| Wrong chain, stale nonce, invalid signature or ordinary contract code | Skip the tuple and continue. |
+| Sender at nonce 4 authorizes itself in the same transaction | Accept authority nonce 5 and leave account nonce 6. |
+| Two valid updates followed by a stale tuple | Keep the second update and both nonce increments. |
+| Target contains another indicator | Stop after the first lookup. |
+| Delegated call writes storage then reverts | Preserve the delegation and restore the prior storage value. |
+| Valid tuple targeting zero | Clear the code and increment the authority nonce. |
 
 ## Reference Implementation
 
-Reference client: [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
-
-- [Transaction and authorization encoding](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/types/tx_setcode.go).
-- [Authorization validation and application](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/state_transition.go).
-- [Pool admission](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/txpool/validation.go).
-- [Instruction integration](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/vm/eips.go).
-- [Delegated code resolution](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/vm/evm.go).
-- [Transaction signer selection](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/types/transaction_signing.go).
-- [Upstream specification](https://eips.ethereum.org/EIPS/eip-7702).
-
-Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-29/verification.md).
+[go-cross v1.5.0](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/state_transition.go#L1193-L1318) validates and applies authorizations.
+The [verification record](../assets/oip-29/verification.md) covers signed block imports, pool replacement, RPC construction and gas estimation.
 
 ## Implementation and Activation
 
-Prague gates pool admission and delegated-code resolution, while the Breakpoint signer accepts type `0x04` independently of Prague, as constrained above.
-
-This Draft schedules no new activation.
-Source settings and implementation presence do not establish historical deployment or the binaries running on a network.
-
-Before advancing beyond Draft:
-
-- Run authorization, rollback, delegation-resolution, refund, and pool replacement fixtures against the pinned client.
-- Verify RPC construction and estimation for supported wallets without assuming OIP-2 sponsorship.
+OIP-29 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
+[Archive simulations](../assets/oip-29/verification.md#archive-checks) reproduced delegated execution starting at mainnet block 34,808,967 and ZoneZero block 29,365,581.
+The timestamps of these blocks match the [Prague and Breakpoint presets](oip-34.md#reference-source-presets).
+The first mined set-code transactions and deployed client versions remain unverified.
+Registration schedules no new activation.
 
 ## Security Considerations
 
-Delegation can give target code broad authority over an account.
-Chain ID zero, replayable signing contexts, nonce changes, initialization races, and execution reverts must be visible to signers and relayers.
-A valid authorization does not establish the safety of the delegated contract.
+A delegation lets the target code act on the authority's storage and balance.
+An authorization with chain ID zero can be used on other chains where the nonce matches.
+The signed tuple does not bind the outer sender or initialization calldata.
+Wallets should authenticate initialization and check the resulting code and nonce even after a failed receipt.
 
 ## Copyright
 
