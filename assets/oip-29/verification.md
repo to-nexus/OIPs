@@ -17,9 +17,15 @@ The source was inspected on 2026-10-29.
 | [core/vm/evm.go][core-vm-evm-go] | Delegated code resolution under the Prague rules. |
 | [core/types/transaction_signing.go][core-types-transaction-signing-go] | Signer selection under Breakpoint. |
 
+## Authorization Refunds
+
+The [OIP-30 tests](../oip-30/verification.md#local-tests) applied a signed authorization for an existing authority in go-cross v1.5.0.
+They checked the delegation indicator and the gas charge after the refund cap and calldata floor.
+These message-level tests do not cover set-code transaction admission or block import.
+
 ## Verification Limits
 
-No Go or Solidity test was run for this record; linked test files are starting points for verification, not a reported passing run.
+The original source inspection did not run Go or Solidity tests.
 Adopted EIP behavior was compared with go-ethereum v1.16.9 source and the cited EIP text; upstream conformance tests were not run.
 No historical replay, network activation, deployed binary, or minimum release was verified.
 

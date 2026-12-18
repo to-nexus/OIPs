@@ -62,7 +62,7 @@ The `coinbase` header field, the `COINBASE` instruction, and the warm `coinbase`
 After a transaction executes and its unused gas is returned, the client MUST add `g * p` wei to the balance of `R(n)`.
 
 - `p` is the transaction's effective gas price: the legacy gas price, or `min(maxFeePerGas, baseFeePerGas + maxPriorityFeePerGas)` for a dynamic-fee transaction.
-- `g` is the gas used after the refund allowed by [EIP-3529](https://eips.ethereum.org/EIPS/eip-3529) and after any gas-floor adjustment of the active execution upgrades.
+- `g` is the gas used after the [EIP-3529](https://eips.ethereum.org/EIPS/eip-3529) refund and, from Prague, the [OIP-30 calldata gas floor](oip-30.md).
 - The base fee is not subtracted from `p`, so the base fee portion is credited rather than burned.
 
 The payer is debited `gasLimit * p` before execution and receives `(gasLimit - g) * p` afterwards.

@@ -94,7 +94,7 @@ For a transition at height `n`, a new gas limit therefore takes effect in `H`, w
 
 The effective execution gas price of a dynamic-fee transaction remains `min(maxFeePerGas, baseFeePerGas + maxPriorityFeePerGas)`.
 [OIP-2](oip-2.md) changes the paying account for its transaction type without changing that price or the block's fee calculation.
-Refunds and fee recipients are separate accounting rules.
+When the [OIP-30 calldata gas floor](oip-30.md) raises a transaction's charge, the higher gas usage counts toward `U` for the next block.
 The presence of `BASEFEE` or a dynamic-fee transaction must not be interpreted as evidence that ONEchain burns the base fee.
 
 ## Rationale

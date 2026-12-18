@@ -30,6 +30,7 @@ These are arithmetic checks, not output from running the reference client.
 ## Verification Limits
 
 The original inspection compared go-ethereum v1.16.9 source and the cited EIP text without running Go, Solidity or upstream conformance tests.
+The [OIP-30 simulations](../oip-30/verification.md#archive-checks) reproduced the Prague calldata floor on both networks, including a call that earned a storage refund.
 The [OIP-31 replay](../oip-31/verification.md#historical-replay) reproduced state and receipt roots at Breakpoint and its child on both networks.
 The [OIP-32 checks](../oip-32/verification.md#archive-checks) confirmed the blob gas fields and `BLOBBASEFEE` at the same boundary.
 The sampled blocks had zero blob usage.

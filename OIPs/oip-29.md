@@ -31,7 +31,9 @@ A set-code transaction has a destination; it is not a contract-creation transact
 
 Each authorization contains chain ID, target address, authority nonce, and signature fields.
 The reference state transition checks, in order, the chain ID (zero or the current chain), authority nonce overflow, signature recovery, existing authority code (empty or already a delegation indicator), and nonce equality.
-It adds the authority to the access list before the code and nonce checks, and refunds 12500 gas for an accepted tuple whose authority account already exists.
+It adds the authority to the access list before the code and nonce checks.
+An accepted tuple for an existing authority adds 12,500 gas to the refund counter.
+The refund cap and [OIP-30 calldata gas floor](oip-30.md) determine how much of that refund reduces the final charge.
 Process the tuples in order; an invalid tuple is skipped under the adopted rules rather than treated as a successful authorization.
 An accepted tuple increments the authority nonce and installs `0xef0100 || target`; a zero target clears the delegation.
 Authorization processing occurs before the destination call, so an execution revert does not imply that accepted authorizations were rolled back.

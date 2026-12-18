@@ -165,7 +165,7 @@ Transaction pools may apply additional admission checks, as described below.
 
 The implementation MUST reserve `g` from the block gas pool and debit `g * p` from the fee payer before EVM execution.
 The sender pays the transferred value according to normal execution and rollback rules.
-The applicable fork's gas refund cap and minimum gas charge, including any calldata gas floor, remain unchanged.
+Fee delegation preserves the inner transaction's refund cap and, from Prague, its [OIP-30 calldata gas floor](oip-30.md).
 
 After those rules determine the remaining refundable gas `r`, the implementation MUST credit `r * p` to the fee payer and return `r` gas to the block gas pool.
 The final execution gas charge is `(g - r) * p`.

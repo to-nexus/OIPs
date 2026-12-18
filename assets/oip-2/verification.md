@@ -36,6 +36,11 @@ Temporary checks also exercised gas purchase with `g = 30,000`, `c = 20`, `t = 2
 
 These temporary checks targeted `buyGas` and are not permanent regression tests in the reference repository.
 
+## Prague Settlement
+
+The [OIP-30 tests](../oip-30/verification.md#local-tests) imported signed Istanbul blocks with ordinary and fee-delegated transactions on both sides of Prague.
+They checked the sender's value transfer, the payer's gas refund, the fee recipient's balance and the [estimator's sender balance check](../oip-30/verification.md#estimation).
+
 ## Browser Transaction Checks on 2026-12-17
 
 The [OIP-59 loopback tests](../oip-59/verification.md#local-webtransport-checks) used both encodings from the [fixture](fee-delegation.json).

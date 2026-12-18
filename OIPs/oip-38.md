@@ -28,7 +28,7 @@ ONEchain also has privileged system transactions whose deliberately large call a
 Adopt [EIP-7825](https://eips.ethereum.org/EIPS/eip-7825) under Osaka.
 The maximum declared gas limit of an ordinary transaction is `2^24 = 16777216`.
 Reject a greater limit even when the block gas limit is larger or actual execution would use less gas.
-The cap supplements, rather than replaces, intrinsic gas, calldata-floor, available block-gas, and balance checks.
+Intrinsic gas, the [OIP-30 calldata gas floor](oip-30.md), available block gas and balance checks still apply.
 
 The reference pool checks the cap using its active rules.
 Under Osaka the reference also removes over-cap transactions from the pool, applies the cap during block assembly, and limits gas estimation to the cap.

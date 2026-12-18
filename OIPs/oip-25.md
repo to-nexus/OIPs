@@ -33,6 +33,7 @@ Otherwise use [OIP-11](oip-11.md).
 
 Credit the block coinbase with the full effective execution fee and any blob fee.
 Sum the tip `T` and total fees `F` over all ordinary transactions, including reverted executions.
+Each receipt's `gasUsed` already reflects refunds and, from Prague, the [OIP-30 calldata gas floor](oip-30.md).
 
 ```text
 T = sum(receipt.gasUsed * effectiveGasTip)
