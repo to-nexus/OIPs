@@ -42,9 +42,9 @@ Use the contract registry and call inputs applicable to the network and block be
 | Order | Operation | Condition |
 | --- | --- | --- |
 | 1 | Initialize contracts in registry order | The fork upgrade specifies initialization calls. |
-| 2 | Penalize offline proposers at `0x1004` | PoSA is active and the target set is nonempty. |
+| 2 | [Report missed proposers](oip-26.md#client-target-selection) at `0x1004` | PoSA is active and the target set is nonempty. |
 | 3 | [Distribute rewards](oip-25.md#execution-fee-collection) at `0x1003` | Every PoSA block, including blocks without ordinary transactions. |
-| 4 | Mitigate penalties at `0x1004` | Both parent and child use PoSA, the council period changes and the parent state lists penalized validators. |
+| 4 | [Reduce offline counts](oip-26.md#mitigation-and-failure) at `0x1004` | Both blocks use PoSA, the council period changes and the parent query returns a nonempty list. |
 | 5 | Update the council at `0x1001` | Both parent and child use PoSA and the council period changes. |
 
 For each call, construct a legacy transaction with the author's current state nonce, the expected destination, value and calldata, gas price `0` and gas limit `2^63 - 1`.

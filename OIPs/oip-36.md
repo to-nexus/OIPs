@@ -38,6 +38,7 @@ An empty target set requires neither a slash call nor a trial.
 If the next system transaction is absent or mismatched, the client MUST try the expected optional call against current state and revert every trial change.
 Reject the block if the trial succeeds.
 On failure, skip the expected call without consuming a mismatched transaction.
+A batch that catches a [penalty failure](oip-26.md#penalties-and-recovery) and returns successfully still requires a transaction.
 
 The trial MUST NOT change accepted state, logs, receipts, nonces, cumulative gas or transaction order.
 OIP-19 still governs mandatory calls, matching and leftover transactions.
@@ -74,7 +75,10 @@ See the [verification record](../assets/oip-36/verification.md) for tested cases
 ## Implementation and Activation
 
 The check follows `IsBreakpointBravo`, independently of the ordinary transaction checks.
-[OIP-37](oip-37.md) lists the configured timestamps. Actual activation remains unverified.
+[OIP-37](oip-37.md) lists the configured timestamps.
+The [ZoneZero replay](../assets/oip-26/verification.md#historical-replay) included successful mitigation after Bravo.
+No sampled block tested omission of a required call.
+Mainnet activation remains unverified.
 
 The following checks remain before advancing beyond Draft.
 

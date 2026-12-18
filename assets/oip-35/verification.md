@@ -29,8 +29,8 @@ These are arithmetic checks, not output from running the reference client.
 The original inspection did not run Go or Solidity tests.
 The [OIP-23 checks](../oip-23/verification.md#archive-checks) verified the original prefix on ZoneZero block 44,834,405 and version 2 on its child.
 The [OIP-24 vectors](../oip-24/verification.md#archive-checks) reproduce the PoSA digests and `PREVRANDAO` at ZoneZero blocks 44,834,405–44,834,407.
-Non-PoSA transition vectors remain outstanding.
-Full-state replay, mainnet activation, deployed binaries and minimum releases remain unverified.
+The [OIP-26 replay](../oip-26/verification.md#historical-replay) reproduced the state and receipt roots of those three blocks.
+Non-PoSA vectors, mainnet activation and replay, deployed binaries and minimum releases remain unverified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
 [core-types-istanbul-go]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/types/istanbul.go

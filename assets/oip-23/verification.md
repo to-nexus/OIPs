@@ -135,6 +135,7 @@ The signed vector checks a nonzero round and alternative parent certificate usin
 Together with the implementation review they support [retrospective registration](../../OIPs/oip-1.md#documenting-existing-deployed-behavior).
 
 The tests trusted the starting snapshots and did not recompute the sampled elections, replay full state or run a live validator network.
+The [OIP-26 replay](../oip-26/verification.md#historical-replay) separately verified state and receipt roots for the children of two ZoneZero membership changes and across the Bravo boundary.
 The separate signature check shares go-cross header types, RLP and Keccak routines.
 Mainnet Bravo activation, deployed binaries and minimum releases remain unverified.
 The transition pull request must record the evidence, limits and author and editor accuracy checks.

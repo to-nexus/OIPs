@@ -84,6 +84,7 @@ The outgoing snapshot authorizes the epoch block.
 The epoch header's nonempty pairs replace the snapshot for the next block.
 Other PoSA headers retain the current set and header votes have no effect.
 Changes during finalization cannot revise an already prepared header.
+[Offline reports](oip-26.md#client-target-selection) use the snapshot that authorized the parent, even when the child uses a new set.
 [Peer eligibility](oip-28.md) alone grants no signing authority.
 
 ## Rationale

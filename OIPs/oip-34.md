@@ -140,7 +140,7 @@ This Draft schedules no new activation.
 
 Before advancing beyond Draft:
 
-- Resolve the required Draft specifications and run a combined boundary replay with their exact contracts.
+- Verify the complete fork profile against each network's original contracts and configuration.
 - Run upstream EIP-6780 and EIP-2537 fixtures at the runtime instruction tables and precompile addresses.
 - Check timestamp jumps, genesis-active configuration, first PoSA epochs, and historical network schedules.
 

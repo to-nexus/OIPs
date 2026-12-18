@@ -84,7 +84,7 @@ A verifier MUST check a different certificate for the same parent in full and ac
 
 ### Offline Penalties
 
-[OIP-26](oip-26.md) uses the certified round to identify missed proposers and excludes recent signers.
+[OIP-26](oip-26.md#client-target-selection) uses the certified round to identify missed proposers and excludes recent signers by address.
 The scan starts at `C`, spans at most `2N` consecutive certificates and stops at the first gap.
 Keep `N` fixed for the window and resolve each bitset against its own signing snapshot.
 If no targets remain, omit `slashOffline`.
@@ -133,6 +133,7 @@ The [verification record](../assets/oip-53/verification.md) includes a signed te
 Producers, importers and header verifiers must coordinate on the [OIP-37](oip-37.md#activation-and-included-rules) fork settings.
 No additional timestamp or contract upgrade is required.
 The [ZoneZero header checks](../assets/oip-23/verification.md#archive-checks) confirmed the first required certificate at block 44,834,406.
+The [signed rotation test](../assets/oip-26/verification.md#signed-rotation) checked target selection when a signer's index changed within the window.
 Mainnet activation, deployed versions and full-state replay across a simultaneous validator rotation remain unverified.
 
 ## Security Considerations

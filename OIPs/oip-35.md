@@ -94,12 +94,13 @@ See the [verification record](../assets/oip-35/verification.md) for tested cases
 Digest version 2 follows `IsBreakpointBravo`.
 At the [configured ZoneZero timestamp](oip-37.md#activation-and-included-rules), [header verification](../assets/oip-23/verification.md#archive-checks) confirmed the switch to version 2 at block 44,834,406.
 [OIP-24 vectors](../assets/oip-24/vectors.json) give the block hash, reveal, digest and `PREVRANDAO` before, at and after this transition.
+[OIP-26 replay](../assets/oip-26/verification.md#historical-replay) reproduced the state and receipt roots of all three blocks.
 Mainnet activation remains unverified.
 
 The following checks remain before advancing beyond Draft.
 
 - Publish filtered-header hash vectors and add digest and `PREVRANDAO` vectors for mainnet and non-PoSA blocks.
-- Verify the mainnet boundary headers and replay both networks across activation.
+- Verify the mainnet boundary headers and replay mainnet across activation.
 
 ## Security Considerations
 
