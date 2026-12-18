@@ -87,6 +87,11 @@ The first log in each receipt matched the CrossEx address, event signature, send
 Its 96-byte data field began with the transaction value.
 On ZoneZero, the transaction and receipt also reported the same `feePayer`, distinct from the sender.
 
+## SELFDESTRUCT Compatibility
+
+The [OIP-34 fixtures](../oip-34/verification.md#execution-fixtures) reproduced the state roots and gas usage of 129 Shanghai cases with the Adventure table.
+The [archive simulations](../oip-34/verification.md#archive-execution-checks) confirmed the change in self-transfer behavior at both Breakpoint boundaries.
+
 ## Verification Limits
 
 The finalized dependencies, signed block imports and recorded transactions support retrospective registration of the existing Adventure profile.

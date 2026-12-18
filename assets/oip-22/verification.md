@@ -57,6 +57,9 @@ All 13 top-level tests passed on darwin/arm64.
 | [Engine tests](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/consensus_test.go) | Creation-time ties, truncation, zero limits and power, malformed ValidatorSet responses, missing code, update calldata and coincident boundary preparation and verification. |
 | [Backend tests](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/backend/snapshot_test.go) | A boundary parent supplied in a batch enabled key injection. Persisted and reloaded snapshots preserved byte ordering. |
 
+The [OIP-34 boundary tests](../oip-34/verification.md#boundary-tests) also covered a timestamp jump across Breakpoint.
+With no BLS key in the parent snapshot, the proposer failed reveal verification both at and outside an epoch.
+
 ## Archive Checks
 
 Run the [archive test](archive_test.go) from the OIPs repository root.

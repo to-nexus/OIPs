@@ -33,6 +33,7 @@ PoSA requires a non-genesis block, active London and Breakpoint rules, an Istanb
 The [installation boundary](oip-21.md) and PoSA activation are separate predicates.
 If the boundary block lands exactly at the configured time, PoSA starts with its child.
 If it lands later, both predicates can hold in the same block.
+In that case the [boundary proposer](oip-34.md#activation-conditions) already needs a BLS key in the parent snapshot.
 
 For an election at height `H`, read `StakeHub.getValidators(0, 0)` and `maxCouncil()` at height `H - 1`.
 Use the returned voting power, validator address, BLS key and creation time for each candidate.

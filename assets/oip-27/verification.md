@@ -72,6 +72,9 @@ Every short call ran out of gas.
 With 100 extra gas, valid signatures and mismatches returned 100 gas and decoding errors returned zero.
 [OIP-55](../oip-55/verification.md#local-evm-integration) separately checks the single-key call through StakeHub.
 
+The separate [OIP-34 execution tests](../oip-34/verification.md#execution-fixtures) exercised all seven EIP-2537 addresses under Breakpoint.
+The [archive simulations](../oip-34/verification.md#archive-execution-checks) confirmed their activation alongside `0xc0` on both networks.
+
 ## Archive Checks
 
 Using the [OIP-19 endpoints](../oip-19/verification.md#archive-rpc-checks), check `eth_chainId` and fetch the parent, boundary and child with `eth_getBlockByNumber`.
