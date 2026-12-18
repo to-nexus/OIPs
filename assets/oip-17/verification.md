@@ -61,6 +61,7 @@ At each endpoint, `eth_chainId` identified the network and `eth_getBlockByNumber
 The genesis hashes matched the [client presets](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/cross_params.go).
 Both genesis responses included the empty withdrawals root and an empty list.
 Both block 100 responses omitted those fields and had timestamps earlier than the respective preset Cancun times.
+The [OIP-33 archive checks](../oip-33/verification.md#archive-checks) confirmed the corresponding RLP encodings at genesis, block 1 and the Cancun boundary.
 
 | Endpoint | Chain ID | Block 100 hash |
 | --- | --- | --- |

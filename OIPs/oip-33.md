@@ -3,7 +3,7 @@ oip: 33
 title: Beacon Interface Adaptations for Istanbul
 description: Withdrawals, parent beacon roots, and execution-request commitments without an Ethereum consensus layer.
 author: ONEchain Contributors
-status: Draft
+status: Final
 type: Standards Track
 category: Core
 created: 2026-10-29
@@ -14,102 +14,87 @@ requires: 4, 5
 
 ## Abstract
 
-This proposal records which Ethereum Beacon-related execution fields are retained, adapted, or excluded on Istanbul networks.
-It covers Cancun and Prague integration without introducing Ethereum validator operations.
+Istanbul blocks carry an empty withdrawals list and a zero parent beacon root from Cancun.
+Prague adds a commitment to an empty sequence of execution requests.
+These fields preserve block encoding compatibility without enabling Beacon validator operations.
 
 ## Motivation
 
-A header can retain an upstream field for encoding compatibility while its corresponding Beacon operation remains disabled.
-Clients must verify the actual commitment and processing rules instead of equating fork names with full Beacon functionality.
+The absence of a list and the presence of an empty list have different block encodings.
+Clients also need to distinguish a required header field from a system call that would normally supply or consume its value.
 
 ## Specification
 
 ### Header and Body Profile
 
-Use the Istanbul engine and header context of [OIP-4](oip-4.md) and [OIP-5](oip-5.md).
-The reference profile is:
+[OIP-4](oip-4.md) and [OIP-5](oip-5.md) govern Istanbul header verification and finalization.
+For non-genesis blocks, clients MUST enforce the following fields at the block's timestamp.
 
-| Condition | Withdrawals | Parent beacon root | Requests hash |
-| --- | --- | --- | --- |
-| Ordinary block before Cancun | Commitment absent; body list absent. | Absent. | Absent before Prague. |
-| Cancun active | Empty withdrawal commitment and matching empty body. | Present and equal to zero. | Governed separately by Prague. |
-| Prague active | Retain Cancun requirements where Cancun is active. | Retain the Cancun zero-root rule. | Present; full execution checks it against the empty request result. |
+| Active forks | `withdrawalsRoot` | Body `withdrawals` | `parentBeaconBlockRoot` | `requestsHash` |
+| --- | --- | --- | --- | --- |
+| Before Cancun | Absent | Absent | Absent | Absent |
+| Cancun before Prague | Empty trie root | Empty list | 32 zero bytes | Absent |
+| Prague | Empty trie root | Empty list | 32 zero bytes | Empty requests hash |
 
-Configurations MUST activate Cancun no later than Prague; the reference block producer sets the requests hash only when Cancun is active.
-Genesis can contain the empty withdrawal commitment when Shanghai is active, as documented in [OIP-17](oip-17.md) and [OIP-18](oip-18.md).
-That exception does not authorize withdrawal credits in ordinary blocks.
+An Istanbul schedule with Prague MUST activate Cancun no later than Prague.
+When the timestamps coincide, the first Cancun block uses the Prague row.
+
+The empty withdrawals root is the [EIP-4895](https://eips.ethereum.org/EIPS/eip-4895) trie root for zero withdrawals.
+The body MUST encode the empty list as RLP `0xc0` when the root is present.
+When the root is absent, the body MUST omit the list entirely.
+
+If Shanghai is active at genesis, the genesis block includes the empty withdrawals root and list even before Cancun, as described in [OIP-17](oip-17.md) and [OIP-18](oip-18.md).
+The parent beacon root and requests hash follow their respective fork times at genesis.
 
 ### Processing Adaptations
 
-[EIP-4895](https://eips.ethereum.org/EIPS/eip-4895) supplies the upstream withdrawal field, but this profile does not process Beacon validator withdrawals.
-[EIP-4788](https://eips.ethereum.org/EIPS/eip-4788) supplies the parent-root field; the zero-root Istanbul path skips its BeaconRoots EVM call.
-Do not synthesize a nonzero Beacon root for a chain with no Beacon consensus layer.
+Istanbul execution MUST NOT credit Beacon withdrawals or produce validator requests from [deposits](https://eips.ethereum.org/EIPS/eip-6110), [withdrawal requests](https://eips.ethereum.org/EIPS/eip-7002) or [consolidations](https://eips.ethereum.org/EIPS/eip-7251).
+From Prague, full validation MUST compare `requestsHash` with the [EIP-7685](https://eips.ethereum.org/EIPS/eip-7685) hash of the empty request sequence, SHA-256 of the empty byte string.
 
-The Prague processing branch for deposit, withdrawal, and consolidation requests explicitly excludes Istanbul chains.
-Consequently [EIP-6110](https://eips.ethereum.org/EIPS/eip-6110), [EIP-7002](https://eips.ethereum.org/EIPS/eip-7002), and the consolidation path associated with [EIP-7251](https://eips.ethereum.org/EIPS/eip-7251) are not activated as Beacon validator services here.
-The [EIP-7685](https://eips.ethereum.org/EIPS/eip-7685) requests-hash field remains, with the hash of the empty request sequence verified by full block processing.
-A non-null requests field alone does not prove its value is correct.
-
-### Retained Independent Functionality
-
-The parent execution-block history call remains enabled under Prague and is specified in [OIP-31](oip-31.md).
-It is independent of Beacon root storage and validator request queues.
-The reference Istanbul active-system-contract listing includes history storage but omits BeaconRoots and the Beacon request contracts.
-This Draft does not assert that every possible call to an address is blocked; it specifies the automatic consensus processing and commitments.
+The zero [EIP-4788](https://eips.ethereum.org/EIPS/eip-4788) field supplies no Beacon history.
+The reference client skips the automatic BeaconRoots call for this value.
+Prague still records the parent execution block hash under [OIP-31](oip-31.md).
+These rules govern automatic processing and place no restriction on ordinary calls to the same addresses.
 
 ## Rationale
 
-Keeping field compatibility while explicitly disabling unsupported external-consensus operations allows execution upgrades without importing an absent trust source.
+The fixed commitments let clients verify a block without consulting an external validator set or a Beacon chain.
 
 ## Backwards Compatibility
 
-Generic Ethereum tooling must not interpret empty withdrawals or request commitments as evidence of Beacon validator support.
-The genesis and ordinary-block cases remain distinct, and custom fork schedules require all relevant predicates to be evaluated.
+Decoders must distinguish the Shanghai genesis exception from ordinary pre-Cancun blocks.
+The public networks activate Cancun and Prague together, but clients supporting separate activations must evaluate both predicates.
 
 ## Test Cases
 
 | Case | Expected result |
 | --- | --- |
-| Ordinary pre-Cancun header with withdrawals commitment | Reject, independently of the Shanghai genesis exception. |
-| Cancun header with nonzero parent beacon root | Reject through Istanbul header verification. |
-| Cancun body with a nonempty withdrawal list | Reject against the required empty commitment. |
-| Prague header with absent requests hash | Reject. |
-| Prague configured without Cancun | Reject the configuration for this profile. |
-| Prague header with a nonempty-request hash | Fail full execution commitment validation. |
-| Prague Istanbul processing | Keep execution history storage while skipping Beacon request production. |
-
-These cases define verification work; they are not a report of passing runtime tests.
+| Shanghai genesis before Cancun, then block 1 before Cancun | Encode the empty withdrawals list only at genesis. |
+| Ordinary pre-Cancun block with a withdrawal root, an empty list or a parent beacon root | Reject each independently. |
+| Cancun block with a missing or incorrect withdrawal root, a missing or nonempty list, or a missing or nonzero parent beacon root | Reject. |
+| Requests hash present before Prague or absent from Prague | Reject the header. |
+| Prague block with a hash for a nonempty request sequence | Reject during full execution validation. |
+| Prague block with the correct commitments | Retain the parent hash call and produce no Beacon requests. |
 
 ## Reference Implementation
 
-Reference client: [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
-
-- [Istanbul header field checks](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine.go).
-- [Processing gates and system calls](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/state_processor.go).
-- [Body and execution commitment checks](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/block_validator.go).
-- [Genesis withdrawal commitment](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/genesis.go).
-- [Active system contracts](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/config.go).
-- [Header construction](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/miner/worker.go).
-
-Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-33/verification.md).
+[go-cross v1.5.0](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/engine.go#L413-L447) checks the header fields.
+The [block validator](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/block_validator.go) checks the withdrawals list and the execution result.
+The [verification record](../assets/oip-33/verification.md) includes exact values, import tests and reproduction steps.
 
 ## Implementation and Activation
 
-Cancun and Prague predicates govern the corresponding fields and processing gates.
-These rules apply on every Istanbul import path; OIP-4 requires that Istanbul blocks are never verified or finalized under post-merge rules.
-
-This Draft schedules no new activation.
-Source settings and implementation presence do not establish historical deployment or the binaries running on a network.
-
-Before advancing beyond Draft:
-
-- Verify nil versus empty body encodings, genesis exceptions, and empty request commitments across activation boundaries.
-- Check these rules on every import and finalization path covered by OIP-4, not only in header verification.
+OIP-33 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
+[Archive checks](../assets/oip-33/verification.md#archive-checks) confirmed the transition at mainnet block 34,808,967 and ZoneZero block 29,365,581.
+In the [historical replay](../assets/oip-33/verification.md#implementation-review), earlier clients called the empty BeaconRoots address at activation.
+The deployed binaries and the date clients began skipping that call remain unverified.
+Registration schedules no new activation.
 
 ## Security Considerations
 
-Istanbul blocks rely on Istanbul seal verification; Beacon processing rules provide no validator authorization on these chains.
-Header-only checks and full execution commitments provide different guarantees and must both be covered.
+Validator authorization comes from Istanbul seals.
+A header or proposal check can accept a present but incorrect requests hash.
+Only full validation checks the commitment against the execution result.
 
 ## Copyright
 

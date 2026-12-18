@@ -77,6 +77,8 @@ Fields introduced by execution upgrades follow these rules for Istanbul headers:
 - From Cancun, `withdrawalsHash` MUST equal the root of an empty withdrawals list, and `parentBeaconRoot` MUST be 32 zero bytes.
 - From Prague, `requestsHash` MUST be present.
 
+[OIP-33](oip-33.md) specifies the matching withdrawals list and the execution check for `requestsHash`.
+
 The genesis header MUST satisfy the `difficulty`, `uncleHash`, and execution-upgrade field rules, MUST use the Istanbul `mixDigest` prefix, and MUST have decodable extra-data.
 Genesis is exempt from the parent, timestamp, `coinbase`, random reveal, and seal rules.
 
