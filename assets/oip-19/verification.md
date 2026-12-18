@@ -94,5 +94,6 @@ The transaction envelope and ordering agree on both networks, but applying the m
 The local block, invalid cases and archived suffixes support [retrospective registration](../../OIPs/oip-1.md#documenting-existing-deployed-behavior) of the existing transaction rules.
 The invalid bodies were passed directly to the state processor to isolate execution checks.
 The optional slash fixture uses mock headers and contract code and stops at finalization.
-The archive checks did not replay historical state, verify validator seals or identify deployed binaries or minimum releases.
+The [OIP-31 replay](../oip-31/verification.md#historical-replay) later reproduced the boundary and child state and receipt roots with each network's original initializers.
+Validator seals, deployed binaries and minimum releases remain unverified.
 The transition pull request must record the implementation review, verification limits and author and editor accuracy checks.

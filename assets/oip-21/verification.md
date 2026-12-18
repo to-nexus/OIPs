@@ -37,7 +37,8 @@ All installed runtimes matched the next block.
 The [four signed calls](../oip-19/verification.md#historical-initializers) used the network-specific ABI.
 
 For each boundary height `H`, history slots `(H - 1) % 8191` and `H % 8191` were zero at both `H - 1` and `H`.
-At `H + 1`, only the latter held the hash of `H`, consistent with [OIP-31](../../OIPs/oip-31.md#installation-boundary).
+At `H + 1`, only the latter held the hash of `H`.
+The [OIP-31 replay](../oip-31/verification.md#historical-replay) confirmed when that hash became visible to ordinary transactions on both networks.
 
 ### ZoneZero BreakpointAlpha
 

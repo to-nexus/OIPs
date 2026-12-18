@@ -29,10 +29,9 @@ These are arithmetic checks, not output from running the reference client.
 
 ## Verification Limits
 
-No combined boundary replay was performed.
-No Go or Solidity test was run for this record; linked test files are starting points for verification, not a reported passing run.
-Adopted EIP behavior was compared with go-ethereum v1.16.9 source and the cited EIP text; upstream conformance tests were not run.
-No historical replay, network activation, deployed binary, or minimum release was verified.
+The original inspection compared go-ethereum v1.16.9 source and the cited EIP text without running Go, Solidity or upstream conformance tests.
+The later [OIP-31 replay](../oip-31/verification.md#historical-replay) reproduced state and receipt roots at Breakpoint and its child on both networks.
+It did not verify header seals, the full Breakpoint profile, deployed binaries or minimum releases.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
 [params-config-go]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/config.go

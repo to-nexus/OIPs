@@ -83,7 +83,8 @@ Configurations MUST therefore activate Cancun and Prague no later than Breakpoin
 | ONEchain mainnet | 612055 | 1780282800 |
 | ZoneZero | 612044 | 1778814000 |
 
-These are values in revision 4c0838f, not independently established network activation records.
+These presets come from revision 4c0838f.
+The [OIP-31 replay](../assets/oip-31/verification.md#historical-replay) confirmed that the Prague history contract appeared at these timestamps on both networks.
 The original digest prefix and the optional-call omission rule of OIP-19 remain until the separately configured [OIP-37](oip-37.md) profile applies.
 
 ## Rationale
@@ -130,11 +131,10 @@ Implementation checks and their scope are recorded in the separate [verification
 
 ## Implementation and Activation
 
-The table records source presets only.
-A deployment record needs the network genesis, authoritative historical configuration, implementing release, and boundary evidence; those facts are not established by this Draft.
-
+The OIP-31 replay covers block execution at the boundary and its child.
+A deployment record also needs the network genesis, authoritative historical configuration and implementing release.
+The full Breakpoint profile and deployed binaries remain unverified.
 This Draft schedules no new activation.
-Source settings and implementation presence do not establish historical deployment or the binaries running on a network.
 
 Before advancing beyond Draft:
 
