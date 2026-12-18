@@ -152,6 +152,28 @@ func replayPenalty(t *testing.T, client *ethclient.Client, cfg *params.ChainConf
 	switch {
 	case s.mitigate:
 		require.Equal(t, [][]byte{common.FromHex("0x8d02d4be")}, calls)
+		// OIP-36: remove only mitigation and keep the signed council update at its original nonce.
+		body := b.Body()
+		i := len(body.Transactions) - 2
+		require.Positive(t, i)
+		require.Equal(t, contracts.ValidatorSlashAddr, *body.Transactions[i].To())
+		require.Equal(t, contracts.ValidatorSetAddr, *body.Transactions[i+1].To())
+		nonce := body.Transactions[i].Nonce()
+		require.Equal(t, nonce+1, body.Transactions[i+1].Nonce())
+		body.Transactions = slices.Delete(slices.Clone(body.Transactions), i, i+1)
+		before, err := state.New(parent.Root, state.NewDatabase(tdb, nil))
+		require.NoError(t, err)
+		// Enter the processor directly so a transaction-root mismatch cannot mask finalization.
+		_, err = core.NewStateProcessor(chain).Process(ctx, b.WithBody(*body), before, nil, nil, vm.Config{}, nil)
+		require.NoError(t, before.Error())
+		if cfg.IsBreakpointBravo(b.Number(), b.Time()) {
+			require.ErrorContains(t, err, "block omits a required system tx")
+			require.ErrorContains(t, err, fmt.Sprintf("nonce %d, to %s", nonce, contracts.ValidatorSlashAddr))
+		} else {
+			require.ErrorContains(t, err, "system tx mismatch")
+			require.ErrorContains(t, err, fmt.Sprintf("nonce %d, to %s", nonce, contracts.ValidatorSetAddr))
+			require.NotContains(t, err.Error(), "block omits a required system tx")
+		}
 	case s.round > 0:
 		// The nonzero archived rounds precede Bravo and have no signer filter.
 		require.Nil(t, extra(b.Header()).ParentCommit)

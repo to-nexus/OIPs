@@ -26,7 +26,9 @@ Swapping epoch keys preserved both hashes at block 44,834,400 and changed both a
 Mainnet block 52,108,200 still used the original filter.
 The [OIP-26 replay](../oip-26/verification.md#historical-replay) reproduced the roots at blocks 44,834,405–44,834,407 and three later mitigation blocks.
 The sampled certificates had round zero.
-Omission trials and a simultaneous rotation at Bravo, mainnet activation, deployed binaries and minimum releases remain unverified.
+The [OIP-36 checks](../oip-36/verification.md#historical-replay) removed mitigation from copies of those three later blocks.
+All three failed the omission check before the council update.
+A simultaneous rotation at Bravo, mainnet activation, deployed binaries and minimum releases remain unverified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
 [params-config-go]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/config.go
