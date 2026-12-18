@@ -81,7 +81,7 @@ Historical execution must evaluate the complete chain configuration.
 ### ONEchain Compatibility Rules
 
 Adventure uses Shanghai execution semantics with EIP-1153 and EIP-5656 enabled.
-`SELFDESTRUCT` retains its legacy behavior.
+`SELFDESTRUCT` retains its legacy behavior until the [Cancun execution rules](oip-34.md#execution-rules) apply.
 
 #### Fees and Gas Limits
 

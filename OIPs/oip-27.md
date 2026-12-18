@@ -80,7 +80,7 @@ Keeping authorization in the caller lets different applications define their own
 
 ## Backwards Compatibility
 
-The [EIP-2537 operations](oip-34.md) use uncompressed field and point encodings.
+The [EIP-2537 operations](oip-34.md#included-specifications) at `0x0b` through `0x11` use uncompressed field and point encodings.
 Their inputs cannot be passed directly to this verifier.
 
 [Revision `4c0838f`](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/vm/contracts.go#L177-L201) used the Breakpoint price in its Osaka map.
