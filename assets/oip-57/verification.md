@@ -66,4 +66,5 @@ The release commands exclude the six temporary tests.
 Local fixtures supplied the authorized callers for reward distribution and slashing.
 The validator test used ValidatorSet with a BLS stand-in.
 Client and contract tests ran separately.
-No fork state, deployed pool version, reserve funding or network activation was verified.
+These tests do not establish a deployment of v2.0.12.
+[OIP-25's archive checks](../oip-25/verification.md#archive-checks) cover the earlier pool, its activation and reserve flows at Breakpoint.

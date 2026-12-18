@@ -13,7 +13,8 @@ created: 2026-10-28
 
 ## Abstract
 
-This proposal specifies how ONEchain Istanbul chains credit the fees paid by transactions.
+This proposal specifies how ONEchain Istanbul chains credit transaction fees when PoSA is inactive.
+For PoSA fee collection and settlement, see [OIP-25](oip-25.md).
 The full effective gas price, including the base fee, is credited for the gas a transaction is finally charged, so no base fee is burned.
 The recipient is a configured beneficiary, which block-keyed transitions can replace, and otherwise the block's `coinbase`.
 From Cancun, the blob gas fee is credited to the same recipient, and the Istanbul engine adds no block reward.
