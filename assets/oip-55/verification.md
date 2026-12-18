@@ -74,6 +74,7 @@ Those implementations predate the ECDSA authorization in v2.0.11.
 | --- | --- |
 | [Registration deposit](../oip-57/verification.md#release-tests) | The [v2.0.12 path](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/StakeHub.sol) calls `delegationPool.deposit` for attached value before checking `balanceOf(operator)`. The suite included `test_applyValidator`. |
 | [Rotation during maintenance](../oip-56/verification.md#release-tests) | In the [StakeHub suite](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/test/StakeHub.t.sol), `test_suspendByValidator_oldValidatorAddress` rejected the previous address. `test_suspend_rotatedAddressHasNoPowerDuringMaintenance` confirmed zero power for the replacement until the operator cleared maintenance. |
+| [Peer eligibility after rotation](../oip-28/verification.md#address-rotation) | The previous address passed the direct StakeHub query in v2.0.8 and failed it in v2.0.10 and `2b51dea`. |
 | [Suspension RPC](../oip-58/verification.md#release-tests) | The node address matched the sender recovered from the signed suspension transaction. |
 
 ## Verification Limits

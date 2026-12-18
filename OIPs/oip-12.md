@@ -40,7 +40,7 @@ List notation `[a, b]` denotes an RLP list.
 
 Block header and seal validity are defined by [OIP-5](oip-5.md).
 The `istanbul` consensus subprotocol that runs alongside `eth` on the same connection is defined by [OIP-7](oip-7.md).
-Validator peer admission, which can refuse a connection during the handshake, is outside this proposal.
+[OIP-28](oip-28.md#admission-decision) describes the local admission check before Status.
 [OIP-10](oip-10.md) defines sidecar contents, availability rules, and retention; this proposal defines how sidecars are carried.
 
 ### Protocol Version
