@@ -39,6 +39,9 @@ For the three nonzero rounds the test independently enumerated missed turns and 
 All sampled ValidatorSlash receipts succeeded.
 Reports preceded distribution and mitigation followed distribution before the council update.
 
+The replay test also removes mitigation from a copy of each of the five affected blocks.
+The [OIP-36 results](../oip-36/verification.md#historical-replay) distinguish the pre-Bravo council transaction mismatch from rejection at the mitigation step after Bravo.
+
 Separate `eth_call` checks at each report or mitigation block and its parent compared `getSlashInfo(address)` and `getSlashedValidators()` with the logs.
 The tracked operators were `0x71deb7489f14abda95f49ba84b6dd3c369b38274` on mainnet and `0x83dd61e67ebfb60bb4bc3f814d8095cb50217aaa` on ZoneZero.
 The configured reductions were 75 on mainnet and 25 on ZoneZero, compared with 12 at initialization.
