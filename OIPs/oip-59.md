@@ -100,7 +100,7 @@ Each holds only a canonical RLP unsigned integer, with zero encoded as `0x80`.
 | 3 | Invalid fee | Tip above fee cap, oversized cap or tip, or underpriced replacement. |
 | 4 | Gas price too low | The transaction fails the minimum price check (`ErrTxGasPriceTooLow`). |
 | 5 | Insufficient funds | Insufficient sender or fee payer balance, or negative value. |
-| 6 | Invalid gas limit | Gas exceeds a limit or falls below intrinsic or floor gas. |
+| 6 | Invalid gas limit | Gas exceeds a limit or falls below intrinsic gas or the [calldata gas floor](oip-30.md). |
 | 7 | Pool or policy rejection | Pool capacity, `ErrUnderpriced`, account restrictions, blob conversion queue errors or a failed second admission check. |
 | 8 | Other transaction error | Invalid signature, unsupported type at pool admission or another unmapped error. |
 
