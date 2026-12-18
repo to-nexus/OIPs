@@ -77,7 +77,8 @@ See the [verification record](../assets/oip-37/verification.md) for the scope of
 
 ## Implementation and Activation
 
-[Archived ZoneZero headers](../assets/oip-23/verification.md#archive-checks) show the version 2 digest and parent certificate starting at block 44,834,406.
+[Archived ZoneZero headers](../assets/oip-35/verification.md#archive-checks) show the version 2 digest and parent certificate starting at block 44,834,406.
+At epoch block 44,834,700, both the block hash and the commit-signing hash covered the signer keys.
 [Block replay](../assets/oip-26/verification.md#historical-replay) reproduced the roots across this boundary and the subsequent mitigation calls.
 The full profile, mainnet activation, deployed versions and governance decisions remain unverified.
 Operators and client maintainers must coordinate compatible releases before activation.

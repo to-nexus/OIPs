@@ -21,8 +21,9 @@ The 2026-10-29 inspection used [go-cross revision 4c0838f][baseline].
 ## Verification Limits
 
 The original inspection did not run Go or Solidity tests.
-The [OIP-23 header checks](../oip-23/verification.md#archive-checks) verified the ZoneZero digest and parent certificate transition at the configured time.
-The [OIP-24 vectors](../oip-24/verification.md#archive-checks) also verified the contract-visible `PREVRANDAO` values.
+The [OIP-35 checks](../oip-35/verification.md#archive-checks) verified the ZoneZero digest transition, parent certificate and contract-visible `PREVRANDAO`.
+Swapping epoch keys preserved both hashes at block 44,834,400 and changed both at 44,834,700.
+Mainnet block 52,108,200 still used the original filter.
 The [OIP-26 replay](../oip-26/verification.md#historical-replay) reproduced the roots at blocks 44,834,405–44,834,407 and three later mitigation blocks.
 The sampled certificates had round zero.
 Omission trials and a simultaneous rotation at Bravo, mainnet activation, deployed binaries and minimum releases remain unverified.
