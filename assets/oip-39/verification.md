@@ -20,11 +20,17 @@ The original [OIP-39](../../OIPs/oip-39.md) inspection used [go-cross revision 4
 With both forks active, the [go-cross v1.5.0 Osaka map](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/vm/contracts.go) took precedence.
 [OIP-55 tests](../oip-55/verification.md#local-evm-integration) checked registration, signer rotation and the `154000` gas cost for 176 bytes.
 
+## Precompile Checks on 2026-12-18
+
+The [OIP-27 EVM tests](../oip-27/verification.md#local-evm-tests) checked the complete active and warm address sets with and without Breakpoint.
+The [archive calls](../oip-27/verification.md#archive-checks) confirmed that ZoneZero switched to the Osaka prices for one and two keys at block 44,834,406.
+The [v1.5.0 presets](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/config_cross.go#L33-L89) set both Osaka timestamps that were unset at `4c0838f`.
+
 ## Verification Limits
 
 The original inspection at `4c0838f` did not run Go or Solidity tests.
 The EIP comparison used go-ethereum v1.16.9 source and the cited EIPs without running upstream conformance tests.
-Historical replay, network activation, deployed binaries and minimum releases remain unverified.
+Full block replay, activation of the other Osaka changes, deployed binaries and minimum releases remain unverified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
 [params-config-go]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/config.go

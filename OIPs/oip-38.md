@@ -85,7 +85,8 @@ Implementation checks and their scope are recorded in the separate [verification
 ## Implementation and Activation
 
 Osaka selects the cap in the ordinary pool and execution paths.
-The mainnet and ZoneZero presets leave Osaka unset; this Draft proposes no network activation and does not describe other source presets.
+Revision `4c0838f` left Osaka unset on mainnet and ZoneZero.
+[OIP-39](oip-39.md#activation) records the v1.5.0 preset times.
 
 This Draft schedules no new activation.
 Source settings and implementation presence do not establish historical deployment or the binaries running on a network.
