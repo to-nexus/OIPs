@@ -58,10 +58,12 @@ The [v1.5.0 Osaka map](https://github.com/to-nexus/go-cross/blob/49654822814fd36
 
 ### Blob Schedule and Exclusions
 
-The Osaka blob schedule default is a target of 6 blobs, a maximum of 9, and a base-fee update fraction of 5007716; BPO entries are configuration-dependent and are not activated here.
-Istanbul chains do not adopt the [EIP-7918](https://eips.ethereum.org/EIPS/eip-7918) reserve-price adjustment: the reference disables it when Istanbul consensus is configured, and the excess formula of [OIP-32](oip-32.md) continues to apply.
-Istanbul chains do not adopt [EIP-7594](https://eips.ethereum.org/EIPS/eip-7594) PeerDAS; the full sidecars of [OIP-10](oip-10.md) remain, with no custody, cell-sampling, or data-column protocol.
-The reference transaction RPC paths and the block producer keep selecting sidecar version `0` after Osaka, while `eth_signTransaction`, unchanged from upstream, selects version `1`.
+The v1.5.0 public presets retain the [OIP-32](oip-32.md) Prague schedule at Osaka, with a target of six blobs and a maximum of nine per block.
+Osaka execution limits each transaction to six blobs.
+Istanbul keeps the original excess formula and excludes the [EIP-7918](https://eips.ethereum.org/EIPS/eip-7918) reserve-price adjustment.
+The [OIP-10](oip-10.md) full sidecar checks and pool restriction remain in force without [EIP-7594](https://eips.ethereum.org/EIPS/eip-7594) PeerDAS.
+The block producer and `eth_fillTransaction` keep selecting version `0`.
+When supplied with blobs, `eth_signTransaction` generates version `1` proofs after Osaka.
 
 ## Rationale
 
@@ -86,12 +88,13 @@ MODEXP calls with oversized operands or older gas budgets, transactions above th
 | Osaka map selection | Keep `0xc0` active and warm alongside the upstream addresses. |
 | Block whose RLP encoding exceeds 8,388,608 bytes | Reject. |
 | Istanbul Osaka block with a high execution base fee | Do not apply the EIP-7918 reserve-price branch. |
-| Istanbul blob transaction submission after Osaka | Select sidecar version 0. |
+| One transaction with nine blob hashes | Reject during Osaka execution even if the block has room. |
+| Fill and sign a transaction with blob data after Osaka | Fill with version 0 and sign with version 1. |
 
 ## Reference Implementation
 
 The original inspection used [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
-The network presets and BLS verification prices follow [v1.5.0](https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9).
+The network presets, blob rules and BLS verification prices follow [v1.5.0](https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9).
 
 - [Osaka predicate and fork order](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/config.go).
 - [Instruction tables](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/vm/jump_table.go).
@@ -99,8 +102,8 @@ The network presets and BLS verification prices follow [v1.5.0](https://github.c
 - [MODEXP, P-256, and precompile maps](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/vm/contracts.go).
 - [Gas and size constants](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/protocol_params.go).
 - [Block size limit](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/block_validator.go).
-- [Blob schedule and EIP-7918 exclusion](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/misc/eip4844/eip4844.go).
-- [Sidecar version selection](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/internal/ethapi/api.go).
+- [Blob schedule and EIP-7918 exclusion](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/misc/eip4844/eip4844.go).
+- [Transaction blob limit](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/state_transition.go#L682-L703) and [sidecar version selection](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/internal/ethapi/api.go#L1947-L1955).
 
 See the [verification record](../assets/oip-39/verification.md) for tested cases and limits.
 
@@ -111,10 +114,8 @@ Mainnet block 52,083,441 still used Breakpoint pricing.
 The complete Osaka profile and deployed client versions remain unverified.
 This Draft schedules no new activation.
 
-The following checks remain before advancing beyond Draft.
-
-- Run upstream CLZ, MODEXP, P-256, and block-size vectors on both sides of activation.
-- Run blob fee and sidecar-version cases under an Istanbul configuration with Osaka active.
+[OIP-32 tests](../assets/oip-32/verification.md#local-tests) cover blob fees and sidecar versions with Osaka active on Istanbul.
+Upstream CLZ, MODEXP, P-256 and block-size vectors still need to run on both sides of activation.
 
 ## Security Considerations
 

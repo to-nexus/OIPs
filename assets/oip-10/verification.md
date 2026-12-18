@@ -34,10 +34,11 @@ go test ./core ./consensus/istanbul/core -run '^(TestIsDataAvailable|TestIsDataA
 
 ## Verification Limits
 
-Successful end-to-end blob production, voting, import, or retrieval was not demonstrated.
-The excess-gas example and RPC truncation behavior were checked by inspection and arithmetic, not by a runtime test.
-The proposal does not remove pool rejection or establish deployed support.
-No network activation, deployed binary, or minimum release was verified.
+The original checks covered the excess-gas example and RPC truncation through arithmetic and source inspection.
+The later [OIP-32 tests](../oip-32/verification.md#local-tests) exercised local assembly, proposal validation, import and sidecar storage with a single Istanbul validator.
+The [archive checks](../oip-32/verification.md#archive-checks) confirmed the first blob gas fields and opcode availability on both networks.
+The Istanbul pool continues to reject blob transactions.
+Public blob production, deployed binaries and minimum releases remain unverified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
 [engine]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine.go

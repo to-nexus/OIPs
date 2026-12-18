@@ -32,6 +32,7 @@ Applications also need a clear distinction between retrievable sidecars and acce
 This proposal covers Istanbul consensus with the initial Cancun blob schedule.
 It adopts EIP-4844 transaction, commitment, and execution semantics except for the ONEchain differences stated below, and EIP-7516's `BLOBBASEFEE` instruction.
 Subsequent blob schedules, fee-formula revisions, and alternative data-availability schemes require separate specifications.
+[OIP-32](oip-32.md) specifies the Prague schedule used from the first Cancun block on mainnet and ZoneZero.
 
 The reference execution predicate is:
 
