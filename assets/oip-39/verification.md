@@ -26,6 +26,13 @@ The [OIP-27 EVM tests](../oip-27/verification.md#local-evm-tests) checked the co
 The [archive calls](../oip-27/verification.md#archive-checks) confirmed that ZoneZero switched to the Osaka prices for one and two keys at block 44,834,406.
 The [v1.5.0 presets](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/config_cross.go#L33-L89) set both Osaka timestamps that were unset at `4c0838f`.
 
+## Blob Checks on 2026-12-18
+
+Revision `4c0838f` had a separate Osaka blob entry with the same defaults as Prague.
+In v1.5.0, both public presets continue to select Prague at Osaka.
+The [OIP-32 tests](../oip-32/verification.md#local-tests) checked the unchanged excess formula, the transaction limit and the different sidecar versions produced by filling and signing.
+The [archive probes](../oip-32/verification.md#archive-checks) returned a blob base fee of 1 wei per blob gas immediately before and at ZoneZero block 44,834,406.
+
 ## Verification Limits
 
 The original inspection at `4c0838f` did not run Go or Solidity tests.

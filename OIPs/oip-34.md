@@ -84,7 +84,7 @@ Configurations MUST therefore activate Cancun and Prague no later than Breakpoin
 | ZoneZero | 612044 | 1778814000 |
 
 These presets come from revision 4c0838f.
-The [OIP-31 replay](../assets/oip-31/verification.md#historical-replay) confirmed that the Prague history contract appeared at these timestamps on both networks.
+The [OIP-31 replay](../assets/oip-31/verification.md#historical-replay) and [OIP-32 archive checks](../assets/oip-32/verification.md#archive-checks) confirmed that the history contract and blob gas fields appeared at these timestamps on both networks.
 The original digest prefix and the optional-call omission rule of OIP-19 remain until the separately configured [OIP-37](oip-37.md) profile applies.
 
 ## Rationale

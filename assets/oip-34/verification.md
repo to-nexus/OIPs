@@ -30,8 +30,10 @@ These are arithmetic checks, not output from running the reference client.
 ## Verification Limits
 
 The original inspection compared go-ethereum v1.16.9 source and the cited EIP text without running Go, Solidity or upstream conformance tests.
-The later [OIP-31 replay](../oip-31/verification.md#historical-replay) reproduced state and receipt roots at Breakpoint and its child on both networks.
-It did not verify header seals, the full Breakpoint profile, deployed binaries or minimum releases.
+The [OIP-31 replay](../oip-31/verification.md#historical-replay) reproduced state and receipt roots at Breakpoint and its child on both networks.
+The [OIP-32 checks](../oip-32/verification.md#archive-checks) confirmed the blob gas fields and `BLOBBASEFEE` at the same boundary.
+The sampled blocks had zero blob usage.
+Header seals, the full Breakpoint profile, deployed binaries and minimum releases remain unverified by these checks.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
 [params-config-go]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/config.go
