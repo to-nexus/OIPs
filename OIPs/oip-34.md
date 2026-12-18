@@ -74,7 +74,7 @@ Cancun, Prague, and Breakpoint are separate timestamp predicates; each requires 
 The reference Istanbul rule builder permits these execution upgrades without a proof-of-stake transition.
 The Breakpoint predicate also selects Prague-level execution independently of `pragueTime`: the Prague-derived instruction table, a transaction signer that accepts types `0x03` and `0x04`, the Prague precompile map with `0xc0`, the Prague blob schedule entry, and history storage in the active system-contract list.
 These Breakpoint selections do not set `pragueTime` or `cancunTime`; header fields, pool admission, the calldata floor, and history installation follow their own predicates.
-Configurations MUST therefore activate Cancun and Prague no later than Breakpoint, as also required by OIP-29 and OIP-33.
+Configurations MUST activate Cancun by Prague under [OIP-33](oip-33.md) and Prague by Breakpoint under [OIP-29](oip-29.md).
 
 ### Reference Source Presets
 
@@ -84,7 +84,7 @@ Configurations MUST therefore activate Cancun and Prague no later than Breakpoin
 | ZoneZero | 612044 | 1778814000 |
 
 These presets come from revision 4c0838f.
-The [OIP-31 replay](../assets/oip-31/verification.md#historical-replay) and [OIP-32 archive checks](../assets/oip-32/verification.md#archive-checks) confirmed that the history contract and blob gas fields appeared at these timestamps on both networks.
+Checks on both networks confirmed the [history contract](../assets/oip-31/verification.md#historical-replay), [blob gas fields](../assets/oip-32/verification.md#archive-checks) and [Beacon-related commitments](../assets/oip-33/verification.md#archive-checks) at these timestamps.
 The original digest prefix and the optional-call omission rule of OIP-19 remain until the separately configured [OIP-37](oip-37.md) profile applies.
 
 ## Rationale

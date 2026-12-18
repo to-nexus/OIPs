@@ -110,7 +110,7 @@ Shanghai adoption in this profile includes warm coinbase, `PUSH0`, and initcode 
 Under the Adventure-only profile, ordinary Istanbul blocks with block number greater than zero must omit `withdrawalsRoot`, and their bodies must omit the withdrawals list.
 
 The reference genesis construction includes an empty withdrawal commitment and empty list when Shanghai is configured at genesis.
-That genesis exception does not enable withdrawals in subsequent Adventure blocks.
+The empty list returns at Cancun under [OIP-33](oip-33.md) without enabling Beacon withdrawals.
 
 #### Precompiles and Predeployed Contracts
 

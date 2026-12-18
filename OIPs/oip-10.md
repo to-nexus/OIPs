@@ -78,7 +78,7 @@ Blob gas is accounted separately from the ordinary execution gas limit and base 
 
 Before activation, blob gas fields and sidecars are not permitted, and blob execution is not enabled.
 For non-genesis Istanbul headers after activation, the withdrawal commitment is the empty withdrawal root and `parentBeaconBlockRoot` is the zero hash.
-The withdrawal body is empty; these compatibility fields do not introduce a Beacon Chain or Ethereum validator withdrawals.
+The body carries the empty withdrawals list specified in [OIP-33](oip-33.md) without enabling Beacon withdrawals.
 
 Blob transactions must have a destination, a nonempty list of valid version-`0x01` hashes, and a blob fee cap sufficient for the block's blob base fee.
 Sender balance checks include the maximum blob-fee liability in addition to ordinary execution liability and value.
