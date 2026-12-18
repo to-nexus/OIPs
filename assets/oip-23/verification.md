@@ -18,7 +18,8 @@ The original inspection on 2026-10-29 and the optional-field review on 2026-11-1
 | [Header checks](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/engine.go#L621-L733) and [parent lookup](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/backend/engine.go#L111-L146) | Current seals use the parent snapshot. A different parent certificate needs the grandparent snapshot. |
 | [Encoding](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/types/istanbul.go#L186-L244) and [hash filter](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/types/istanbul.go#L311-L335) | Encoding preserves both signer positions when a certificate follows. Filtering drops current seals and bits, and retains epoch keys under version 2. |
 
-[OIP-55](../oip-55/verification.md#local-evm-integration) covers registration proofs separately.
+[OIP-24](../oip-24/verification.md#signer-registration) traces two registered BLS keys through the sampled rotations to proposer reveals.
+[OIP-55](../oip-55/verification.md#local-evm-integration) covers the later registration ABI.
 The [OIP-27 precompile](../oip-27/verification.md#independent-vectors) accepts repeated keys and has no consensus bitset or quorum check.
 
 ## Archive Checks

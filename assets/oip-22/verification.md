@@ -111,6 +111,7 @@ The archive test seeded the proposer nonce for the update and omitted intervenin
 It did not reproduce historical state roots, every epoch or a live registration, jail or key rotation.
 The local election uses contract responses to represent those changes.
 The [OIP-23 checks](../oip-23/verification.md#archive-checks) verified full headers across later membership changes, without recomputing those elections.
+The [OIP-24 checks](../oip-24/verification.md#signer-registration) traced two mined registrations through those epochs to subsequent proposer reveals.
 Deployed binaries, minimum releases and the adoption dates of later revisions remain unverified.
 The transition pull request must record the evidence, limits and author and editor accuracy checks.
 

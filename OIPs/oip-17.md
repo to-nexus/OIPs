@@ -98,8 +98,8 @@ Fee delegation changes which account pays under OIP-2, not the fee recipient or 
 
 The inherited instruction at `0x44` exposes `PREVRANDAO`, but its value does not come from an Ethereum Beacon Chain.
 For an Istanbul block, the reference implementation supplies the Keccak-256 hash of the header's `MixDigest` as the EVM random value.
-The random-reveal path uses validator ECDSA signatures and the Istanbul digest construction.
-[OIP-8](oip-8.md) specifies the derivation, verification, and proposer influence, with validator authorization defined by [OIP-6](oip-6.md).
+The Adventure profile uses [OIP-8 ECDSA reveals](oip-8.md) from [authorized validators](oip-6.md).
+[OIP-24](oip-24.md) later changes the reveal and digest derivation under PoSA.
 
 Adventure retains Istanbul consensus and does not activate Ethereum's Merge consensus transition.
 Applications must not infer Beacon randomness properties or Beacon validator behavior from the presence of the opcode.

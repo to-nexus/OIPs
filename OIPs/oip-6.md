@@ -34,7 +34,7 @@ The following proposals supply related details:
 
 - [OIP-5](oip-5.md), for the header fields, extra-data layout, block hash, and committed seals.
 - [OIP-7](oip-7.md), for the message exchange and round rules.
-- [OIP-8](oip-8.md), for proposer authentication and the digest suffix.
+- [OIP-8](oip-8.md) and [OIP-24](oip-24.md), for ECDSA and PoSA proposer authentication and digest construction.
 - [OIP-9](oip-9.md), for execution gas limits and base fees.
 - [OIP-4](oip-4.md), for the execution-engine boundary.
 
@@ -65,8 +65,10 @@ Do not replace `Q` with `2F + 1` for arbitrary validator counts.
 A non-genesis block must identify a known parent at height `n - 1`, use difficulty `1`, and contain no uncles.
 Its timestamp must be at least the parent timestamp plus the configured block period at height `n`.
 The reference client also applies its configured local future-time allowance.
-The header's `coinbase` identifies an authorized validator and must agree with the recovered random-reveal signer.
-Its `mixDigest` is the 16-byte Istanbul prefix followed by the reveal-derived suffix specified in [OIP-8](oip-8.md).
+The header's `coinbase` identifies an authorized validator.
+The base profile recovers that address from the [ECDSA reveal](oip-8.md).
+PoSA verifies the [BLS reveal](oip-24.md#reveal-authorization) with the key paired with that address in the parent snapshot.
+Each profile defines the last 16 bytes of `mixDigest`.
 
 The extra-data produced by Istanbul consensus is:
 

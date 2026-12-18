@@ -133,7 +133,7 @@ Fast aggregate verification relies on proof of possession for each key.
 Distinct signer indices alone cannot establish key ownership or uniqueness.
 When an operator registers or replaces a BLS key, StakeHub verifies the [OIP-55 proof of possession](oip-55.md#bls-proof-of-possession) through [OIP-27](oip-27.md).
 ECDSA authorization covers only the consensus address.
-Keys supplied by network configuration are trusted by that configuration.
+The [initial keys](../assets/oip-24/verification.md#signer-registration) come from network configuration and enter StakeHub without a registration proof.
 A valid aggregate over the wrong round or key list is not a valid block certificate.
 
 ## Copyright

@@ -119,8 +119,8 @@ The BLS proof binds the operator and chain independently of the validator addres
 
 ## Backwards Compatibility
 
-The StakeHub revision recorded for the [OIP-21](oip-21.md) Breakpoint installation already checks the BLS proof.
-Its `applyValidator(address,bytes,bytes,string)` (`0x4eb97e1b`) and `updateValidator(address)` (`0x635b2770`) omit the ECDSA authorization.
+The StakeHub versions installed at [Breakpoint](oip-21.md) already checked the BLS proof, as shown by [archived registrations](../assets/oip-24/verification.md#signer-registration) on both networks.
+Their `applyValidator(address,bytes,bytes,string)` (`0x4eb97e1b`) and `updateValidator(address)` (`0x635b2770`) omit the ECDSA authorization.
 Cross-contracts v2.0.11 introduced the new selectors for these two calls.
 The `updateSigner` selector is unchanged.
 Wallets and forwarding contracts must use the ABI implemented by the target proxy.

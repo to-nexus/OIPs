@@ -29,9 +29,9 @@ They called the reference functions directly and are not permanent regression te
 
 ## Verification Limits
 
-The checks exercise the reveal and digest functions and the block context directly; they do not execute `PREVRANDAO` in a full block, verify a reveal through header import, or test malformed signatures.
-No multi-node run, historical replay, or independent-client comparison was performed.
-No network activation, deployed binary, or minimum release was verified.
+The original checks exercised the reveal and digest functions and the block context directly.
+The [OIP-24 vectors](../oip-24/verification.md#archive-checks) also cover ECDSA recovery and `PREVRANDAO` execution at the last pre-PoSA block on each network.
+These checks did not replay full blocks, compare independent clients or identify the first deployed release.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
 [engine]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine.go
