@@ -110,7 +110,7 @@ Together they support [retrospective registration](../../OIPs/oip-1.md#documenti
 The archive test seeded the proposer nonce for the update and omitted intervening transactions.
 It did not reproduce historical state roots, every epoch or a live registration, jail or key rotation.
 The local election uses contract responses to represent those changes.
-The snapshot test checks author membership without verifying a full block.
+The [OIP-23 checks](../oip-23/verification.md#archive-checks) verified full headers across later membership changes, without recomputing those elections.
 Deployed binaries, minimum releases and the adoption dates of later revisions remain unverified.
 The transition pull request must record the evidence, limits and author and editor accuracy checks.
 

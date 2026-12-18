@@ -106,8 +106,9 @@ An empty `prepareJustification` is likewise encoded as `0xc0`.
 Receivers MUST accept messages with and without it.
 The sidecar encoding and its validity are outside this proposal.
 
-`commitSeal` is a 65-byte secp256k1 signature of the committed-seal hash of the proposed block for the message's round, as defined by [OIP-5](oip-5.md).
-The 32-byte hash is signed directly without further hashing.
+The sender signs the 32-byte committed-seal hash for the proposal and round directly.
+`commitSeal` carries a 65-byte secp256k1 signature under [OIP-5](oip-5.md) or a 96-byte BLS signature under [OIP-23](oip-23.md#commit-messages).
+The outer message signature remains secp256k1.
 
 ### Signing and Authorization
 
@@ -168,7 +169,8 @@ A PRE-PREPARE is valid only if all of the following hold:
 A receiver that finds the proposed block's timestamp in the future MAY defer the PRE-PREPARE until that time.
 
 A PREPARE or COMMIT is valid only if its digest equals the hash of the proposal accepted in the current round.
-The `commitSeal` is checked when the committed block's header is verified.
+The base profile checks individual seals during header verification.
+PoSA verifies the sender's BLS seal before counting the COMMIT and checks the aggregate during header verification.
 
 Each justification list MUST contain at most `N` entries.
 Within each list, every entry MUST have sequence `s` and a distinct source in `V(s)`.
@@ -216,7 +218,7 @@ When block `s - 1` becomes the head, a validator moves to sequence `s` and round
 2. On accepting a valid PRE-PREPARE, a validator restarts the round timer and broadcasts a PREPARE with the proposal hash.
 3. On holding valid PREPAREs from at least `Q` distinct validators, a validator becomes prepared.
    It records the round, the block, and those PREPAREs as its prepared certificate, then broadcasts a COMMIT with its committed seal.
-4. On holding valid COMMITs from at least `Q` distinct validators, a validator assembles the committed seals into the block as specified by [OIP-5](oip-5.md) and imports it.
+4. On holding valid COMMITs from at least `Q` distinct validators, a validator assembles the [individual seals](oip-5.md) or the [PoSA aggregate and bitset](oip-23.md#commit-verification) and imports the block.
    If the assembled block fails verification, the validator broadcasts a ROUND-CHANGE for round `r + 1`.
 
 #### Round Change

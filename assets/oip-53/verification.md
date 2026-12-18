@@ -63,4 +63,6 @@ A separate RLP encoder and `cast keccak` reproduced all four hashes.
 ## Verification Limits
 
 The signed vector uses the client's BLS implementation.
-The tests did not replay a live chain, exercise a simultaneous epoch rotation and fork in full state, or verify deployed binaries or network activation.
+The [OIP-23 rotation test](../oip-23/verification.md#signed-header-vector) verified an alternative certificate for an epoch parent against the outgoing keys and the child against replacement keys.
+The [archive checks](../oip-23/verification.md#archive-checks) verified the first ZoneZero certificate at the Bravo boundary.
+Full-state replay across a rotation, mainnet activation and deployed binaries remain unverified.

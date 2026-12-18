@@ -19,9 +19,9 @@ These are arithmetic checks, not output from running the reference client.
 
 ## Verification Limits
 
-No BLS reveal, digest, or PREVRANDAO vector was produced across the PoSA activation boundary.
-No Go or Solidity test was run for this record; linked test files are starting points for verification, not a reported passing run.
-No historical replay, network activation, deployed binary, or minimum release was verified.
+The original inspection did not run Go or Solidity tests.
+The [OIP-23 archive checks](../oip-23/verification.md#archive-checks) verified the ECDSA and BLS proposer reveals and mix digests on either side of PoSA activation.
+They did not execute `PREVRANDAO` or identify deployed binaries or minimum releases.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
 [consensus-istanbul-engine-engine-go]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine.go

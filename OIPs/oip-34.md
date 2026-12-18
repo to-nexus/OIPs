@@ -133,6 +133,7 @@ Implementation checks and their scope are recorded in the separate [verification
 ## Implementation and Activation
 
 The OIP-31 replay covers block execution at the boundary and its child.
+On both networks, the [OIP-23 checks](../assets/oip-23/verification.md#archive-checks) verified the ECDSA seals at Breakpoint and the BLS aggregate on its child.
 A deployment record also needs the network genesis, authoritative historical configuration and implementing release.
 The full Breakpoint profile and deployed binaries remain unverified.
 This Draft schedules no new activation.

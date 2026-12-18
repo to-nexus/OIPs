@@ -36,7 +36,8 @@ The [OIP-31 replay](../oip-31/verification.md#historical-replay) reproduced stat
 The [OIP-32 checks](../oip-32/verification.md#archive-checks) confirmed the blob gas fields and `BLOBBASEFEE` at the same boundary.
 The sampled blocks had zero blob usage.
 The [OIP-33 checks](../oip-33/verification.md#archive-checks) confirmed the empty withdrawals list, zero parent beacon root and empty requests hash at Breakpoint and its child.
-Header seals, the full Breakpoint profile, deployed binaries and minimum releases remain unverified by these checks.
+The [OIP-23 checks](../oip-23/verification.md#archive-checks) verified full headers across the transition to BLS commits on both networks.
+The full Breakpoint profile, deployed binaries and minimum releases remain unverified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
 [params-config-go]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/config.go

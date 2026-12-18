@@ -92,12 +92,13 @@ See the [verification record](../assets/oip-35/verification.md) for tested cases
 ## Implementation and Activation
 
 Digest version 2 follows `IsBreakpointBravo`.
-[OIP-37](oip-37.md) lists the configured timestamps. Actual activation remains unverified.
+At the [configured ZoneZero timestamp](oip-37.md#activation-and-included-rules), [header verification](../assets/oip-23/verification.md#archive-checks) confirmed the switch to version 2 at block 44,834,406.
+Mainnet activation remains unverified.
 
 The following checks remain before advancing beyond Draft.
 
 - Publish digest, filtered-header hash, and `PREVRANDAO` vectors on both sides of the activation boundary, for PoSA and non-PoSA blocks.
-- Run full-header verification and replay tests at the intended activation boundary.
+- Verify the mainnet boundary headers and replay both networks across activation.
 
 ## Security Considerations
 

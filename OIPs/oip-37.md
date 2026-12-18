@@ -77,8 +77,8 @@ See the [verification record](../assets/oip-37/verification.md) for the scope of
 
 ## Implementation and Activation
 
-The presets establish configured times only.
-Deployed versions, first activated blocks and governance decisions remain unverified.
+[Archived ZoneZero headers](../assets/oip-23/verification.md#archive-checks) show the version 2 digest and parent certificate starting at block 44,834,406.
+The full profile, mainnet activation, deployed versions and governance decisions remain unverified.
 Operators and client maintainers must coordinate compatible releases before activation.
 Full-state replay should cover a simultaneous validator-set change.
 

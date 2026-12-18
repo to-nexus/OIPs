@@ -103,7 +103,8 @@ Hardfork extensions may append fields after these six elements.
 Each extension specifies its activation condition, field types, validation rules, and effect on the block and commit seal hashes.
 Clients MUST apply the rules for the fork active at the header's block number and timestamp; having more than six elements is not by itself invalid.
 
-For compatibility with the reference implementation, the decoder also accepts the optional `signersBitset` and `signers` fields described in OIP-23, giving seven- or eight-element lists even before PoSA activation.
+The decoder accepts the optional [OIP-23 signer fields](oip-23.md#scope-and-extra-data), giving seven- or eight-element lists even before PoSA activation.
+The ninth element is reserved for the [OIP-53 parent certificate](oip-53.md#presence-rule).
 Before PoSA activation, these fields must have decodable types but do not participate in consensus validation or the original-prefix filtered hashes.
 This compatibility does not permit arbitrary trailing fields: extra-data MUST decode under a supported schema and satisfy the active fork's validation rules.
 
