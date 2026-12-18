@@ -10,6 +10,9 @@ This record supports [OIP-23](../../OIPs/oip-23.md).
 | [Parent certificates](../oip-53/verification.md) | The [v1.5.0 filter](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/types/istanbul.go) preserves both signer positions and all three certificate fields. Tests covered canonical bitsets, quorum and a valid alternative aggregate signature. |
 | [BLS registration](../oip-55/verification.md#local-evm-integration) | With go-cross v1.5.0 and cross-contracts v2.0.12, `0xc0` rejected possession proofs for another operator or chain, including calls through ValidatorAccount. |
 
+The [OIP-27 vectors](../oip-27/verification.md#independent-vectors) added on 2026-12-18 exercise the same BLS ciphersuite with single and aggregate signatures.
+The precompile accepts repeated keys and does not check a consensus bitset or quorum.
+
 ## Original Inspection
 
 The 2026-10-29 inspection used [go-cross revision 4c0838f][baseline].
@@ -42,7 +45,7 @@ No runtime tests were run for this clarification.
 ## Verification Limits
 
 The domain separation tag was read from the Prysm v5.3.2 source used by the client.
-No independent aggregate-signature vector was produced.
+Independent signatures over a consensus header and its committed round remain unverified.
 The original inspection did not run Go or Solidity tests.
 The [OIP-21 runtime builds](../oip-21/verification.md#runtime-builds) matched the installed bytecode.
 The archive checks did not replay complete blocks or test a live signer rotation.

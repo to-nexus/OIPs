@@ -120,7 +120,7 @@ This Draft schedules no activation.
 
 The following checks remain before advancing beyond Draft.
 
-- Publish independent aggregate-signature vectors under this ciphersuite, including invalid-key cases.
+- Extend the [OIP-27 signature vectors](../assets/oip-27/verification.md#independent-vectors) to a committed header hash, round and signer bitset.
 - Run activation, council-rotation, message, and full-header verification tests against the same snapshot.
 
 ## Security Considerations

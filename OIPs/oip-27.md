@@ -1,9 +1,9 @@
 ---
 oip: 27
 title: BLS Signature Verification Precompile
-description: The ONEchain 0xc0 compressed BLS signature verification interface and gas schedule.
+description: Packed input, return values and gas charges for BLS signature verification at 0xc0.
 author: ONEchain Contributors
-status: Draft
+status: Final
 type: Standards Track
 category: Core
 created: 2026-10-29
@@ -13,116 +13,120 @@ created: 2026-10-29
 
 ## Abstract
 
-This proposal specifies the ONEchain-specific precompile at address `0x00000000000000000000000000000000000000c0`.
-It verifies a single or aggregate BLS signature using compressed keys and is distinct from the EIP-2537 operation precompiles.
+The ONEchain precompile at `0x00000000000000000000000000000000000000c0` verifies a single BLS signature or an aggregate signature over one message.
+It accepts compressed keys and returns one byte on successful verification.
 
 ## Motivation
 
-Contracts must know the exact byte layout, output length, failure mode, and active gas schedule.
-Treating this precompile as a Solidity ABI boolean or as an EIP-2537 pairing call gives incompatible results.
+A failed signature check can return empty data even when the call succeeds.
+Contracts need to distinguish that outcome from a valid signature and an execution error.
 
 ## Specification
 
 ### Availability and Input
 
-The reference Breakpoint precompile map adds `0xc0` to the Prague precompiles; [OIP-39](oip-39.md) specifies its retention in the Osaka map.
-Availability follows the selected EVM precompile map, not merely the presence of a PoSA council.
-The ordinary Prague map does not include this ONEchain extension.
-Transaction preparation MUST warm the complete selected map, including `0xc0`.
+The [Breakpoint](oip-34.md) precompile map extends Prague with `0xc0`.
+The Osaka map includes `0xc0` independently of Breakpoint and takes precedence when both are active.
+Ordinary Prague omits it.
+Availability follows the active map even before the first PoSA block.
+Transaction preparation MUST warm every address in the selected map.
 
 ```text
 input = message[32] || signature[96] || publicKey[48] * N
 N >= 1
 ```
 
-There is no ABI selector, dynamic-array offset, length word, or implicit message hashing before the supplied 32 bytes reach the BLS verifier.
-Reject inputs of at most 128 bytes or whose remaining length is not a multiple of 48.
-Deserialize keys and signature through the reference BLS backend.
-For one key, run signature verification over the 32-byte message.
-For multiple keys, use same-message fast aggregate verification.
+Use the 32 message bytes directly, without an ABI selector, length field or additional digest.
+Require exactly `128 + 48 * N` bytes.
+Decode the compressed BLS12-381 G2 signature, then each compressed G1 public key in order.
+Reject invalid encodings, points outside the required subgroups and public keys at infinity.
+
+Use the domain separation tag `BLS_SIG_BLS12381G2_XMD:SHA-256_SSWU_RO_POP_`.
+For one key, verify the signature against that key.
+For multiple keys, use fast aggregate verification of the same message with all supplied keys, including repetitions.
 
 ### Output and Failure
 
-| Outcome | Returned data | Call outcome |
+| Outcome | Call result | Return data |
 | --- | --- | --- |
-| Valid signature | `0x01` | Success. |
-| Well-formed but nonmatching signature | Empty bytes | Success. |
-| Invalid input length, undecodable signature, or undecodable key | No successful result | Precompile execution error. |
+| Signature verifies | Success | Exactly `0x01` |
+| Signature does not match, including a signature at infinity with a valid single key | Success | Empty |
+| Invalid length, encoding, subgroup or public key | Execution error | Empty |
+| Insufficient gas | Out of gas | Empty |
 
-The result is not a 32-byte ABI-encoded boolean.
-A caller MUST check call success, returned length, and returned bytes; an absent precompile can also return empty data.
+A caller MUST check that the call succeeded and returned exactly one byte equal to `0x01`.
+An inactive address with no code can also return empty data.
 
 ### Gas and Authorization
 
-For a valid length, charge `base + 3500 * N` gas.
-For a malformed length, charge only the [base amount](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/protocol_params.go).
-An execution error consumes all gas supplied to the call.
+For a valid length, the required gas is `base + 3500 * N`, even if a point fails to decode.
+For an invalid length, the required gas is the base alone.
+A successful call consumes the required gas.
+An execution error consumes all gas forwarded to the call.
 
-| Schedule | Base gas | One key (176 bytes) |
-| --- | --- | --- |
-| Revision `4c0838f` and v1.5.0 Breakpoint | 1000 | 4500 |
-| [go-cross v1.5.0 Osaka](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/vm/contracts.go) | 150500 | 154000 |
+| Schedule | Base | One key (176 bytes) | Two keys (224 bytes) |
+| --- | ---: | ---: | ---: |
+| Breakpoint | 1,000 | 4,500 | 8,000 |
+| Osaka | 150,500 | 154,000 | 157,500 |
 
-The [OIP-55 proof of possession](oip-55.md#bls-proof-of-possession) uses one key.
-These charges exclude the surrounding StakeHub call.
-
-The precompile verifies signatures only.
-Applications using aggregate authorization MUST check membership, key uniqueness and proof of possession themselves.
-
-The EIP-2537 curve-operation precompiles, adopted by reference in [OIP-34](oip-34.md), use uncompressed field and point encodings rather than this compressed layout.
+These amounts exclude transaction and caller costs.
+The [StakeHub proof of possession](oip-55.md#bls-proof-of-possession) uses one key.
+Applications using aggregate authorization MUST enforce membership, key uniqueness and proof of possession themselves.
 
 ## Rationale
 
-A fixed packed layout avoids decoding overhead, while explicit result lengths preserve the existing interface.
-Keeping authorization separate prevents a cryptographically valid signature from being mistaken for validator approval.
+Fixed widths let the verifier derive the key count and gas charge from the input length.
+Keeping authorization in the caller lets different applications define their own signer sets.
 
 ## Backwards Compatibility
 
-The v1.5.0 Osaka price change preserves the address, input and result encoding.
-Callers with a fixed gas allowance for the earlier schedule must account for the active map.
+The [EIP-2537 operations](oip-34.md) use uncompressed field and point encodings.
+Their inputs cannot be passed directly to this verifier.
+
+[Revision `4c0838f`](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/vm/contracts.go#L177-L201) used the Breakpoint price in its Osaka map.
+The [v1.5.0 Osaka map](oip-39.md#precompile-map) preserves the interface and increases the base charge.
+A caller forwarding only 4,500 gas for a single key runs out of gas under the new schedule.
 
 ## Test Cases
 
-| Case | Expected result |
+The [packed vectors](../assets/oip-27/vectors.json) use one 32-byte message.
+The [EVM tests](../assets/oip-27/precompile_test.go) check each active schedule with the required gas, one gas less and 100 gas more.
+
+| Input | Expected result with sufficient gas |
 | --- | --- |
-| Valid single-key input, length 176 | 4500 gas under Breakpoint or 154000 under v1.5.0 Osaka. Return `0x01`. |
-| Valid two-key input, length 224 | 8000 gas under Breakpoint or 157500 under v1.5.0 Osaka. Apply aggregate verification. |
-| Input length 128 or 177 | Charge the active base price. The execution error consumes all supplied gas. |
-| Well-formed signature for another message | Successful call with empty output. |
-| Malformed compressed key | Precompile execution error consuming all supplied gas. |
-| Call before an applicable precompile map is active | Do not interpret empty return data as a verified signature. |
-| Breakpoint transaction preparation | Warm `0xc0` together with the Prague precompiles. |
-| Prague map without Breakpoint | Do not expose `0xc0`. |
+| `single` or `aggregate` | Return `0x01`. |
+| `duplicate` with the same signature aggregated twice and its key listed twice | Return `0x01`. |
+| Change the first message byte to `0xff` | Return empty data successfully. |
+| Replace the single signature with compressed infinity | Return empty data successfully. |
+| Replace a key with compressed infinity or `outsideG1` | Fail with an invalid public key. |
+| Replace the signature with `outsideG2` | Fail with an invalid signature. |
+| Truncate `single` to 128 bytes or append one byte | Fail with an invalid input length. |
 
 ## Reference Implementation
 
-The baseline is [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
-
-- [Precompile maps and implementation](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/vm/contracts.go).
-- [Gas constants](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/protocol_params.go).
-- [Compressed BLS backend](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/crypto/bls/bls.go).
-- [Single-key verification tests in v1.5.0](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/vm/contracts_test.go) cover the [Breakpoint](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/vm/testdata/precompiles/blsSignatureVerification.json) and [Osaka](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/vm/testdata/precompiles/blsSignatureVerificationOsaka.json) prices.
-
-See the [verification record](../assets/oip-27/verification.md) for tested cases and limits.
+[go-cross v1.5.0](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/vm/contracts.go#L1700-L1777) uses the [Prysm blst backend](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/crypto/bls/bls.go).
+The [verification record](../assets/oip-27/verification.md) includes the implementation reviews, independent vectors and reproduction steps.
 
 ## Implementation and Activation
 
-The selected precompile map determines availability and pricing.
-The [OIP-39 Osaka map](oip-39.md#precompile-map) takes precedence when both Osaka and Breakpoint are active.
+OIP-27 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
+[Archive calls](../assets/oip-27/verification.md#archive-checks) on 2026-12-18 confirmed the following changes at consecutive block heights.
 
-This Draft schedules no activation.
-Deployed versions and activation history remain unverified.
+| Network | First block with `0xc0` | First block with Osaka pricing |
+| --- | ---: | ---: |
+| ONEchain mainnet | 34,808,967 | Unverified as of 2026-12-18 |
+| ZoneZero | 29,365,581 | 44,834,406 |
 
-The following checks remain before advancing beyond Draft.
-
-- Add independent single-key and aggregate vectors under the ciphersuite of [OIP-23](oip-23.md).
-- Test malformed, infinity, subgroup, duplicate-key, insufficient-gas, and inactive-address behavior.
+The [mainnet preset](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/config_cross.go#L33-L37) sets Osaka to timestamp `1797919200` (2026-12-22 06:00 UTC).
+Mainnet block 52,083,441 still used Breakpoint pricing.
+The exact deployed binaries and minimum compatible releases remain unverified.
+Registration schedules no new activation.
 
 ## Security Considerations
 
-Fast aggregate verification requires trusted key provenance and appropriate proof-of-possession protections.
-Duplicate or attacker-selected keys must not be counted as independent voting authority.
-Incorrect empty-return handling can turn verification failure into an authorization success.
+Counting repeated keys as separate signers can overstate voting authority.
+An aggregate check alone cannot establish who controls the keys.
+Validate the signer set before using the result to authorize a state change.
 
 ## Copyright
 

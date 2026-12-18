@@ -28,7 +28,7 @@ Opcode availability, cryptographic call costs, input bounds, block size, and blo
 Osaka is active when London is active, `osakaTime` is configured, and the block timestamp is at least that value.
 The reference Istanbul rule builder permits it without a proof-of-stake transition.
 In the reference fork order, Osaka follows Breakpoint and BreakpointBravo when those are configured.
-The mainnet and ZoneZero presets leave `osakaTime` unset; this Draft does not describe other source presets.
+The [v1.5.0 presets](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/config_cross.go#L33-L89) set `osakaTime` to `1794286800` on ZoneZero and `1797919200` on ONEchain mainnet.
 
 ### Included Changes
 
@@ -90,7 +90,8 @@ MODEXP calls with oversized operands or older gas budgets, transactions above th
 
 ## Reference Implementation
 
-The reference client is [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
+The original inspection used [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
+The network presets and BLS verification prices follow [v1.5.0](https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9).
 
 - [Osaka predicate and fork order](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/config.go).
 - [Instruction tables](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/vm/jump_table.go).
@@ -105,14 +106,14 @@ See the [verification record](../assets/oip-39/verification.md) for tested cases
 
 ## Implementation and Activation
 
-No public network preset activates this profile, and this Draft proposes no activation time.
-
-Deployed versions and historical activation remain unverified.
+[OIP-27 archive checks](../assets/oip-27/verification.md#archive-checks) confirmed the new `0xc0` pricing from ZoneZero block 44,834,406.
+Mainnet block 52,083,441 still used Breakpoint pricing.
+The complete Osaka profile and deployed client versions remain unverified.
+This Draft schedules no new activation.
 
 The following checks remain before advancing beyond Draft.
 
 - Run upstream CLZ, MODEXP, P-256, and block-size vectors on both sides of activation.
-- Verify the full active and warm address set and the `0xc0` pricing in the Osaka map.
 - Run blob fee and sidecar-version cases under an Istanbul configuration with Osaka active.
 
 ## Security Considerations
