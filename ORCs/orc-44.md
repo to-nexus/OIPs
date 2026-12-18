@@ -41,7 +41,8 @@ Adding the ERC-7677 `paymasterService` capability requires explicit service trus
 ### Sponsorship Negotiation
 
 Use `pm_getPaymasterStubData` for estimation fields and `pm_getPaymasterData` for final sponsorship according to ERC-7677 and the selected EntryPoint version.
-ERC-7677 was in Review when consulted and defines operation fields for EntryPoint v0.6 and v0.7; for v0.8 and v0.9 the reference sends the packed operation fields, including `eip7702Auth` when present, as a ONEchain extension.
+ERC-7677 was in Review when consulted and defines operation fields for EntryPoint v0.6 and v0.7.
+For v0.8 and v0.9 the reference sends the packed operation fields as a ONEchain extension, including the [OIP-29 authorization](../OIPs/oip-29.md#transaction-and-authorization) in `eip7702Auth` when present.
 Both requests MUST bind the operation, chain ID, EntryPoint, and declared context.
 The ordinary inspected flow is stub data, gas estimation, final sponsorship, account signing, then submission.
 A paymaster whose signature covers gas fields, such as the [ORC-43](orc-43.md) paymaster, MUST NOT mark stub data as final, and wallets MUST request final data after gas estimation for it.

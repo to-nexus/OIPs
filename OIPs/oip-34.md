@@ -84,7 +84,7 @@ Configurations MUST activate Cancun by Prague under [OIP-33](oip-33.md) and Prag
 | ZoneZero | 612044 | 1778814000 |
 
 These presets come from revision 4c0838f.
-Archive simulations on both networks reproduced the [calldata gas floor](../assets/oip-30/verification.md#archive-checks) at these timestamps.
+Archive simulations on both networks reproduced [delegated code execution](../assets/oip-29/verification.md#archive-checks) and the [calldata gas floor](../assets/oip-30/verification.md#archive-checks) at these timestamps.
 The boundary blocks also confirmed the [history contract](../assets/oip-31/verification.md#historical-replay), [blob gas fields](../assets/oip-32/verification.md#archive-checks) and [Beacon-related commitments](../assets/oip-33/verification.md#archive-checks).
 The original digest prefix and the optional-call omission rule of OIP-19 remain until the separately configured [OIP-37](oip-37.md) profile applies.
 

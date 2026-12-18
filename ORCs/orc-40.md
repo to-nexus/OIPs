@@ -36,11 +36,12 @@ The account's configured EntryPoint MUST match the wallet, bundler, and paymaste
 | OneAccount proxy | Each implementation is bound at construction to one supported EntryPoint, v0.8 or v0.9; changing it requires a UUPS upgrade. | Factory derives an ERC-1967 proxy address from salt, implementation and initialization data; UUPS authorization is EntryPoint-or-self. |
 | OneAccount7702 | Bound to v0.9. | Initialized through that EntryPoint's sender creator; delegation changes follow EIP-7702 authority. |
 
-[OIP-29](../OIPs/oip-29.md) covers protocol code delegation.
-The delegation authorization reaches the chain only inside a type `0x04` transaction, which a bundler submits with the operation's `eip7702Auth`; [OIP-2](../OIPs/oip-2.md) fee delegation cannot carry it.
+Under [ERC-4337](https://eips.ethereum.org/EIPS/eip-4337), the bundler places each required `eip7702Auth` tuple in the authorization list of an [OIP-29 type `0x04` transaction](../OIPs/oip-29.md).
+[OIP-2](../OIPs/oip-2.md) fee delegation cannot carry that list.
 An EIP-7702 authorization signer and the account's operation validator can be different principals and MUST NOT be conflated.
 Factories MUST initialize the intended validator atomically with deployment.
 Initialization of a delegated account MUST be authorized by the delegating account's own key, not only by the contract that delivers it.
+An accepted delegation survives a revert of the initialization call.
 Changing initialization data changes the derived address; clients MUST query or reproduce the matching factory derivation.
 
 ### Delegated Accounts

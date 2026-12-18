@@ -132,6 +132,7 @@ When a GasAbs client is enabled, the reference submission path applies these rul
 
 Blacklist rejection takes precedence over whitelist eligibility and applies to other transaction types, including an already signed type `0x07` wrapper.
 An existing wrapper is not automatically re-signed.
+[OIP-29 set-code transactions](oip-29.md) are ineligible for sponsorship even if an address is whitelisted.
 These checks affect this RPC submission path; they are not block-validity or network-wide transaction bans.
 
 For an eligible request, the node MUST distinguish all three service outcomes:

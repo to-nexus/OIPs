@@ -214,7 +214,7 @@ Clients that do not support `0x07` cannot validate or execute a block containing
 Wallets and indexers must recognize that the wrapper's transaction hash is not the Keccak-256 hash of its raw bytes.
 Because the two encodings share a hash, [OIP-59](oip-59.md#transaction-results) may report either as already known when the pool holds the other.
 
-This proposal also does not add fee delegation to blob or set-code transactions.
+The wrapper cannot carry blob transactions or [OIP-29 set-code transactions](oip-29.md).
 Calling an account that has delegated code remains subject to the ordinary rules of the active fork; it does not add an authorization list to the wrapper.
 
 ## Test Cases

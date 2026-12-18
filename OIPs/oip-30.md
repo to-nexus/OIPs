@@ -37,7 +37,7 @@ minimumGasLimit = max(intrinsicGas, floorGas)
 ```
 
 Clients MUST reject a transaction if the calculation overflows or its gas limit is below `minimumGasLimit`.
-The intrinsic calculation retains the applicable creation, initcode, access list and authorization costs.
+The intrinsic calculation retains the applicable creation, initcode, access list and [authorization costs](oip-29.md#execution-and-gas).
 The floor adds no upfront deduction from the gas available to the EVM.
 
 The public pool evaluates the floor at its current head.

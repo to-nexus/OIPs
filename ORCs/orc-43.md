@@ -72,7 +72,7 @@ digest = keccak256(abi.encode(TYPEHASH, opHash, eip7702Delegate, validUntil, val
 TYPEHASH = keccak256("OneTokenPaymaster(bytes32 userOpHash,address eip7702Delegate,uint48 validUntil,uint48 validAfter,address paymaster,address entryPoint,uint256 chainId)")
 ```
 
-`eip7702Delegate` is the sender's EIP-7702 delegate, or zero for an account without delegation.
+`eip7702Delegate` is the target in the sender's [OIP-29 delegation indicator](../OIPs/oip-29.md), or zero for an account without delegation.
 Optional permit bytes are outside that backend prefix; the account operation signature binds them.
 The markup is read during validation and frozen in the settlement context, rather than being an independently signed field in the prefix.
 The user-signed `maxTokenCost` bounds acceptable validation-time charge; client quote handling and confirmation follow ORC-44.
