@@ -15,11 +15,17 @@ The source was inspected on 2026-10-29.
 | [miner/worker.go][miner-worker-go] | Header construction, including the requests hash. |
 | [core/genesis.go][core-genesis-go] | The genesis withdrawal commitment. |
 
+## Historical Comparison
+
+The [OIP-31 replay](../oip-31/verification.md#historical-replay) used earlier processors that called the empty BeaconRoots address before writing execution history.
+The [reference processor][core-state-processor-go] skips that call for a zero Istanbul beacon root.
+Both paths retain the separate parent-hash call.
+
 ## Verification Limits
 
-No Go or Solidity test was run for this record; linked test files are starting points for verification, not a reported passing run.
-Adopted EIP behavior was compared with go-ethereum v1.16.9 source and the cited EIP text; upstream conformance tests were not run.
-No historical replay, network activation, deployed binary, or minimum release was verified.
+The original inspection compared go-ethereum v1.16.9 source and the cited EIP text without running Go, Solidity or upstream conformance tests.
+The OIP-31 replay did not establish when clients began skipping the BeaconRoots call.
+Deployed binaries and minimum releases remain unverified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
 [consensus-istanbul-engine-engine-go]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine.go

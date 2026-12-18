@@ -1,9 +1,9 @@
 ---
 oip: 31
 title: Historical Block Hash Storage
-description: Prague parent-hash storage calls, the history contract interface, and installation-boundary behavior.
+description: Prague parent-hash storage, the 8191-block query window and the first stored hash on ONEchain mainnet and ZoneZero.
 author: ONEchain Contributors
-status: Draft
+status: Final
 type: Standards Track
 category: Core
 created: 2026-10-29
@@ -14,98 +14,102 @@ requires: 21
 
 ## Abstract
 
-This proposal documents the EIP-2935 history-storage integration on Istanbul networks.
-It distinguishes the pre-transaction parent-hash call from fork-time installation of the contract.
+ONEchain mainnet and ZoneZero use the [EIP-2935](https://eips.ethereum.org/EIPS/eip-2935) history contract to serve up to 8191 recent execution block hashes.
+On both networks, the first stored hash belongs to the first Prague block and becomes available in its child.
 
 ## Motivation
 
-The presence of a history contract address does not prove that every expected historical slot was populated.
-Clients must agree on installation and call ordering at the first active block.
+Applications need to know which hashes are available while the history window fills.
+Clients must agree on when the contract becomes visible and which slot receives the first write.
 
 ## Specification
 
 ### Contract and Call Interface
 
-Adopt the history contract interface and ring-buffer behavior of [EIP-2935](https://eips.ethereum.org/EIPS/eip-2935), subject to the installation ordering below.
-The reference address is `0x0000F90827F1C53a10cb7A02335B175320002935`, with a history window of `8191` blocks.
-The ring stores a parent hash at the slot derived from its block number modulo 8191.
-Ordinary queries use the contract's block-number calldata and range checks; the EVM BLOCKHASH opcode is not widened to this window by this Draft.
+For each non-genesis block `n` with Prague active, assembly and import MUST execute the parent-hash call before ordinary transactions.
+The call uses the following parameters.
 
-Before ordinary transactions, the reference processor calls the contract with the 32-byte parent hash from system address `0xfffffffffffffffffffffffffffffffffffffffe`, zero value and gas price, and 30000000 call gas.
-This is an unsigned EVM system call, not a signed transaction in the block body or the [OIP-19](oip-19.md) suffix.
-The reference call finalizes its state changes; as in upstream go-ethereum, an execution error is treated as a fatal processing error rather than as an invalid block.
-Prague selects this path on the scoped Istanbul execution profile.
+| Parameter | Value |
+| --- | --- |
+| Caller | `0xfffffffffffffffffffffffffffffffffffffffe` |
+| Destination | `0x0000F90827F1C53a10cb7A02335B175320002935` |
+| Calldata | The 32-byte hash of block `n - 1` |
+| Value and gas price | Zero |
+| Gas limit | 30,000,000 |
+
+This unsigned system call consumes no block gas and produces no transaction or receipt in the [OIP-19](oip-19.md) suffix.
+The installed runtime writes the hash to storage slot `(n - 1) mod 8191`.
+Ordinary transactions see the write and start with their own access lists.
 
 ### Installation Boundary
 
-[OIP-21](oip-21.md) installs the configured history runtime when crossing the Prague boundary.
-In the inspected Istanbul path, installation happens in finalization after ordinary transactions, whereas the parent-hash call happens before them.
-If the address has no code in the parent state, that first call cannot write the history ring; the code is installed later in the same block.
-Subsequent blocks call the installed runtime.
-Do not claim that the first Prague block has already stored its parent hash without checking preexisting code or genesis installation.
+Let `H` be the first Prague block following a pre-Prague parent.
+[OIP-21](oip-21.md#activation-and-ordering) installs the runtime during finalization, after ordinary transactions.
+The system call uses the code present in the parent state.
 
-This ordering is a reference-client observation, not a proposal to move the installation hook.
-A correction that changes the first populated slot or the state visible to transactions requires its own compatibility analysis and activation decision.
-When Prague is active at genesis, no boundary occurs and OIP-21 installs nothing; the history code MUST then come from the genesis allocation.
+On both public networks the address had no code before `H`.
+The call in `H` therefore made no write, and an ordinary call to the address returned empty data.
+After finalization, a query for `H - 1` returned a 32-byte zero word.
+Block `H + 1` stored the hash of `H`.
+There is no backfill.
+
+If the runtime is already present, the first active call stores the parent hash.
+When Prague is active at genesis, the runtime MUST come from the genesis allocation and block 1 stores the genesis hash.
 
 ### Query Semantics
 
-After installation, the contract's query range and ring overwrite behavior follow the adopted interface.
-A value read from a slot MUST be interpreted together with its requested height and the allowed history window.
-An unpopulated boundary slot MUST NOT be represented as proof of the requested historical block.
+In a non-genesis block `n`, a caller other than the system address MUST supply exactly 32 bytes encoding an unsigned big-endian block number `q`, without a function selector.
+The runtime reverts on any other length, on `q >= n` or on `n - q > 8191`.
+Otherwise it returns the 32-byte value of slot `q mod 8191`, including zero for an unwritten slot.
 
 ## Rationale
 
-Separating the call from installation exposes a boundary difference that a simple EIP-adopted label would hide.
-The specification retains source behavior while leaving full first-block conformance verification explicit.
+The order of the system call and installation explains why the oldest in-range height can still have an empty slot.
+Moving installation to the start of `H` would change both the transaction-visible code and the state root.
 
 ## Backwards Compatibility
 
-This does not change the existing BLOCKHASH opcode or introduce Beacon history.
-Moving installation earlier can change transaction-visible code and state in the fork block, even if later blocks agree.
+The `BLOCKHASH` opcode retains its 256-block window.
+[Earlier processors](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/state_processor.go#L295-L321) panicked on a system call execution error.
+[go-cross v1.5.0](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/state_processor.go#L473-L505) ignores the error and the EVM rolls back the failed call's writes.
+Calling an address without code succeeds under both versions.
 
 ## Test Cases
 
-| Case | Expected result |
-| --- | --- |
-| Installed contract at Prague block n | Write parent hash for n-1 before ordinary transactions. |
-| First Prague block with no preexisting history code | Check the reference ordering: the early call performs no ring write; finalization installs code. |
-| Following block | Write its parent hash using installed code. |
-| Query outside the contract window | Apply the contract range rejection. |
-| Ring wraps after 8191 positions | Use the correct height and slot rather than treating stale data as current. |
-| Genesis has Prague active | Take the history code from the genesis allocation; block 1 writes the genesis hash. |
+The [replay tests](../assets/oip-31/replay_test.go) check the installation boundary.
+The [runtime tests](../assets/oip-31/history_test.go) cover genesis, query validation, overwrites and a reverted system call.
 
-These cases define verification work; they are not a report of passing runtime tests.
+| Block | Expected result on mainnet and ZoneZero |
+| --- | --- |
+| `H` | A query for `H - 1` returns empty data before finalization and a zero word afterwards. |
+| `H + 1` | A query for `H` returns its hash before ordinary transactions. |
+| `H + 8190` | The oldest valid query, `H - 1`, still returns zero. |
+| `H + 8191` | The hash of `H + 8190` fills the skipped slot. Querying `H - 1` reverts. |
+| `H + 8192` | The hash of `H + 8191` replaces the hash of `H`. Querying `H` reverts. |
 
 ## Reference Implementation
 
-Reference client: [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
-
-- [Parent-hash processing](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/state_processor.go).
-- [Mining call path](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/miner/worker.go).
-- [History installation](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/contracts/upgrade.go).
-- [Address, window, and runtime](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/protocol_params.go).
-- [Upstream specification](https://eips.ethereum.org/EIPS/eip-2935).
-
-Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-31/verification.md).
+go-cross v1.5.0 uses the same [pre-execution hook](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/state_processor.go#L224-L241) for [assembly](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/miner/worker.go#L394) and [import](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/state_processor.go#L118).
+The [verification record](../assets/oip-31/verification.md) identifies the historical registries and replay commands.
 
 ## Implementation and Activation
 
-Prague enables the parent-hash call.
-[Archive checks](../assets/oip-21/verification.md#archive-rpc-checks) showed that the first stored hashes belonged to mainnet block 34,808,967 and ZoneZero block 29,365,581.
-Each hash appeared in the next block's state, while the preceding height's slot remained zero.
-The deployed binaries remain unverified.
-This Draft schedules no new activation.
+OIP-31 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
+[Historical replay](../assets/oip-31/verification.md#historical-replay) confirmed the first stored heights and the blocks that wrote them.
 
-Before advancing beyond Draft:
+| Network | First stored height | First write |
+| --- | ---: | ---: |
+| ONEchain mainnet | 34,808,967 | 34,808,968 |
+| ZoneZero | 29,365,581 | 29,365,582 |
 
-- Reproduce the first Prague block and the next block from actual parent state, including transaction-visible queries.
-- Verify genesis-active installation, runtime identity, ring wraparound, and upstream compatibility differences.
+The deployed binaries and minimum compatible releases remain unverified.
+Registration schedules no new activation.
 
 ## Security Considerations
 
-Missing boundary writes, stale ring slots, or an unexpected runtime at the reserved address can give applications incorrect historical evidence.
-A block hash is not independently a finality proof.
+Check the requested height and returned data length before using a result.
+A zero word from an unwritten slot provides no historical evidence.
+A block hash alone does not establish finality.
 
 ## Copyright
 
