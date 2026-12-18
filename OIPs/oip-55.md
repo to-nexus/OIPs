@@ -108,6 +108,7 @@ Emit `ValidatorUpdated` for an address change or `SignerUpdated` for a BLS key c
 | After rotation | Effect |
 | --- | --- |
 | Identity | Old entries in `validatorToOperator` and `signerToOperator` remain reserved. Read `getValidatorAddress(operator)` and `getSignerAddress(operator)` for the current pair. |
+| [OIP-28 peer admission](oip-28.md#identity-and-eligibility) | The previous address qualifies while in the snapshot. Once it leaves, eligibility depends on the installed StakeHub and cached results. |
 | [OIP-56 maintenance](oip-56.md#maintenance) | An existing suspension keeps its deadline and zero election power. Only the current validator address can call `suspendByValidator`. |
 | [OIP-58 suspension RPC](oip-58.md#transaction-construction) | The replacement node signs a separate transaction and needs funds at the new address for gas. |
 | [OIP-22 election](oip-22.md) | Council selection and epoch publication determine when the new pair enters the snapshot. |

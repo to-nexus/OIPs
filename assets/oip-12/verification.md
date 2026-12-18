@@ -31,6 +31,11 @@ The statement that upstream go-ethereum v1.16.9 sends a zero total difficulty wa
 
 When offered `eth/68`, `webtx/1` and `istanbul/100` over WebTransport, the [OIP-59 server](../oip-59/verification.md#local-webtransport-checks) selected only `webtx/1` and accepted a signed transaction without `eth` Status.
 
+## Peer Admission on 2026-12-18
+
+The [OIP-28 peer checks](../oip-28/verification.md#local-peer-checks) exercised the go-cross v1.5.0 `eth/68` handshake over local RLPx connections.
+Admitted peers exchanged Status, while the rejecting side performed no Status read or write.
+
 ## Verification Limits
 
 The original `eth/68` checks did not connect to a live peer, test multi-node propagation or synchronize across forks.

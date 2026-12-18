@@ -63,7 +63,7 @@ OIPs and [ORCs](ORCs/README.md#proposals) share a single proposal number sequenc
 | [OIP-25](OIPs/oip-25.md) | PoSA Fee Routing and Reward Distribution | Standards Track | Core | Final |
 | [OIP-26](OIPs/oip-26.md) | Offline Validator Penalties and Mitigation | Standards Track | Core | Final |
 | [OIP-27](OIPs/oip-27.md) | BLS Signature Verification Precompile | Standards Track | Core | Final |
-| [OIP-28](OIPs/oip-28.md) | Validator Peer Admission | Standards Track | Networking | Draft |
+| [OIP-28](OIPs/oip-28.md) | Validator Peer Admission | Standards Track | Networking | Final |
 | [OIP-29](OIPs/oip-29.md) | EOA Code Delegation Transactions | Standards Track | Core | Final |
 | [OIP-30](OIPs/oip-30.md) | Calldata Gas Floor | Standards Track | Core | Final |
 | [OIP-31](OIPs/oip-31.md) | Historical Block Hash Storage | Standards Track | Core | Final |

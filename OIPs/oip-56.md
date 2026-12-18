@@ -136,7 +136,7 @@ Operators MUST keep signing while their address and key remain in the consensus 
 | Check | Effect of suspension |
 | --- | --- |
 | [OIP-25 rewards](oip-25.md) | `validatorToRewardOperator` preserves commission and tip. It returns zero for unknown, revoked, jailed or blacklisted operators. `validatorToActiveOperator` also excludes suspended operators. |
-| [OIP-28 peers](oip-28.md#identity-and-eligibility) | For snapshot nonmembers, the current address, blacklist and minimum stake determine eligibility. Suspension, jail or revocation alone does not disqualify the address. |
+| [OIP-28 peers](oip-28.md#identity-and-eligibility) | For snapshot nonmembers, StakeHub v2.0.12 checks the current address, blacklist and minimum stake. Suspension, jail or revocation alone does not disqualify the address. |
 | [OIP-59 browser submissions](oip-59.md#browser-admission) | An eligible node continues to refuse anonymous submissions during maintenance. |
 
 ## Rationale
