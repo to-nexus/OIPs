@@ -43,7 +43,7 @@ Use the contract registry and call inputs applicable to the network and block be
 | --- | --- | --- |
 | 1 | Initialize contracts in registry order | The fork upgrade specifies initialization calls. |
 | 2 | Penalize offline proposers at `0x1004` | PoSA is active and the target set is nonempty. |
-| 3 | Distribute rewards at `0x1003` | Every PoSA block, including blocks without ordinary transactions. |
+| 3 | [Distribute rewards](oip-25.md#execution-fee-collection) at `0x1003` | Every PoSA block, including blocks without ordinary transactions. |
 | 4 | Mitigate penalties at `0x1004` | Both parent and child use PoSA, the council period changes and the parent state lists penalized validators. |
 | 5 | Update the council at `0x1001` | Both parent and child use PoSA and the council period changes. |
 
