@@ -112,6 +112,7 @@ It did not reproduce historical state roots, every epoch or a live registration,
 The local election uses contract responses to represent those changes.
 The [OIP-23 checks](../oip-23/verification.md#archive-checks) verified full headers across later membership changes, without recomputing those elections.
 The [OIP-24 checks](../oip-24/verification.md#signer-registration) traced two mined registrations through those epochs to subsequent proposer reveals.
+The [OIP-26 replay](../oip-26/verification.md#historical-replay) reproduced the roots at a ZoneZero epoch reporting a departing validator and at its child.
 Deployed binaries, minimum releases and the adoption dates of later revisions remain unverified.
 The transition pull request must record the evidence, limits and author and editor accuracy checks.
 

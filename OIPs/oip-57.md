@@ -239,6 +239,7 @@ The [verification record](../assets/oip-57/verification.md) includes release tes
 This Draft describes cross-contracts v2.0.12 alongside the system calls in go-cross v1.5.0.
 It schedules no network upgrade.
 [OIP-25](oip-25.md#implementation-and-activation) records the earlier pool implementation and its activation on mainnet and ZoneZero.
+At ZoneZero block 48,127,083, the [pool runtime](../assets/oip-26/verification.md#contract-versions) matched both `2b51dea` and v2.0.12.
 Verify the pool address, implementation, activation height, reward distributor and reserve permissions at the execution block before applying these rules to a network.
 
 ## Security Considerations

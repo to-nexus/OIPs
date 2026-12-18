@@ -65,4 +65,6 @@ A separate RLP encoder and `cast keccak` reproduced all four hashes.
 The signed vector uses the client's BLS implementation.
 The [OIP-23 rotation test](../oip-23/verification.md#signed-header-vector) verified an alternative certificate for an epoch parent against the outgoing keys and the child against replacement keys.
 The [archive checks](../oip-23/verification.md#archive-checks) verified the first ZoneZero certificate at the Bravo boundary.
-Full-state replay across a rotation, mainnet activation and deployed binaries remain unverified.
+The [OIP-26 replay](../oip-26/verification.md#historical-replay) covered pre-Bravo membership changes and the Bravo boundary separately.
+The [signed rotation](../oip-26/verification.md#signed-rotation) verified the certified round and address filtering across an index change.
+Replay with a rotation at Bravo, mainnet activation and deployed binaries remain unverified.

@@ -61,6 +61,9 @@ With the current address, enough stake and no blacklist entry, `isEligibleValida
 
 ## Related Checks
 
+The [OIP-26 contract tests](../oip-26/verification.md#contract-tests) exercised jail, release and last-validator protection through ValidatorSlash on six contract revisions.
+The [ZoneZero code comparison](../oip-26/verification.md#contract-versions) distinguishes the observed StakeHub from v2.0.12.
+
 | Check | Observed result |
 | --- | --- |
 | [Stake and jail](../oip-57/verification.md#additional-accounting-checks) | Cancellation restored minimum stake but left jail in effect. After revocation the pool transferor remained blocked, while StakeHub allowed a full transfer to the designated account. |

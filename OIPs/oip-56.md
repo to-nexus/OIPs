@@ -100,7 +100,7 @@ A [stake transfer under OIP-57](oip-57.md#compounding-and-transfers) that would 
 
 Only ValidatorSlash can call `penalizeOffline`.
 StakeHub slashes the pool before checking jail eligibility.
-If the call reverts, ValidatorSlash can [defer the penalty under OIP-26](oip-26.md#offline-penalties-with-cross-contracts-v2012).
+If the call reverts, ValidatorSlash can [defer the penalty under OIP-26](oip-26.md#pending-penalties).
 
 Jail persists until the registered, unrevoked operator calls `unjail()`.
 StakeHub must be unpaused and the operator outside the blacklist.
@@ -149,6 +149,7 @@ Checking both active counts protects the sole serving member even when other ope
 
 At the [OIP-21 Breakpoint installation](oip-21.md), `suspend` deactivates the address and clearing the deadline cannot restore it.
 RewardHub uses `validatorToActiveOperator` and ValidatorSlash propagates penalty failures.
+The [v2.0.8 and v2.0.10 checks](oip-26.md#penalties-and-recovery) show an intermediate rule that keeps the count at the threshold after a failed penalty.
 Apply synchronized deadlines and deferred penalties only where the installed contracts support them.
 
 ## Test Cases
@@ -177,7 +178,8 @@ The [verification record](../assets/oip-56/verification.md) includes the release
 ## Implementation and Activation
 
 This Draft covers cross-contracts v2.0.12 and go-cross v1.5.0.
-Contract deployment remains unverified and no upgrade is scheduled.
+At ZoneZero block 48,127,083, [ValidatorSet and ValidatorSlash](../assets/oip-26/verification.md#contract-versions) matched v2.0.12, while StakeHub matched `2b51dea`.
+Deployment of the full v2.0.12 profile remains unverified and no upgrade is scheduled.
 
 ## Security Considerations
 

@@ -68,3 +68,5 @@ The validator test used ValidatorSet with a BLS stand-in.
 Client and contract tests ran separately.
 These tests do not establish a deployment of v2.0.12.
 [OIP-25's archive checks](../oip-25/verification.md#archive-checks) cover the earlier pool, its activation and reserve flows at Breakpoint.
+The [OIP-26 tests](../oip-26/verification.md#contract-tests) followed a penalty through StakeHub to the pool and ProtocolReserve, including a matured payout and rollback on jail failure.
+The [later ZoneZero pool](../oip-26/verification.md#contract-versions) matched two revisions with the same runtime.

@@ -23,8 +23,9 @@ The 2026-10-29 inspection used [go-cross revision 4c0838f][baseline].
 The original inspection did not run Go or Solidity tests.
 The [OIP-23 header checks](../oip-23/verification.md#archive-checks) verified the ZoneZero digest and parent certificate transition at the configured time.
 The [OIP-24 vectors](../oip-24/verification.md#archive-checks) also verified the contract-visible `PREVRANDAO` values.
-Neither check executed penalty or optional system calls.
-Combined boundary replay, mainnet activation, deployed binaries and minimum releases remain unverified.
+The [OIP-26 replay](../oip-26/verification.md#historical-replay) reproduced the roots at blocks 44,834,405–44,834,407 and three later mitigation blocks.
+The sampled certificates had round zero.
+Omission trials and a simultaneous rotation at Bravo, mainnet activation, deployed binaries and minimum releases remain unverified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
 [params-config-go]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/config.go

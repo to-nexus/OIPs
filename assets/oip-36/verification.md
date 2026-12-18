@@ -22,7 +22,9 @@ The 2026-10-29 inspection used [go-cross revision 4c0838f][baseline].
 
 No omission or trial-rollback case was replayed at an activation boundary.
 The original inspection did not run Go or Solidity tests.
-Historical replay, network activation, deployed binaries and minimum releases remain unverified.
+The [OIP-26 replay](../oip-26/verification.md#historical-replay) covered the ZoneZero boundary and three later blocks with successful mitigation transactions.
+It did not exercise omission of a successful call.
+Mainnet activation, deployed binaries and minimum releases remain unverified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
 [consensus-istanbul-engine-engine-go]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine.go

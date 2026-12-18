@@ -38,6 +38,7 @@ The sampled blocks had zero blob usage.
 The [OIP-33 checks](../oip-33/verification.md#archive-checks) confirmed the empty withdrawals list, zero parent beacon root and empty requests hash at Breakpoint and its child.
 The [OIP-23 checks](../oip-23/verification.md#archive-checks) verified full headers across the transition to BLS commits on both networks.
 The [OIP-24 checks](../oip-24/verification.md#archive-checks) matched the reveal-derived `PREVRANDAO` values to archive calls on both sides of the transition.
+The [OIP-26 tests](../oip-26/verification.md#contract-tests) exercised the original penalty contracts and the [later replay](../oip-26/verification.md#historical-replay) covered reports and mitigation on both networks.
 The full Breakpoint profile, deployed binaries and minimum releases remain unverified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
