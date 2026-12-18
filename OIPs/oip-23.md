@@ -3,7 +3,7 @@ oip: 23
 title: BLS Istanbul Consensus and Header Extensions
 description: Aggregate BLS commit seals, signer bitsets, and epoch key commitments for Istanbul PoSA.
 author: ONEchain Contributors
-status: Draft
+status: Final
 type: Standards Track
 category: Core
 created: 2026-10-29
@@ -14,8 +14,8 @@ requires: 5, 6, 7, 22
 
 ## Abstract
 
-Istanbul PoSA replaces individual ECDSA commit seals with one aggregate BLS signature.
-Epoch headers publish the signer keys that [OIP-35](oip-35.md) binds to the block hash from BreakpointBravo.
+Istanbul PoSA replaces individual ECDSA commit seals in the header with one aggregate BLS signature and a signer bitset.
+Epoch headers publish the keys for the next block.
 
 ## Motivation
 
@@ -26,11 +26,11 @@ Header encoding and hash filtering must preserve historical block identities.
 
 ### Scope and Extra Data
 
-At [OIP-22](oip-22.md) PoSA activation, the following rules replace the [OIP-5](oip-5.md) definitions of `committedSeals` and `randomReveal` and the individual seals in [OIP-6](oip-6.md).
-The OIP-6 quorum and [OIP-7](oip-7.md) message protocol still apply.
-Earlier blocks retain the base ECDSA rules even when a decoder accepts trailing fields.
+Apply these rules when the block satisfies the [OIP-22 PoSA predicate](oip-22.md#activation-and-state-inputs).
+Earlier blocks use the [OIP-5](oip-5.md) ECDSA rules even when a decoder accepts trailing fields.
 
-The first six RLP elements follow OIP-5 with the 96-byte BLS `randomReveal` from [OIP-24](oip-24.md).
+The first six RLP elements retain the OIP-5 field order.
+`committedSeals` holds the aggregate after commitment and `randomReveal` holds the [OIP-24](oip-24.md) 96-byte BLS signature.
 The remaining fields are ordered as follows.
 
 | Position | Field | Encoding |
@@ -41,36 +41,48 @@ The remaining fields are ordered as follows.
 
 Emit positions 7 and 8 together if either list is present (even empty) or a certificate follows.
 Encode an empty position as `0xc0`.
-A sealed PoSA header has eight elements without a certificate and nine with one.
+The encoder therefore produces eight elements for a sealed PoSA header without a parent certificate and nine with one.
 Decoders also accept seven elements, treating the missing `signers` as empty.
-When a certificate is required, validation rejects both shorter forms.
+The epoch and parent certificate checks still apply.
+
+### Commit Messages
+
+The [OIP-7 COMMIT](oip-7.md#signing-and-authorization) carries the sequence, round, proposal digest and individual BLS seal.
+The outer ECDSA signature authenticates the sender and covers all four fields.
+For the current prepared view, match the digest to the proposal's block hash and verify the inner seal against the sender's snapshot key and the round-specific signing hash.
+Count each sender once.
+Header assembly MUST reject repeated signer indices before aggregating the seals.
 
 ### Commit Verification
 
-A PoSA committed header contains exactly one aggregate signature in `committedSeal`.
-Resolve the bitset against the authorizing snapshot in ascending validator-address order.
-Rebuild the words from recognized bits and require an exact match, rejecting empty selections, unknown bits and excess words.
-The selected distinct validator count MUST satisfy the inherited quorum threshold.
-Verify the aggregate signature over the filtered header hash with the committed round using the selected BLS keys.
-Reject malformed keys, malformed signatures, or unsuccessful aggregate verification.
-Signatures use the BLS12-381 ciphersuite with domain separation tag `BLS_SIG_BLS12381G2_XMD:SHA-256_SSWU_RO_POP_`, with 48-byte G1 public keys and 96-byte G2 signatures.
-The certificate is checked with same-message fast aggregate verification, which is secure only if every key in the authorizing snapshot has a verified proof of possession.
+Use BLS12-381 with 48-byte compressed G1 public keys, 96-byte compressed G2 signatures and domain separation tag `BLS_SIG_BLS12381G2_XMD:SHA-256_SSWU_RO_POP_`.
+For a committed PoSA header, apply the following checks.
+
+1. Require exactly one signature in `committedSeals`.
+2. Sort the parent snapshot's validator and key pairs by ascending validator address bytes.
+   Resolve each set bit against this order.
+   Rebuild the words from the selected indices and require an exact match, rejecting empty selections, unknown bits and excess words.
+3. Require the [OIP-6 quorum](oip-6.md#validator-set-and-quorum) of at least `ceil(2N / 3)` distinct validators from a snapshot of size `N`.
+4. Decode the selected keys and signature and require `FastAggregateVerify` to succeed over the 32-byte signing hash for the committed round.
+   Reject malformed encodings.
+
 At non-epoch heights, both validator-address and signer-key lists MUST be empty.
+This check also applies to unsealed proposals.
 At an epoch, producers MUST publish the pairs specified by the [OIP-22 epoch rules](oip-22.md#periods-and-epochs).
 The outgoing snapshot authorizes the epoch block and the published set authorizes its child.
 
-The COMMIT message retains its sequence, round, digest, and seal payload and its outer ECDSA message signature.
-Its inner commit seal uses BLS in the PoSA profile and is checked for the source validator before being counted.
-Header assembly rejects duplicate signer indices before aggregating the inner seals.
-
 ### Hash Commitments
 
-Clear the current seals and signer bits in both hashes.
-Use round zero for the block hash and the committed round for the signing hash.
-The original OIP-24 prefix also clears signer keys, leaving six elements.
-OIP-35 retains the keys.
+For header `H`, let `F(H, r)` clear the current seals and signer bits and set the round to `r`.
+The original digest prefix also removes signer keys, leaving six elements.
+[OIP-35](oip-35.md) retains the epoch keys under digest version 2.
 
-From BreakpointBravo, include the OIP-53 certificate exactly when the parent was PoSA.
+```text
+blockHash(H)   = keccak256(RLP(F(H, 0)))
+sealHash(H, r) = keccak256(RLP(F(H, r)))
+```
+
+From BreakpointBravo, include the [OIP-53 certificate](oip-53.md) exactly when the parent was PoSA.
 Both hashes preserve its round, signer bits and signature.
 Verify it against the parent's signing set independently of the child's seals.
 
@@ -99,33 +111,26 @@ Eight-element decoders need OIP-53 support before the first mandatory parent cer
 
 ## Reference Implementation
 
-The reference client is [go-cross v1.5.0 at 496548228](https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9).
-
-- [Extra-data and hash filtering](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/types/istanbul.go).
-- [Seal verification and assembly](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/engine.go).
-- [Commit messages](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/core/commit.go).
-- [BLS backend](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/crypto/bls/bls.go).
-- [Existing BLS seal and bitset tests](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/engine_test.go).
-
-See the [verification record](../assets/oip-23/verification.md) for tested cases and limits.
+[go-cross v1.5.0](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/engine.go#L621-L733) verifies aggregate seals.
+The [verification record](../assets/oip-23/verification.md) includes a signed round-2 header, COMMIT message tests and independent aggregate checks.
 
 ## Implementation and Activation
 
-BLS commit verification is selected by `IsIstanbulPoSA`.
-The cryptographic backend is the blst implementation pinned through Prysm v5.3.2.
+OIP-23 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
+[Archived headers](../assets/oip-23/verification.md#archive-checks) show the transition from individual ECDSA seals to a BLS aggregate and later changes in signing authority.
 
-[Archive checks](../assets/oip-22/verification.md#archive-checks) verified BLS commits on the first PoSA blocks, mainnet 34,808,968 and ZoneZero 29,365,582, and on selected later blocks.
-Deployed client versions and the activation of later verification changes remain unverified.
-This Draft schedules no activation.
+| Network | Last ECDSA block | First BLS block | Sampled rotation epoch | First block using the new set |
+| --- | ---: | ---: | ---: | ---: |
+| Mainnet | 34,808,967 | 34,808,968 | 35,575,800 | 35,575,801 |
+| ZoneZero | 29,365,581 | 29,365,582 | 31,168,500 | 31,168,501 |
 
-The following checks remain before advancing beyond Draft.
-
-- Extend the [OIP-27 signature vectors](../assets/oip-27/verification.md#independent-vectors) to a committed header hash, round and signer bitset.
-- Run activation, council-rotation, message, and full-header verification tests against the same snapshot.
+The checks did not identify deployed binaries or the adoption dates of later verifier changes.
+Registration schedules no new activation.
 
 ## Security Considerations
 
-Rogue keys, duplicate keys, malformed encodings, and incorrect snapshot selection can undermine aggregate verification.
+Fast aggregate verification relies on proof of possession for each key.
+Distinct signer indices alone cannot establish key ownership or uniqueness.
 When an operator registers or replaces a BLS key, StakeHub verifies the [OIP-55 proof of possession](oip-55.md#bls-proof-of-possession) through [OIP-27](oip-27.md).
 ECDSA authorization covers only the consensus address.
 Keys supplied by network configuration are trusted by that configuration.

@@ -132,7 +132,8 @@ The [verification record](../assets/oip-53/verification.md) includes a signed te
 
 Producers, importers and header verifiers must coordinate on the [OIP-37](oip-37.md#activation-and-included-rules) fork settings.
 No additional timestamp or contract upgrade is required.
-Deployed versions, first activated blocks and historical replay across a simultaneous validator rotation remain unverified.
+The [ZoneZero header checks](../assets/oip-23/verification.md#archive-checks) confirmed the first required certificate at block 44,834,406.
+Mainnet activation, deployed versions and full-state replay across a simultaneous validator rotation remain unverified.
 
 ## Security Considerations
 

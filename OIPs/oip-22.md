@@ -128,7 +128,8 @@ OIP-22 records existing behavior under [OIP-1's retrospective registration proce
 | ONEchain mainnet | 34,808,968 | 34,809,000 | 34,884,567 |
 | ZoneZero | 29,365,582 | 29,365,800 | 29,441,180 |
 
-The sampled updates retained the same members.
+The first updates retained the same members.
+The [OIP-23 archive checks](../assets/oip-23/verification.md#archive-checks) verified later membership changes on both networks and the new sets' authority starting with each epoch's child.
 Deployed binaries, minimum compatible releases and the activation of later revisions remain unverified.
 Registration schedules no new activation.
 

@@ -20,9 +20,10 @@ The 2026-10-29 inspection used [go-cross revision 4c0838f][baseline].
 
 ## Verification Limits
 
-No combined boundary replay was performed.
 The original inspection did not run Go or Solidity tests.
-Historical replay, network activation, deployed binaries and minimum releases remain unverified.
+The [OIP-23 header checks](../oip-23/verification.md#archive-checks) verified the ZoneZero digest and parent certificate transition at the configured time.
+They did not execute the penalty or optional system calls.
+Combined boundary replay, mainnet activation, deployed binaries and minimum releases remain unverified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
 [params-config-go]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/config.go

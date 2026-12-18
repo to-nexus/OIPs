@@ -27,8 +27,9 @@ Validator election also uses a different threshold from block commitment, which 
 
 ### Scope and Related Specifications
 
-Istanbul consensus uses ECDSA validator addresses, individual committed seals, and header-vote membership changes.
-It introduces no new activation or validator-selection mechanism.
+The base Istanbul profile uses ECDSA validator addresses, individual committed seals and header-vote membership changes.
+This proposal introduces no new activation or validator-selection mechanism.
+PoSA retains the quorum below and uses [OIP-22 councils](oip-22.md) and [OIP-23 aggregate seals](oip-23.md).
 The following proposals supply related details:
 
 - [OIP-5](oip-5.md), for the header fields, extra-data layout, block hash, and committed seals.

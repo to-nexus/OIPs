@@ -86,10 +86,9 @@ Implementation checks and their scope are recorded in the separate [verification
 
 ## Implementation and Activation
 
-BLS reveals and parent mixing follow PoSA activation.
-
+The [OIP-23 header checks](../assets/oip-23/verification.md#archive-checks) verified the first PoSA proposer reveals and parent-mixed digests on mainnet and ZoneZero.
+Deployed binaries remain unverified.
 This Draft schedules no new activation.
-Source settings and implementation presence do not establish historical deployment or the binaries running on a network.
 
 Before advancing beyond Draft:
 
