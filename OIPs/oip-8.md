@@ -26,7 +26,8 @@ The opcode name alone does not identify the entropy source, predictability, or p
 
 ### Scope and Notation
 
-This specification applies to Istanbul consensus as described by [OIP-6](oip-6.md).
+This specification covers the ECDSA reveal in [OIP-6](oip-6.md).
+[OIP-24](oip-24.md) replaces the signature and digest tail derivation under PoSA while retaining the EVM mapping below.
 `K(x)` denotes Keccak-256, not standardized SHA3-256; `||` denotes byte concatenation.
 `BE(x)` is the minimal unsigned big-endian encoding of a nonnegative integer, with no leading zero bytes; `BE(0)` is empty.
 Byte slices use zero-based, end-exclusive offsets.
@@ -53,10 +54,10 @@ The block's quorum certificate and other header checks remain independently requ
 
 ### Header Mix Digest
 
-Let `prefix` be the following 16 bytes, including its final ASCII space:
+Before BreakpointBravo, `prefix` is `0x43726f737320497374616e62756c2e20` and ends with an ASCII space.
+From BreakpointBravo, use the [version 2 prefix](oip-35.md#mix-digest-prefix).
 
 ```text
-prefix = 0x43726f737320497374616e62756c2e20
 seed = K(reveal)
 mixDigest = prefix || seed[0:16]
 ```
@@ -129,8 +130,8 @@ Implementation checks and their scope are recorded in the separate [verification
 
 [OIP-17](oip-17.md) includes this proposal as an inherited Istanbul rule.
 No new activation is scheduled.
-Its application to a network must be established from that network's historical consensus configuration.
-Deployed activation history and cross-client agreement remain unverified by this proposal.
+[OIP-24 vectors](../assets/oip-24/verification.md#archive-checks) cover the last ECDSA and first BLS reveals on mainnet and ZoneZero.
+The first ECDSA deployment and cross-client agreement remain unverified.
 
 ## Security Considerations
 

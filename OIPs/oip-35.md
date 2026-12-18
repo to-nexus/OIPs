@@ -33,9 +33,9 @@ The predicate is independent of PoSA activation, so it also applies to Istanbul 
 ### Mix Digest Prefix
 
 From activation, the 16-byte prefix of `mixDigest` is `0x43726f737320497374616e62756c2e32` (`Cross Istanbul.2`).
-It replaces the prefix `0x43726f737320497374616e62756c2e20` (`Cross Istanbul. `) defined by OIP-8 and used by [OIP-24](oip-24.md).
+It replaces the original prefix `0x43726f737320497374616e62756c2e20` (`Cross Istanbul. `).
 The prefix is selected by the predicate of the block being built or validated.
-Derive the 16-byte tail under OIP-24 for PoSA blocks and OIP-8 otherwise.
+Derive the 16-byte tail under [OIP-24](oip-24.md#digest-construction) for PoSA blocks and [OIP-8](oip-8.md#header-mix-digest) otherwise.
 The EVM value remains `keccak256(mixDigest)` over all 32 bytes, so the prefix change also changes `PREVRANDAO`.
 A validator MUST recompute and compare all 32 bytes.
 
@@ -93,11 +93,12 @@ See the [verification record](../assets/oip-35/verification.md) for tested cases
 
 Digest version 2 follows `IsBreakpointBravo`.
 At the [configured ZoneZero timestamp](oip-37.md#activation-and-included-rules), [header verification](../assets/oip-23/verification.md#archive-checks) confirmed the switch to version 2 at block 44,834,406.
+[OIP-24 vectors](../assets/oip-24/vectors.json) give the block hash, reveal, digest and `PREVRANDAO` before, at and after this transition.
 Mainnet activation remains unverified.
 
 The following checks remain before advancing beyond Draft.
 
-- Publish digest, filtered-header hash, and `PREVRANDAO` vectors on both sides of the activation boundary, for PoSA and non-PoSA blocks.
+- Publish filtered-header hash vectors and add digest and `PREVRANDAO` vectors for mainnet and non-PoSA blocks.
 - Verify the mainnet boundary headers and replay both networks across activation.
 
 ## Security Considerations

@@ -41,7 +41,7 @@ For a header `H`, let `n` be its number, `t` its timestamp, and `P` its parent h
 Related specifications define the following behavior:
 
 - How `V` evolves through validator voting, in [OIP-6](oip-6.md).
-- The random reveal signature and the last 16 bytes of `mixDigest`, in [OIP-8](oip-8.md).
+- The reveal and digest tail under [OIP-8](oip-8.md) for ECDSA and [OIP-24](oip-24.md) for PoSA.
 - Gas limit and base fee rules, in [OIP-9](oip-9.md).
 - Consensus messages, proposer selection, and round flow, defined in [OIP-7](oip-7.md).
 - Block propagation, defined in [OIP-12](oip-12.md).

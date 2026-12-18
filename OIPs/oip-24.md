@@ -3,7 +3,7 @@ oip: 24
 title: PoSA Random Reveal
 description: BLS random reveals, parent-mixed randomness, and the EVM random value for Istanbul PoSA.
 author: ONEchain Contributors
-status: Draft
+status: Final
 type: Standards Track
 category: Core
 created: 2026-10-29
@@ -14,92 +14,107 @@ requires: 8, 23
 
 ## Abstract
 
-This proposal describes the PoSA replacement for the ECDSA random reveal in [OIP-8](oip-8.md).
-It specifies the signed payload, parent mixing, and the unchanged EVM hash mapping.
-The digest prefix change from BreakpointBravo is specified in [OIP-35](oip-35.md).
+Under Istanbul PoSA, the proposer signs the block number and chain ID with its BLS key.
+The header mixes the reveal hash with the parent digest.
+The EVM continues to expose the hash of the complete digest through `PREVRANDAO`.
 
 ## Motivation
 
-The same PREVRANDAO opcode can expose values derived by different consensus profiles.
-Implementers need the exact byte construction and fork selection to reproduce headers and contract execution.
+Validators must agree on the signed bytes, the proposer's key and the parent input.
+A difference in any of them can change both header validity and the value a contract reads at opcode `0x44`.
 
 ## Specification
 
 ### Reveal Authorization
 
-Use the activation and validator-key profile of [OIP-23](oip-23.md).
-Construct the signed payload as `minimal_big_endian(blockNumber) || minimal_big_endian(chainID)`, without a separator or fixed-width padding.
-A PoSA proposer signs that payload with its BLS key; the reveal is exactly 96 bytes.
-The payload is signed directly, without prior hashing, under the ciphersuite of OIP-23.
-Verify it against the authorized proposer's BLS public key in the snapshot used to validate the block.
-Do not substitute an Ethereum Beacon RANDAO message, a block hash, or the ECDSA signature used before PoSA.
+Apply the [OIP-23 PoSA rules](oip-23.md#scope-and-extra-data) to the block being verified.
+For other Istanbul blocks, use the [OIP-8 ECDSA reveal](oip-8.md#reveal-message-and-signature).
+
+Let `BE` encode an unsigned integer in the fewest big-endian bytes and `K` denote Keccak-256.
+The proposer signs the following bytes directly, without a separator, padding or preliminary hash.
+
+```text
+payload = BE(blockNumber) || BE(chainId)
+```
+
+For mainnet's first PoSA block (34,808,968, chain ID 612055), the payload is `0x021324880956d7`.
+Store the 96-byte compressed BLS signature in `randomReveal`, the sixth element of the Istanbul extra data.
+
+Resolve the header's `coinbase` in the parent snapshot.
+The outgoing set authorizes an [epoch block](oip-22.md#periods-and-epochs), including its reveal.
+Reject an unauthorized proposer, a missing or invalid key, a malformed signature or a signature that fails verification over the payload under the [OIP-23 ciphersuite](oip-23.md#commit-verification).
 
 ### Digest Construction
 
-Let `r = keccak256(reveal)` and let `p` be the parent's 32-byte `mixDigest`.
-For `i = 0..15`, set `tail[i] = p[16+i] XOR r[i]`.
-The new digest is `prefix || tail`, where `prefix` is the 16 bytes `0x43726f737320497374616e62756c2e20` defined by OIP-8.
-A non-PoSA block continues using the ECDSA reveal and unchained derivation of OIP-8.
+Let `p` be the parent's 32-byte `mixDigest`.
+Use zero-based, end-exclusive slices and bytewise XOR.
 
-The EVM value remains `keccak256(mixDigest)` over all 32 bytes.
-The validator MUST recompute and compare the complete digest; recognizing the prefix alone is insufficient.
+```text
+tail       = p[16:32] XOR K(randomReveal)[0:16]
+mixDigest  = prefix || tail
+PREVRANDAO = K(mixDigest)
+```
 
-### Deterministic Construction Example
+Select the 16-byte prefix for the current block.
 
-If the parent's tail is sixteen `0x11` bytes and the first sixteen bytes of the reveal hash are `0x22`, the new tail is sixteen `0x33` bytes.
-This example checks only byte mixing; it is not a valid BLS signature vector.
-The signed payload for block `1` and mainnet chain ID `612055` is `0x010956d7`.
+| Block | Prefix |
+| --- | --- |
+| Before BreakpointBravo | `0x43726f737320497374616e62756c2e20` |
+| From [BreakpointBravo](oip-35.md#activation) | `0x43726f737320497374616e62756c2e32` |
+
+The first PoSA block uses its parent's tail even when the parent used ECDSA.
+A prefix change leaves the mixing rule intact.
+Validators MUST recompute and compare all 32 bytes of `mixDigest`.
+The [EVM mapping](oip-8.md#evm-value) hashes all 32 bytes, including the prefix.
 
 ## Rationale
 
-Mixing the previous tail carries forward prior block input without changing the fixed prefix layout.
-Preserving the original payload encoding is necessary for historical signature verification even though a new design could choose stronger explicit domain separation.
+The signed payload preserves the historical integer encoding.
+Mixing the parent tail carries the preceding block's contribution forward while reserving the first 16 bytes for the Istanbul digest version.
 
 ## Backwards Compatibility
 
-PoSA does not reinterpret historical ECDSA reveals.
-Applications must not infer Beacon-chain randomness guarantees from opcode compatibility.
+Pre-PoSA blocks retain their original ECDSA verification and unchained digest derivation.
+The opcode and the size of the returned word stay unchanged.
 
 ## Test Cases
 
 | Case | Expected result |
 | --- | --- |
-| Valid reveal under the proposer key and expected parent | Accept the recomputed digest. |
-| Reveal signed by another council key | Reject. |
-| Correct reveal with the wrong parent tail | Reject the digest. |
-| First PoSA block | Mix the BLS reveal hash into the parent's ECDSA-derived tail. |
-| Parent tail 0x11; reveal-hash prefix 0x22 | Produce tail 0x33 byte by byte. |
-
-These cases define verification work; they are not a report of passing runtime tests.
+| Valid reveal and parent | Accept the digest and return its Keccak-256 hash at opcode `0x44`. |
+| Another validator's key, a different chain ID or a truncated reveal | Reject the signature. |
+| Change one bit of the parent tail | Reject the unchanged PoSA digest. The ECDSA derivation is unaffected. |
+| Substitute the other recognized prefix | Reject the digest even when its tail is correct. |
+| First Bravo block with a PoSA parent | Mix the previous tail and hash the result with the version 2 prefix. |
 
 ## Reference Implementation
 
-Reference client: [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
-
-- [Reveal payload, verification, and parent mixing](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine.go).
-- [Digest constants and helper](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/types/istanbul.go).
-- [EVM random value](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/evm.go).
-- [Existing mixing tests](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine_test.go).
-- [Existing digest tests](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/types/istanbul_test.go).
-
-Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-24/verification.md).
+[go-cross v1.5.0](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/engine.go#L542-L617) verifies the proposer, reveal and digest.
+The [verification record](../assets/oip-24/verification.md) includes [archived vectors](../assets/oip-24/vectors.json) and a reproducible signature and EVM test.
 
 ## Implementation and Activation
 
-The [OIP-23 header checks](../assets/oip-23/verification.md#archive-checks) verified the first PoSA proposer reveals and parent-mixed digests on mainnet and ZoneZero.
-Deployed binaries remain unverified.
-This Draft schedules no new activation.
+OIP-24 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
+[Header and opcode checks](../assets/oip-24/verification.md#archive-checks) confirmed the following transitions.
 
-Before advancing beyond Draft:
+| Network | Last ECDSA reveal | First BLS reveal | First version 2 digest |
+| --- | ---: | ---: | ---: |
+| Mainnet | 34,808,967 | 34,808,968 | Unverified |
+| ZoneZero | 29,365,581 | 29,365,582 | 44,834,406 |
 
-- Publish actual BLS reveal, digest, and PREVRANDAO vectors across the PoSA activation boundary.
-- Confirm the key-registration assumptions of OIP-23 against the deployed contracts.
+Deployed client versions remain unverified.
+Registration schedules no new activation.
 
 ## Security Considerations
 
-A proposer can influence participation and block publication; this construction is not an unbiased random oracle for applications.
-The concatenated variable-length payload has no explicit length delimiter, so cross-network signing domains need careful analysis rather than assuming universal replay separation.
-Reveals, commit seals, and key-registration proofs share one signing domain and are distinguished only by message content and length.
+The proposer can withhold a block after learning its reveal.
+Applications should not rely on this value alone for an unbiased draw.
+The variable-length fields can yield the [same payload for different block and chain pairs](oip-8.md#test-cases).
+Reveals, commit seals and registration proofs share the same BLS domain tag and rely on their message encodings for separation.
+
+[Initial keys](../assets/oip-24/verification.md#signer-registration) come from the network configuration.
+StakeHub checks [proof of possession](oip-55.md#bls-proof-of-possession) on subsequent registrations and key changes.
+Only the active snapshot grants signing authority.
 
 ## Copyright
 

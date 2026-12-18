@@ -67,6 +67,9 @@ The following checks passed in all four runs.
 
 ## Related Checks
 
+The [OIP-24 archive checks](../oip-24/verification.md#signer-registration) confirmed BLS proofs in mined `applyValidator` registrations and simulated `updateSigner` calls.
+Those implementations predate the ECDSA authorization in v2.0.11.
+
 | Check | Observed result |
 | --- | --- |
 | [Registration deposit](../oip-57/verification.md#release-tests) | The [v2.0.12 path](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/StakeHub.sol) calls `delegationPool.deposit` for attached value before checking `balanceOf(operator)`. The suite included `test_applyValidator`. |
