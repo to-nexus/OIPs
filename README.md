@@ -70,7 +70,7 @@ OIPs and [ORCs](ORCs/README.md#proposals) share a single proposal number sequenc
 | [OIP-32](OIPs/oip-32.md) | Blob Upgrade Compatibility for Istanbul | Standards Track | Core | Final |
 | [OIP-33](OIPs/oip-33.md) | Beacon Interface Adaptations for Istanbul | Standards Track | Core | Final |
 | [OIP-34](OIPs/oip-34.md) | Breakpoint Hardfork | Meta | — | Final |
-| [OIP-35](OIPs/oip-35.md) | Istanbul Digest V2 | Standards Track | Core | Draft |
+| [OIP-35](OIPs/oip-35.md) | Istanbul Digest V2 | Standards Track | Core | Final |
 | [OIP-36](OIPs/oip-36.md) | Optional System Call Omission Check | Standards Track | Core | Draft |
 | [OIP-37](OIPs/oip-37.md) | BreakpointBravo Hardfork | Meta | — | Draft |
 | [OIP-38](OIPs/oip-38.md) | Transaction Gas Limit Cap | Standards Track | Core | Draft |
