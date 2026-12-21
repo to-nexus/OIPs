@@ -67,7 +67,7 @@ The refund cap and [OIP-30 calldata gas floor](oip-30.md) determine the final ch
 
 [OIP-2](oip-2.md) wraps a type `0x02` transaction in type `0x07`.
 Neither that wrapper nor [OIP-16 GasAbs](oip-16.md) provides a fee-payer signature for type `0x04`.
-[ORC-40](../ORCs/orc-40.md) describes how a bundler carries an account authorization.
+[ORC-63](../ORCs/orc-63.md#delegation-and-submission) describes how a bundler carries a OneAccount7702 authorization.
 
 The reference pool rejects set-code transactions before Prague.
 It limits a delegated sender or an account with a pending authorization to one executable transaction at a time.
