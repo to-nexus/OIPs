@@ -111,6 +111,7 @@ See the [verification record](../assets/oip-39/verification.md) for tested cases
 
 [OIP-27 archive checks](../assets/oip-27/verification.md#archive-checks) confirmed the new `0xc0` pricing from ZoneZero block 44,834,406.
 Mainnet block 52,083,441 still used Breakpoint pricing.
+[Gas estimation](../assets/oip-38/verification.md#archive-checks) enforced the cap at the ZoneZero boundary, while mainnet block 52,108,200 still allowed a higher estimate.
 The complete Osaka profile and deployed client versions remain unverified.
 This Draft schedules no new activation.
 
