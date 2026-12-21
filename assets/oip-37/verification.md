@@ -28,7 +28,9 @@ The [OIP-26 replay](../oip-26/verification.md#historical-replay) reproduced the 
 The sampled certificates had round zero.
 The [OIP-36 checks](../oip-36/verification.md#historical-replay) removed mitigation from copies of those three later blocks.
 All three failed the omission check before the council update.
-A simultaneous rotation at Bravo, mainnet activation, deployed binaries and minimum releases remain unverified.
+The [OIP-53 import test](../oip-53/verification.md#validator-rotation) covered a simultaneous rotation on a synthetic chain.
+The ZoneZero transition fell between epochs.
+Mainnet activation, deployed binaries and minimum releases remain unverified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
 [params-config-go]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/config.go

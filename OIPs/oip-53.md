@@ -3,7 +3,7 @@ oip: 53
 title: Parent Commit Certificates for Istanbul
 description: A certificate in each qualifying child header binds the parent commit round and BLS signers to the child hash.
 author: ONEchain Contributors
-status: Draft
+status: Final
 type: Standards Track
 category: Core
 created: 2026-12-17
@@ -27,8 +27,7 @@ A certificate in the child gives both nodes the same evidence.
 
 ### Presence Rule
 
-For a non-genesis child `C` and its parent `P`, evaluate [OIP-35 BreakpointBravo](oip-35.md) on `C` and [OIP-22 PoSA](oip-22.md) on `P`.
-The reference predicate for `IstanbulExtra.ParentCommit` is `IsBreakpointBravo(C.Number, C.Time) && IsIstanbulPoSA(P.Number, P.Time)`.
+For a non-genesis child `C` and its parent `P`, evaluate [BreakpointBravo](oip-35.md) on `C` and [PoSA](oip-22.md) on `P`.
 
 | BreakpointBravo on C | PoSA on P | Required encoding |
 | --- | --- | --- |
@@ -51,7 +50,7 @@ A certificate extends the [OIP-23](oip-23.md) extra-data list to nine elements.
 
 - `parentRound` is an unsigned 32-bit integer.
 - `parentSignersBitset` uses the list of unsigned 64-bit words and bit numbering of OIP-23.
-- `parentSeal` is the parent's sole committed seal, a 96-byte compressed BLS signature.
+- `parentSeal` is a 96-byte compressed aggregate BLS signature over the parent signing hash at `parentRound`.
 
 With a certificate, the encoder MUST include both preceding lists, even when empty.
 Otherwise omit the ninth element and follow OIP-23.
@@ -71,7 +70,8 @@ A proposer copies a valid certificate from its verified parent before computing 
 A verifier MUST check the parent link and validate the certificate during both proposal and header verification, independently of the child's own commit seals.
 
 1. Resolve the snapshot at `P`'s parent by hash and number.
-   This snapshot identifies the `N` validators authorized to seal `P`, even when `P` publishes new epoch keys.
+   It identifies the `N` validators authorized to seal `P`.
+   If `P` publishes new epoch keys, those keys apply to `C`'s own seals.
 2. Interpret the bitset in ascending validator-address byte order.
    Reject empty selections, out-of-range bits, redundant words and selections of fewer than `ceil(2N / 3)` distinct validators.
 3. Compute `sealHash(P, parentRound)` with the parent's own digest version.
@@ -112,29 +112,24 @@ The three-byte seal exercises serialization only and MUST fail signature validat
 | Valid alternative certificate for the same parent | Accept after verification even if the local copy differs. |
 | Change the nested round, signer bits or signature | Both child hashes change at a fixed signing round. |
 | Change only the child's own final seals, signer bits or commit round | The child block hash stays fixed. |
-| Parent is an epoch boundary | Use the outgoing set for the parent certificate and the resulting snapshot for the child. |
+| An epoch replaces all signing keys and Bravo starts at that block or its child | Verify the epoch certificate with the outgoing keys and the child's seals with the new keys. |
 | First Bravo child of a PoSA parent lacks the certificate | Reject. |
 | Child of genesis carries a certificate | Reject. |
 
 ## Reference Implementation
 
-The reference client is [go-cross v1.5.0](https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9).
-
-- [Extra-data encoding and hash filtering](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/types/istanbul.go)
-- [Certificate construction and verification](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/engine.go)
-- [Parent and validator snapshot lookup](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/backend/engine.go)
-- [Proposal verification](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/backend/backend.go)
-- [Certified round and recent signer filtering](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/consensus.go)
-
-The [verification record](../assets/oip-53/verification.md) includes a signed test vector, focused test results and verification limits.
+[go-cross v1.5.0](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/engine.go#L737-L782) checks certificate presence and verifies the parent seal.
+The [verification record](../assets/oip-53/verification.md) includes a signed vector and block import tests across a validator rotation.
 
 ## Implementation and Activation
 
-Producers, importers and header verifiers must coordinate on the [OIP-37](oip-37.md#activation-and-included-rules) fork settings.
-No additional timestamp or contract upgrade is required.
-The [ZoneZero header checks](../assets/oip-23/verification.md#archive-checks) confirmed the first required certificate at block 44,834,406.
-The [signed rotation test](../assets/oip-26/verification.md#signed-rotation) checked target selection when a signer's index changed within the window.
-Mainnet activation, deployed versions and full-state replay across a simultaneous validator rotation remain unverified.
+OIP-53 records existing ZoneZero behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
+[Archived headers and replay](../assets/oip-53/verification.md#zonezero-activation) confirm that block 44,834,406 (timestamp `1794286800`) carried the first certificate, covering its pre-Bravo parent.
+
+Producers and verifiers must use the same [BreakpointBravo settings](oip-37.md#activation-and-included-rules).
+No separate timestamp or contract upgrade is required.
+The mainnet preset sets `breakpointBravoTime` to `1797919200`.
+Mainnet activation and deployed client versions remain unverified.
 
 ## Security Considerations
 

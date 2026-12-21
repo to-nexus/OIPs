@@ -1,25 +1,65 @@
 # OIP-53 Implementation Verification
 
-On 2026-12-17, the checks below used [go-cross v1.5.0](https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9) for [OIP-53](../../OIPs/oip-53.md).
+On 2026-12-21, checks compared [OIP-53](../../OIPs/oip-53.md) with [go-cross v1.5.0][release], archived ZoneZero blocks and two local chains.
 
-## Source Inspection
+## Implementation Review
+
+The [approved v1.4.2 revision](https://github.com/to-nexus/go-cross/pull/94#pullrequestreview-5823460313) included the certificate rules and matched the merged tree.
+The approval covered the client change.
 
 | Source | Behavior checked |
 | --- | --- |
 | [Fork predicates](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/config.go) and [network presets](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/config_cross.go) | BreakpointBravo on the child, PoSA on the parent and the timestamps in [OIP-37](../../OIPs/oip-37.md). |
 | [Istanbul extra data](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/types/istanbul.go) and [header hashing](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/types/block.go) | The filter preserves `ParentCommit` and encodes both preceding lists. |
-| [Backend](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/backend/engine.go) and [proposal verification](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/backend/backend.go) | Header and proposal verification use the snapshot at the grandparent for the parent's seal. |
-| [Engine](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/engine.go) | `ParentCommitRequired`, preparation, exact reuse of a verified seal and full verification of other certificates. |
-| [Finalization](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/consensus.go) | `parentRound`, `filterRecentlyActive` and construction of the slash call from the remaining targets. |
+| [Header](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/backend/engine.go#L107-L146) and [proposal verification](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/backend/backend.go#L267-L295) | Both paths use the grandparent snapshot for the parent's seal. |
+| [Preparation](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/engine.go#L889-L900) and [verification](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/engine.go#L706-L782) | The producer copies the local parent seal. A verifier can reuse its verification only when the round, bitset and signature all match. |
+| [Finalization](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/consensus.go#L523-L632) | The certified round determines missed proposers. Recent signers are excluded by address. |
+
+## ZoneZero Activation
+
+The [archive checks](../oip-35/verification.md#archive-checks) verified the signed headers at heights 44,834,400, 44,834,405–44,834,407 and 44,834,700 on ZoneZero (chain ID 612044).
+Block 44,834,405 had no certificate.
+At timestamp `1794286800`, block 44,834,406 certified that original-prefix parent.
+Block 44,834,407 certified a version 2 parent that already contained a certificate.
+Removing the certificate from either Bravo header caused `ErrInvalidParentCommit`.
+
+The [historical replay](../oip-26/verification.md#historical-replay) reproduced the state and receipt roots of blocks 44,834,405–44,834,407.
+Both certified rounds were zero.
+The transition fell between validator epochs.
+
+## Validator Rotation
+
+The [import test](rotation_test.go) starts Bravo at epoch block 2 in one chain and at child block 3 in the other.
+The initial snapshot has two validators.
+The genesis `ValidatorSet` contract holds the single remaining validator with a new BLS key.
+The client reads that contract at block 1 to check the epoch list during proposal verification and import.
+
+Both outgoing keys seal block 2 at round zero.
+Block 3 carries their round-one certificate for the same parent, forcing full verification.
+Only the replacement key signs block 3.
+Both chains imported all three blocks with one successful reward transaction each and no slash.
+
+Removing the certificate, signing it with the incoming key or changing its round caused `ErrInvalidParentCommit` in both proposal and header verification.
+The test re-signs each modified child before checking its header.
+The [four-validator test](../oip-23/verification.md#signed-header-vector) also changes the signer subset, and the [recent signer test](../oip-26/verification.md#signed-rotation) moves a signer to a different index.
 
 ## Focused Go Tests
 
-All ten selected top-level tests passed in a clean export of the tag with Go 1.27.1 on darwin/arm64.
-Run from the go-cross root.
+Eleven release tests and both rotation cases passed with Go 1.27.1 on darwin/arm64.
+Run from the OIPs root with `GO_CROSS` pointing to [v1.5.0][release].
 
 ```sh
-go test -mod=readonly -count=1 ./core/types ./consensus/istanbul/engine \
-  -run '^(TestIstanbulExtraDecodeRLP|TestIstanbulFilteredHeaderWithRound|TestIstanbulExtraParentCommit|TestEnginePrepare|TestEngineVerifyCommittedSeals|TestEngineVerifyParentCommit|TestBLSSigners|TestEngine_OfflineProposers|TestEngine_Finalize|TestEngine_MitigateSlashedValidators)$'
+(
+  set -eu
+  base="$PWD/assets/oip-53"
+  cd "${GO_CROSS:-../go-cross}"
+  overlay=$(mktemp)
+  printf '{"Replace":{"%s/consensus/istanbul/backend/oip53_test.go":"%s/rotation_test.go"}}\n' \
+    "$PWD" "$base" > "$overlay"
+  go test -mod=readonly -count=1 -v -overlay="$overlay" \
+    ./core/types ./consensus/istanbul/engine ./consensus/istanbul/backend \
+    -run '^(TestOIP53_Rotation|TestIstanbulExtraDecodeRLP|TestIstanbulFilteredHeaderWithRound|TestIstanbulExtraParentCommit|TestEnginePrepare|TestEngineVerifyBlockProposal|TestEngineVerifyCommittedSeals|TestEngineVerifyParentCommit|TestBLSSigners|TestEngine_OfflineProposers|TestEngine_Finalize|TestEngine_MitigateSlashedValidators)$'
+)
 ```
 
 | Test source | Coverage |
@@ -30,7 +70,7 @@ go test -mod=readonly -count=1 ./core/types ./consensus/istanbul/engine \
 
 ## Signed Test Vector
 
-A local `VerifyParentCommit` test used two valid seals for one parent.
+A local `VerifyParentCommit` test reproduced the 2026-12-17 vector with two valid seals for one parent.
 The synthetic headers isolate certificate hashing and verification, omitting the randomness reveal and other import requirements.
 
 - Set London to block 0, Breakpoint to time 0, BreakpointBravo to time 3 and the PoSA epoch length to 1000.
@@ -62,9 +102,12 @@ A separate RLP encoder and `cast keccak` reproduced all four hashes.
 
 ## Verification Limits
 
-The signed vector uses the client's BLS implementation.
-The [OIP-23 rotation test](../oip-23/verification.md#signed-header-vector) verified an alternative certificate for an epoch parent against the outgoing keys and the child against replacement keys.
-The [archive checks](../oip-23/verification.md#archive-checks) verified the first ZoneZero certificate at the Bravo boundary.
-The [OIP-26 replay](../oip-26/verification.md#historical-replay) covered pre-Bravo membership changes and the Bravo boundary separately.
-The [signed rotation](../oip-26/verification.md#signed-rotation) verified the certified round and address filtering across an index change.
-Replay with a rotation at Bravo, mainnet activation and deployed binaries remain unverified.
+The ZoneZero transition, replay and signed rejection cases support [retrospective registration](../../OIPs/oip-1.md#documenting-existing-deployed-behavior).
+The archive checks trust the starting epoch.
+The local chains use the client's BLS implementation and seed the replacement set directly, so they do not test the election process.
+Mainnet activation, deployed binaries, minimum releases and independent-client agreement remain unverified.
+
+The transition pull request must identify this path, summarize the evidence and limits and record affected client maintainers' review.
+The author and editor must confirm accuracy before merge.
+
+[release]: https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9
