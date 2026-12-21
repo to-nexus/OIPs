@@ -1,7 +1,7 @@
 ---
 orc: 41
 title: Session Permissions and Spending Policies
-description: Scoped account authority and explicit enforcement limits for ONEchain session modules.
+description: Session key authorization, call restrictions, and account-wide or per-session spending limits for OneAccount.
 author: ONEchain Contributors
 status: Draft
 type: Standards Track
@@ -13,132 +13,166 @@ requires: 40
 
 ## Abstract
 
-This proposal describes the inspected OneAccount session-key and spending-hook profiles and proposes consumer requirements for restricted authority.
-It is an integration and disclosure profile of the reference modules and allocates no shared policy ABI.
-It builds on [ORC-40](orc-40.md) without claiming that every allowed call has a globally bounded asset effect.
+This proposal describes how OneAccount session keys authorize UserOperations and messages.
+It distinguishes call permissions from spending limits and identifies which executions count against each limit.
 
 ## Motivation
 
-A short-lived signing key is not necessarily a restricted key.
-Wallets must expose the actual policy, including wildcard targets, bypass paths, and operations the spending implementation does not account for.
+An expiry limits how long a key works but leaves the scope of its authority open.
+An application needs to know which calls the key can authorize, which assets a hook tracks, and whether other signers share the same budget.
 
 ## Specification
 
-### Authority and Lifecycle
+### Module Selection
 
-Use [ERC-7579](https://eips.ethereum.org/EIPS/eip-7579) lifecycle interfaces and the deployed module's versioned policy encoding.
-A session MUST identify the account, module, signing key, validity range, allowed calls, and any separately installed spending policy.
-Policy creation, replacement, revocation, and module removal MUST use the account's authorized control path.
-Consumers MUST recheck the active module and policy before treating a stored session as usable.
-The inspected SessionKeyValidator removes every session on uninstall; it grants no automatic authority after reinstallation.
+The modules use the [ERC-7579](https://eips.ethereum.org/EIPS/eip-7579) lifecycle and the validator routing defined in [ORC-40](orc-40.md).
+OneAccount accepts one hook at a time.
 
-The reference installation accepts either `abi.encode(sessionKey, validUntil, validAfter)` or that tuple extended with `targets`, `selectors`, and `allowEthTransfers` arrays.
-The arrays are positional: each target has a selector list and native-value permission.
-The reference storage bounds are six sessions per account, six targets per session, and eight selectors per target.
-These are this module profile's limits, not universal ERC-7579 limits.
-Use the exact declared module ABI and validity semantics; another permission module is not interchangeable solely because both use a session key.
+| Module | Installed role | Scope |
+| --- | --- | --- |
+| `SessionKeyValidator` | Validator | Session keys, validity windows, and optional call restrictions. |
+| `SpendingLimitHook` | Hook | One budget per account and asset across all hooked executions. |
+| `SessionKeyModule` | Validator and hook | Call restrictions and a separate budget per account, session key, and asset. Requires EntryPoint v0.9. |
 
-### Target and Selector Policy
+Pairing the first two modules shares the account budget across owners and sessions.
+Per-session spending requires both roles of `SessionKeyModule` on the same account.
+Its hook occupies the slot that `SpendingLimitHook` would use.
 
-The reference checks an account `execute(bytes32,bytes)` request.
-With target policies present, it accepts single or batch call types and checks every call.
-An exact target entry takes precedence over the `address(0)` wildcard entry.
-Within an entry, `bytes4(0)` is the selector wildcard.
-A value-bearing call with function data requires both selector permission and `allowEthTransfer`; a plain nonzero-value transfer uses the value permission.
-A zero-value call without a function selector does not pass the scoped policy.
+### Session Registration and Removal
 
-A session with no target policies is not restricted by this module.
-Wallets MUST present such a session as full account authority and obtain explicit owner consent before installing it.
-Validity is returned to EntryPoint for operations and checked by the validator for message signatures.
-For this session-key profile, zero `validAfter` means immediate validity and zero `validUntil` means no expiry.
-Message signatures accept both nonzero bounds inclusively, but EntryPoint v0.8 and v0.9 reject an operation at `block.timestamp == validAfter`, so an operation becomes valid one second after a message signature does.
-Wallets MUST NOT use a session key to answer application signature requests unless the session's declared purpose includes them; message signatures follow ORC-40.
+Both validators accept the following ABI-encoded installation data.
+The same argument lists apply to `addSessionKey`.
 
-### Spending Hook Profile
+| Form | Arguments in order |
+| --- | --- |
+| Basic | `address sessionKey`, `uint48 validUntil`, `uint48 validAfter` |
+| Scoped | Basic arguments followed by `address[] targets`, `bytes4[][] selectors`, `bool[] allowEthTransfers` |
 
-The inspected SpendingLimitHook accounts during execution, rather than during operation validation.
-Its limits are configured per account and apply to every hooked execution, whichever validator authorized it; they are not per-session limits.
-It is installed with either `abi.encode(uint256 nativeLimit, uint32 duration)` for native ONE only or `abi.encode(address[] assets, uint256[] limits, uint32[] durations)`.
-The pinned revision also contains SessionKeyModule, which acts as both a session validator and a hook, keeps spending limits per session key, and accepts only EntryPoint v0.9.
-Because the account accepts one hook ([ORC-40](orc-40.md)), SpendingLimitHook and the hook role of SessionKeyModule cannot be installed together.
-A wallet MUST identify which module enforces each displayed limit.
-`address(0)` identifies native ONE in this hook's asset configuration.
-An asset limit has a positive raw-unit amount and positive duration; assets without a configured limit are not capped by this hook.
-The first period begins when the limit is configured.
-On a later accounted spend at or after `periodStart + duration`, the reference resets spending and starts the next period at that call's timestamp.
-Changing an existing limit preserves spending and requires the same duration; removing and recreating a limit resets its state.
+A key MUST be nonzero and unique within the account's session list for that validator.
+The three policy arrays MUST have equal lengths.
+Each index assigns a selector list and a native-value permission (`allowEthTransfer`) to one distinct target.
+Each validator accepts up to six keys per account, six targets per key, and eight selector entries per target.
 
-Coverage is deliberately limited to:
+`revokeSessionKey` removes the key and its policies.
+Successful validator cleanup removes all of that validator's keys for the account.
+The combined module also clears the corresponding per-session limits and spending records in both cases.
 
-- Native value in decoded single and batch executions.
-- Direct token `transfer` amounts.
-- Direct token `transferFrom` amounts when the source is the account itself.
+Install the hook role of `SessionKeyModule` with empty data.
+When both roles are installed, its `onUninstall` callback requires `abi.encode(uint256(1))` for the validator or `abi.encode(uint256(4))` for the hook.
+Removing only the hook stops enforcement and preserves the keys and spending records.
+OneAccount can remove a role even if the cleanup callback fails.
 
-Token movements in other forms are not counted by this hook.
-Its pre-check counts attempted decoded amounts, so a failed call in try mode can still consume budget.
-A revert that unwinds the whole hooked execution also unwinds its spending update.
+### Operation Permissions
 
-### Proposed Restricted-Session Integration
+Both validators recover the registered session key from an ECDSA signature over the UserOperation hash and require the account's `execute(bytes32,bytes)` selector.
+An empty target list leaves the inner calls unrestricted by the session validator.
+With at least one target, only single and batch calls qualify.
+Every call in a batch MUST pass the policy check.
 
-A wallet advertising a bounded session MUST disclose the policy and all known uncovered paths.
-It MUST reject or separately authorize account self-management, approvals, module changes, delegatecall, and nested-call targets that can bypass the advertised bounds unless a verified policy covers them.
-Targets equal to the account itself, the session validator, or the spending hook MUST be treated as module changes, because those modules accept configuration calls from the account.
-This is an additional integration requirement; the reference modules are not claimed to enforce it universally.
-Rolling-period logic MUST remain outside [ERC-7562](https://eips.ethereum.org/EIPS/eip-7562)-restricted validation paths.
-The reference PermissionsValidator uses a distinct lifetime allowance design; it is not specified as the same rolling-period module here.
+An exact target entry takes precedence over the `address(0)` wildcard, even when the exact entry denies the call.
+Without either entry the call fails.
+A listed `bytes4(0)` matches any present selector.
+
+| Call data at the target | Zero native value | Positive native value |
+| --- | --- | --- |
+| Fewer than four bytes | Reject | Require `allowEthTransfer`. |
+| At least four bytes | Require a matching selector. | Require both a matching selector and `allowEthTransfer`. |
+
+### Validity and Message Signatures
+
+`isActiveSession` checks the module's validator flag and key registration.
+It can return true before the session starts or after it expires.
+`getSession` returns `(validUntil, validAfter)`.
+The pair `(0, 0)` can describe either an unbounded key or a missing key.
+
+For timestamp-based sessions, zero `validUntil` means no expiry and zero `validAfter` allows immediate use.
+The validators return the bounds to EntryPoint for UserOperations and check the timestamp themselves for ERC-1271 messages.
+
+| Path | Nonzero start | Nonzero end |
+| --- | --- | --- |
+| UserOperation through EntryPoint v0.8 or v0.9 | `timestamp > validAfter` | `timestamp <= validUntil` |
+| ERC-1271 message | `timestamp >= validAfter` | `timestamp <= validUntil` |
+
+Message verification uses the ORC-40 envelope and the session key's signature over the supplied digest.
+It checks registration and time bounds without applying the operation's target, selector, or spending policies.
+
+### Spending Limits
+
+`SpendingLimitHook` accepts an ABI-encoded pair (`uint256 nativeLimit`, `uint32 duration`) or three arrays of equal, nonzero length (`address[] assets`, `uint256[] limits`, `uint32[] durations`).
+The account configures each asset through `SpendingLimitHook.setLimit(asset, amount, duration)` or `SessionKeyModule.setSessionLimit(sessionKey, asset, amount, duration)`.
+Amounts use raw asset units, durations use seconds, and both MUST be positive.
+The native ONE asset is `address(0)`.
+
+Both hooks account for single and batch calls in `execute` and `executeFromExecutor` during `preCheck`.
+The combined module associates the validated key with the account and UserOperation hash.
+It rechecks registration at execution and attributes nested hooked executions to the active key.
+Operations without a matching session context leave session budgets unchanged.
+
+For each configured asset, the hook counts the following amounts before the calls run.
+
+- Native ONE value attached to each decoded call.
+- The amount in a direct token `transfer`.
+- The amount in a direct token `transferFrom` when the account is the source.
+
+The first period starts when the limit is set.
+The first positive accounted spend at or after `periodStart + duration` starts a new period at that call's timestamp.
+Changing the amount preserves the period and spending history and requires the same duration.
+Removing and recreating the limit starts a fresh period.
+
+Exceeding a limit reverts the hooked execution.
+A failed inner call in try mode still consumes the attempted amount if the enclosing execution succeeds.
+Reverting the enclosing execution rolls back its spending updates.
+
+### Integration Guidance (Non-Normative)
+
+Wallets should identify the enforcing module, the assets it covers, and whether the budget is shared.
+Check the installed roles, key registration, validity window, and target list before reusing a session.
+Seek explicit approval for unrestricted keys, message signing, and changes to account or module permissions.
 
 ## Rationale
 
-Documenting exact coverage makes sessions usable without presenting a selector filter as an arbitrary-call asset firewall.
-Keeping authorization and execution-time accounting distinct matches their different validation constraints.
+Call policies determine which operations the validator accepts.
+Execution hooks can then account for attempted spending across calls and apply period resets outside [ERC-7562](https://eips.ethereum.org/EIPS/eip-7562) validation.
+Binding a session to its operation hash distinguishes it from other operations in the same bundle.
 
 ## Backwards Compatibility
 
-Existing unrestricted sessions retain their implementation behavior; this Draft does not silently narrow or revoke them.
-New wallet restrictions may reject a previously available flow and require an explicit policy migration.
-No universal module ABI or new module type is allocated.
+These encodings and storage limits apply to the named modules.
+Replacing an account-wide hook with a per-session hook changes which operations share a budget.
+This proposal migrates no existing keys or limits.
 
 ## Test Cases
 
 | Case | Expected result |
 | --- | --- |
-| Batch contains one disallowed target/selector | Scoped validator rejects the operation. |
-| Exact target denies a selector but wildcard permits it | Exact target policy governs; reject. |
-| Session has no target policies | Present full account authority and require explicit consent. |
-| Module is removed | Previously stored sessions cease to authorize calls. |
-| Message signed at either nonzero time boundary | Apply the inclusive session validity window. |
-| Operation at exactly a nonzero `validAfter` | Reject at EntryPoint; accept from the next second. |
-| Session policy targets the session validator or spending hook | Treat it as a module change requiring separate authorization. |
-| Application requests a signature from a session key | Refuse unless the session's declared purpose includes it. |
-| Limit 100, spent 70; next accounted amount 31 | Reject within the current period. |
-| Same limit; first spend at the reset boundary | Reset before accounting the new spend. |
-| Token movement outside the covered forms | Do not report it as capped spending. |
-| Try-mode call fails after pre-check | Verify the disclosed attempted-spend accounting. |
-
-These are required module and wallet tests, not new runtime results.
+| An exact target denies a selector allowed by the wildcard target | Reject the operation. |
+| One batch item fails its call policy | Reject the entire UserOperation during validation. |
+| A registered key reaches its nonzero start timestamp | Accept a valid message signature. EntryPoint rejects the operation until the next second. |
+| Owner spends 40 and a session spends 30 under an account limit of 100 | A further 31 exceeds the shared budget. |
+| First spend of 31 at the reset boundary | Record 31 and set the new period start to the current timestamp. |
+| A transfer of 15 fails inside a successful try-mode execution | Record 15. A reverted default-mode execution records zero. |
+| Owner revokes a key before its operation executes in the same bundle | The combined hook rejects the session execution. |
+| Owner and session spend in the same bundle with the combined module | Only the session operation consumes its budget. |
 
 ## Reference Implementation
 
-References to `to-nexus/cross-account-contracts` are [internal verification sources](../README.md#verification-sources) and require access to the cited repositories.
-
-- [SessionKeyValidator](https://github.com/to-nexus/cross-account-contracts/blob/1da203bda9dc3f6cd53b74ef0b7b330c80f8833a/src/modules/SessionKeyValidator.sol) and [SessionKeyStorage](https://github.com/to-nexus/cross-account-contracts/blob/1da203bda9dc3f6cd53b74ef0b7b330c80f8833a/src/modules/SessionKeyStorage.sol).
-- [SessionKeyModule](https://github.com/to-nexus/cross-account-contracts/blob/1da203bda9dc3f6cd53b74ef0b7b330c80f8833a/src/modules/SessionKeyModule.sol).
-- [SpendingLimitHook](https://github.com/to-nexus/cross-account-contracts/blob/1da203bda9dc3f6cd53b74ef0b7b330c80f8833a/src/modules/SpendingLimitHook.sol) and [SpendingLimitStorage](https://github.com/to-nexus/cross-account-contracts/blob/1da203bda9dc3f6cd53b74ef0b7b330c80f8833a/src/modules/SpendingLimitStorage.sol).
-
-Implementation checks and their scope are recorded in the separate [verification record](../assets/orc-41/verification.md).
+The [verification record](../assets/orc-41/verification.md) identifies the module sources, local checks, and ZoneZero contracts.
 
 ## Implementation and Activation
 
-This proposal is intended for Final registration under [OIP-1's retrospective path](../OIPs/oip-1.md#documenting-existing-deployed-behavior); requirements that the referenced implementations do not meet must be implemented or moved to a separate proposal before then.
-Before that registration, choose the supported module combination and validate restricted-session behavior through actual account, executor, hook, and EntryPoint paths.
-Complete bypass and revocation tests before claiming a bounded spending product.
-This Draft installs or revokes no module.
+Local tests exercised both spending models through OneAccount and EntryPoint.
+[ZoneZero deployment checks](../assets/orc-41/verification.md#zonezero-deployments) matched all three module runtimes to the reference build.
+Live session use remains unverified.
+This proposal schedules no module installation or upgrade.
 
 ## Security Considerations
 
-Wildcard targets, trusted executors, self-calls, mutable target contracts, approvals, and hook removal can expand effective authority.
-A filter over direct calls cannot by itself guarantee a cap on all downstream token movements.
-Session UI must reflect this limit and require deliberate consent for broad authority.
+An allowed call can change account permissions, grant token allowances, or invoke other contracts.
+Wildcard targets and unrestricted sessions can include calls to the account and its own policy modules.
+The spending hooks count decoded amounts and cannot guarantee a cap on downstream asset movements.
+Unconfigured assets have no limit under these hooks.
+A scoped session can also sign application messages, so a call allowlist alone cannot establish the intended use of a signature.
+After module removal, verify the account's installed roles and the module's stored state separately.
 
 ## Copyright
 
