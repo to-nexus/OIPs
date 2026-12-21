@@ -33,11 +33,17 @@ In v1.5.0, both public presets continue to select Prague at Osaka.
 The [OIP-32 tests](../oip-32/verification.md#local-tests) checked the unchanged excess formula, the transaction limit and the different sidecar versions produced by filling and signing.
 The [archive probes](../oip-32/verification.md#archive-checks) returned a blob base fee of 1 wei per blob gas immediately before and at ZoneZero block 44,834,406.
 
+## Transaction Gas Limit Checks on 2026-12-21
+
+The [OIP-38 tests](../oip-38/verification.md#block-assembly-and-import) checked all six ordinary transaction types immediately before and at Osaka.
+[Archive calls and replay](../oip-38/verification.md#archive-checks) showed the estimation cap at ZoneZero block 44,834,406 and preserved the reward transaction on both sides of activation.
+
 ## Verification Limits
 
 The original inspection at `4c0838f` did not run Go or Solidity tests.
 The EIP comparison used go-ethereum v1.16.9 source and the cited EIPs without running upstream conformance tests.
-Full block replay, activation of the other Osaka changes, deployed binaries and minimum releases remain unverified.
+The two replayed blocks contained no ordinary transaction above the cap.
+Activation of the other Osaka changes, deployed binaries and minimum releases remain unverified.
 
 [baseline]: https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156
 [params-config-go]: https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/config.go

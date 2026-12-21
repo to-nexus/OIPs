@@ -88,6 +88,7 @@ func TestOIP19_SystemTransactions(t *testing.T) {
 	h.Time, h.Coinbase = 1, author
 	require.False(t, cfg.IsIstanbulPoSA(parent.Number(), parent.Time()))
 	require.True(t, cfg.IsIstanbulPoSA(h.Number, h.Time))
+	require.True(t, cfg.IsOsaka(h.Number, h.Time))
 	signer := types.MakeSigner(&cfg, h.Number, h.Time)
 	price := new(big.Int).Add(h.BaseFee, big.NewInt(params.GWei))
 	transfer := types.NewTransaction(0, common.HexToAddress("0xdead"), big.NewInt(1), params.TxGas, price, nil)
@@ -169,6 +170,12 @@ func TestOIP19_SystemTransactions(t *testing.T) {
 	}
 
 	// Test execution checks directly so an earlier body-root check cannot mask them.
+	other, err := crypto.GenerateKey()
+	require.NoError(t, err)
+	// Use the other sender's first nonce so the gas cap is the first failing check.
+	call := types.NewTransaction(0, *reward.To(), reward.Value(), reward.Gas(), new(big.Int), reward.Data())
+	nonAuthor, err := types.SignTx(call, signer, other)
+	require.NoError(t, err)
 	changed := func(nonce uint64, value *big.Int, data []byte) *types.Transaction {
 		tx := types.NewTransaction(nonce, *reward.To(), value, reward.Gas(), new(big.Int), data)
 		signed, err := types.SignTx(tx, signer, key)
@@ -181,6 +188,7 @@ func TestOIP19_SystemTransactions(t *testing.T) {
 		want string
 	}{
 		{"order", types.Transactions{reward, ordinary}, "after systemTx"},
+		{"non-author reward", types.Transactions{ordinary, nonAuthor}, core.ErrGasLimitTooHigh.Error()},
 		{"missing", types.Transactions{ordinary}, "system tx mismatch"},
 		{"nonce", types.Transactions{ordinary, changed(2, reward.Value(), reward.Data())}, "system tx mismatch"},
 		{"value", types.Transactions{ordinary, changed(1, new(big.Int), reward.Data())}, "system tx mismatch"},

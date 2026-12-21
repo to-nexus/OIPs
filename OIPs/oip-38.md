@@ -1,9 +1,9 @@
 ---
 oip: 38
 title: Transaction Gas Limit Cap
-description: The Osaka gas-limit ceiling for ordinary transactions and its system-call and simulation boundaries.
+description: Osaka limits each ordinary transaction to 16,777,216 gas while preserving the separate execution rules for system transactions.
 author: ONEchain Contributors
-status: Draft
+status: Final
 type: Standards Track
 category: Core
 created: 2026-10-29
@@ -14,40 +14,48 @@ requires: 19
 
 ## Abstract
 
-This proposal records the EIP-7825 ordinary transaction gas limit cap and identifies paths that use separate execution semantics.
+Under Osaka, an ordinary transaction that declares more than `2^24` gas invalidates its block.
+The cap applies even if execution would consume less gas.
 
 ## Motivation
 
-A block gas limit does not by itself bound the work declared by one transaction.
-ONEchain also has privileged system transactions whose deliberately large call allowance must not be confused with ordinary transaction admission.
+The block gas limit alone allows a single transaction to reserve the entire block budget.
+ONEchain also needs to preserve the call allowance used for validator rewards and penalties.
 
 ## Specification
 
 ### Ordinary Transaction Rule
 
-Adopt [EIP-7825](https://eips.ethereum.org/EIPS/eip-7825) under Osaka.
-The maximum declared gas limit of an ordinary transaction is `2^24 = 16777216`.
-Reject a greater limit even when the block gas limit is larger or actual execution would use less gas.
-Intrinsic gas, the [OIP-30 calldata gas floor](oip-30.md), available block gas and balance checks still apply.
+The [EIP-7825](https://eips.ethereum.org/EIPS/eip-7825) cap applies while Osaka is active and Amsterdam is inactive.
+Osaka requires London and a block timestamp at or above the configured `osakaTime`.
 
-The reference pool checks the cap using its active rules.
-Under Osaka the reference also removes over-cap transactions from the pool, applies the cap during block assembly, and limits gas estimation to the cap.
-The ordinary state-transition precheck enforces it when `SkipTransactionChecks` is false.
-Block processing MUST therefore apply the rule independently of public pool admission.
-A fee-delegated wrapper remains an ordinary transaction for this cap; sponsorship does not increase the limit.
+Block processors MUST reject any ordinary transaction whose declared gas limit exceeds `16,777,216`, regardless of pool admission.
+The limit is inclusive and applies to legacy, access-list, dynamic-fee, blob, set-code and fee-delegated transactions.
+For type `0x07`, check the sender transaction's gas limit.
+For type `0x03`, account for blob gas separately.
+Intrinsic gas, the [calldata floor](oip-30.md), available block gas and balance checks still apply.
 
 ### Separate Execution Paths
 
-[OIP-19](oip-19.md) system transactions use a dedicated EVM call path with gas allowance `2^63 - 1`; they do not pass through the ordinary transaction precheck.
-Their actual gas consumption still contributes to block gas, and their identity and expected contents MUST pass consensus validation.
-This exception does not apply to arbitrary zero-price user transactions.
+[OIP-19](oip-19.md#classification) system transactions execute during finalization with a call allowance of `2^63 - 1`.
+The client MUST validate the signer and expected transaction contents and count actual gas used toward the block limit.
+A zero gas price alone grants no exemption.
+Unsigned protocol calls such as history storage have no ordinary transaction gas limit to check.
 
-Simulation paths such as `eth_call` set `SkipTransactionChecks` and MUST NOT be treated as evidence that a transaction with the same declared gas is admissible.
-Unsigned EVM system calls, including history storage, are also separate from ordinary transaction admission.
+### Pool, Assembly and RPC Behavior
+
+The reference pool checks the current head and removes over-limit transactions when the head crosses into Osaka.
+The miner filters pending transactions using the candidate block's timestamp, so the first Osaka block already observes the cap.
+The [Istanbul pool restriction](oip-10.md#public-transaction-admission) on blob transactions applies independently.
+
+`eth_estimateGas` limits its search to the cap under Osaka.
+`eth_call` skips the transaction gas limit check but remains subject to RPC limits.
+A successful call does not establish transaction validity.
 
 ## Rationale
 
-Keeping the ordinary transaction cap and privileged execution paths explicit prevents a blanket rule from invalidating the existing system suffix or accidentally exempting user transactions.
+Checking the declared limit lets a client reject an oversized transaction before execution.
+Applying the same check to the system suffix would invalidate required reward transactions.
 
 ## Backwards Compatibility
 
@@ -58,43 +66,27 @@ After activation, callers declaring more than the cap must reduce the declared l
 
 | Case | Expected result |
 | --- | --- |
-| Ordinary declared gas 16777216 | Pass the cap check, subject to all other rules. |
-| Ordinary declared gas 16777217 | Reject from pool and ordinary block execution. |
-| High declared gas but low actual consumption | Reject based on declared gas after Osaka. |
-| Fee-delegated transaction above the cap | Reject as an ordinary transaction. |
-| Authenticated expected system transaction | Use OIP-19 execution and actual block gas accounting. |
-| Simulation with transaction checks skipped | Do not infer submission validity from simulation success. |
-
-These cases define verification work; they are not a report of passing runtime tests.
+| Ordinary transaction declaring 16,777,215 or 16,777,216 gas | Pass the cap check on both sides of activation. |
+| Ordinary transaction declaring 16,777,217 gas in a larger block | Pass the cap check before Osaka. Reject at activation, including on direct import. |
+| Over-limit transaction pending at the last pre-Osaka head | Exclude it from the first Osaka block and remove it when the pool resets. |
+| Expected reward signed by the block author | Execute with the system allowance and charge actual gas. |
+| Same destination and allowance with a different sender | Apply the ordinary cap. |
+| Call requiring 16,777,217 gas | With sufficient RPC gas, simulation can succeed while estimation fails. |
 
 ## Reference Implementation
 
-Reference client: [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
-
-- [Gas cap constant](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/protocol_params.go).
-- [Ordinary precheck](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/state_transition.go).
-- [Pool check](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/txpool/validation.go).
-- [Pool removal](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/txpool/legacypool/legacypool.go).
-- [Block assembly cap](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/miner/worker.go).
-- [Gas estimation limit](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/eth/gasestimator/gasestimator.go).
-- [System execution](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine.go).
-- [Upstream specification](https://eips.ethereum.org/EIPS/eip-7825).
-
-Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-38/verification.md).
+[go-cross v1.5.0](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/state_transition.go#L639-L647) enforces the cap during the ordinary state transition.
+The [verification record](../assets/oip-38/verification.md) covers all six transaction types, system calls and RPC behavior.
 
 ## Implementation and Activation
 
-Osaka selects the cap in the ordinary pool and execution paths.
-Revision `4c0838f` left Osaka unset on mainnet and ZoneZero.
-[OIP-39](oip-39.md#activation) records the v1.5.0 preset times.
+OIP-38 records existing ZoneZero behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
+[Archive checks](../assets/oip-38/verification.md#archive-checks) found the estimation cap starting at ZoneZero block 44,834,406 (timestamp `1794286800`).
+The block included a reward transaction with the system allowance.
 
-This Draft schedules no new activation.
-Source settings and implementation presence do not establish historical deployment or the binaries running on a network.
-
-Before advancing beyond Draft:
-
-- Verify block import and assembly at cap-1, cap, and cap+1 for every supported ordinary transaction type.
-- Test system classification and simulation separately so neither provides an unintended admission bypass.
+The [Osaka preset](oip-39.md#activation) for ONEchain mainnet sets `osakaTime` to `1797919200`.
+Mainnet activation and deployed client versions remain unverified.
+Registration schedules no activation.
 
 ## Security Considerations
 
