@@ -3,7 +3,7 @@ oip: 55
 title: Validator Registration and Key Authorization
 description: StakeHub binds a validator address and a BLS public key to an operator through two separate signatures.
 author: ONEchain Contributors
-status: Draft
+status: Final
 type: Standards Track
 category: Core
 created: 2026-12-17
@@ -36,12 +36,10 @@ The signer is the compressed 48-byte BLS public key used for [OIP-23](oip-23.md)
 | `updateValidator(address newValidatorAddr, bytes authorization)` | `0x5329f028` | Authorization from the new validator address. |
 | `updateSigner(bytes signerAddr, bytes signerProof)` | `0x06ba6a71` | Proof of possession from the new BLS key. |
 
+All three calls require an unpaused StakeHub and an operator outside the blacklist.
 When a manager acts through `ValidatorAccount`, both proofs MUST name the account proxy as operator.
 The EIP-712 verifying contract remains the StakeHub proxy.
-StakeHub accepts value with `applyValidator`, but `ValidatorAccount.applyValidator` forwards none.
-The account therefore needs sufficient stake in advance.
-
-All three calls require an unpaused StakeHub and an operator outside the blacklist.
+`ValidatorAccount.applyValidator` forwards no value, so the account must already have sufficient stake.
 
 ### Consensus Address Authorization
 
@@ -63,7 +61,7 @@ authorizationDigest = K(0x1901 || domain || message)
 ```
 
 `getValidatorAuthorizationDigest(address,address)` (`0xabc0c76a`) returns this digest for the supplied operator and proposed validator.
-The proposed validator address MUST be nonzero.
+Registration and address rotation reject a zero validator address with `InvalidValidator`.
 Sign the digest directly without a personal-message prefix.
 Encode `authorization` as `r[32] || s[32] || v[1]` with low `s` and `v` equal to 27 or 28.
 StakeHub rejects failed recovery or a recovered address different from the proposed validator with `InvalidValidatorAuthorization`.
@@ -90,28 +88,27 @@ Budget for the [active precompile gas schedule](oip-27.md#gas-and-authorization)
    The case-sensitive ID MUST contain 3 to 9 ASCII letters or digits.
    Require an unused operator, validator address, BLS key and `K(bytes(id))`.
 2. Verify both proofs and deposit any attached value for the operator.
-   The resulting [OIP-57 staked balance](oip-57.md#account-balances) MUST meet `minValidatorStake`, excluding pending withdrawals and uncompounded rewards.
+   The resulting `DelegationPool.balanceOf(operator)` MUST meet `minValidatorStake`, excluding pending withdrawals and uncompounded rewards.
 3. Record all four identities, set `updateTime` to zero and emit `ValidatorApplied`.
 
 Any failure reverts the entire call, including the deposit.
 
 ### Key Rotation
 
-Both updates require a registered, unrevoked operator, an unused replacement and `block.timestamp >= updateTime + 86400`.
-They share one timestamp per operator, initially zero, so registration starts no cooldown.
+Both updates require a registered, unrevoked operator and an unused replacement key.
+They share one `updateTime` per operator.
+Registration leaves it at zero, and each rotation requires `block.timestamp >= updateTime + 86400`.
 
-After verifying the replacement proof, StakeHub asks ValidatorSet to deactivate the current address.
-If it is the last active member, revert with `NotEnoughValidators`.
-Otherwise replace only the requested field, record its reverse mapping and set `updateTime` to the current timestamp.
-Emit `ValidatorUpdated` for an address change or `SignerUpdated` for a BLS key change.
+After checking the replacement proof, StakeHub reverts with `NotEnoughValidators` if the current address is the last active member of ValidatorSet.
+Otherwise it deactivates that address in ValidatorSet, replaces only the requested key and sets `updateTime` to the current timestamp.
+It emits `ValidatorUpdated` for an address change or `SignerUpdated` for a BLS key change.
 
-| After rotation | Effect |
-| --- | --- |
-| Identity | Old entries in `validatorToOperator` and `signerToOperator` remain reserved. Read `getValidatorAddress(operator)` and `getSignerAddress(operator)` for the current pair. |
-| [OIP-28 peer admission](oip-28.md#identity-and-eligibility) | The previous address qualifies while in the snapshot. Once it leaves, eligibility depends on the installed StakeHub and cached results. |
-| [OIP-56 maintenance](oip-56.md#maintenance) | An existing suspension keeps its deadline and zero election power. Only the current validator address can call `suspendByValidator`. |
-| [OIP-58 suspension RPC](oip-58.md#transaction-construction) | The replacement node signs a separate transaction and needs funds at the new address for gas. |
-| [OIP-22 election](oip-22.md) | Council selection and epoch publication determine when the new pair enters the snapshot. |
+StakeHub adds the new reverse mapping and retains all old entries in `validatorToOperator` and `signerToOperator`.
+Read `getValidatorAddress(operator)` and `getSignerAddress(operator)` for the current pair.
+Rotation preserves the operator's suspension deadline.
+Only the current validator address can call `suspendByValidator`.
+The signing snapshot changes through [OIP-22 council selection](oip-22.md) and epoch publication.
+The previous node may still need to sign while it remains in that snapshot.
 
 ## Rationale
 
@@ -120,9 +117,8 @@ The BLS proof binds the operator and chain independently of the validator addres
 
 ## Backwards Compatibility
 
-The StakeHub versions installed at [Breakpoint](oip-21.md) already checked the BLS proof, as shown by [archived registrations](../assets/oip-24/verification.md#signer-registration) on both networks.
+The StakeHub versions installed at [Breakpoint](oip-21.md) already checked the BLS proof.
 Their `applyValidator(address,bytes,bytes,string)` (`0x4eb97e1b`) and `updateValidator(address)` (`0x635b2770`) omit the ECDSA authorization.
-Cross-contracts v2.0.11 introduced the new selectors for these two calls.
 The `updateSigner` selector is unchanged.
 Wallets and forwarding contracts must use the ABI implemented by the target proxy.
 
@@ -145,6 +141,7 @@ signerProof          = 0x916394d49f7d7bb7dbb9ad0288946d0091062b2f59ad1b12fafb082
 | Case with other requirements satisfied | Expected result |
 | --- | --- |
 | Register `node01` with the vector above | Accept and record both keys for the operator. |
+| Register with no prior stake and attach one wei less than the minimum | Revert with `NotEnoughAmount` and roll back the deposit. |
 | Sign for the manager instead of its ValidatorAccount | Reject the mismatched proof. |
 | Change the chain ID | Both digests change. |
 | Change only the StakeHub proxy | Only the ECDSA digest changes. |
@@ -155,14 +152,8 @@ signerProof          = 0x916394d49f7d7bb7dbb9ad0288946d0091062b2f59ad1b12fafb082
 
 ## Reference Implementation
 
-References to `to-nexus/cross-contracts` are [internal verification sources](../README.md#verification-sources) and require repository access.
-
-- [StakeHub registration and key checks](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/StakeHub.sol)
-- [ValidatorAccount forwarding](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/utils/ValidatorAccount.sol)
-- [ValidatorSet deactivation](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/ValidatorSet.sol)
-- [Node-key authorization](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/cmd/geth/validatorcmd.go) and [BLS proof generation](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/cmd/geth/blscmd.go)
-
-The following offline commands use go-cross v1.5.0.
+StakeHub in cross-contracts v2.0.11 introduced the authorization argument.
+The [integration test](../assets/oip-55/verification.md#local-evm-integration) exercises both caller paths with the offline signing commands in go-cross v1.5.0.
 Set `OPERATOR` to the immediate StakeHub caller and specify the same chain on both machines.
 
 ```sh
@@ -172,13 +163,17 @@ geth bls pop --json --bls.keystore "$BLS_DIR" --chain-id "$CHAIN_ID" "$OPERATOR"
 
 Check `chainId` and `operator` in both results and `stakeHub` in the authorization.
 For registration, pass `validator`, `authorization`, `publicKey` and `proof` in that order, followed by the ID.
-The [verification record](../assets/oip-55/verification.md) describes the contract, CLI and local EVM checks.
 
 ## Implementation and Activation
 
-This Draft covers cross-contracts v2.0.12 and the go-cross v1.5.0 signing tools.
-Live proxy versions and deployment heights remain unverified.
-No network upgrade is scheduled.
+OIP-55 records deployed StakeHub behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
+The [ZoneZero proxy upgrade](../assets/oip-55/verification.md#archive-checks) at block 46,914,854 introduced the authorization requirement for registration and address rotation.
+The upgrade at block 47,500,570 retained it.
+Mainnet block 52,350,400 still used the earlier ABI.
+
+The archive checks covered the deployed code and simulated calls.
+Successful registration and rotation with the new ABI were verified locally.
+Mainnet activation remains unverified and this registration schedules no upgrade.
 
 ## Security Considerations
 
