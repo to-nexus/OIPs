@@ -31,7 +31,7 @@ A conforming wallet MUST return an unpredictable identifier as EIP-5792 requires
 It advertises atomic execution and exposes `wallet_getCapabilities`, `wallet_sendCalls`, `wallet_getCallsStatus`, and `wallet_showCallsStatus`.
 Capabilities MUST describe supported behavior for the requested account and chain.
 An unsupported mandatory capability MUST fail; optional capabilities may be declined under the upstream rules.
-Try-mode execution that permits individual failures MUST NOT be advertised as an atomic batch under [ORC-40](orc-40.md).
+Wallets MUST NOT advertise an [ORC-40](orc-40.md) try-mode batch as atomic because individual calls can fail independently.
 
 EIP-5792 requests atomic execution through `atomicRequired`, not through a request capability.
 The sample accepts a request capability named `atomic` whether or not it is optional and ignores other optional capabilities it does not support.

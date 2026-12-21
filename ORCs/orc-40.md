@@ -1,9 +1,9 @@
 ---
 orc: 40
 title: Modular Smart Account Interoperability
-description: A OneAccount profile for account variants, module authorization, execution, nonce routing, and signature validation.
+description: Deployment, module authorization, execution modes, and signature routing for OneAccount proxies.
 author: ONEchain Contributors
-status: Draft
+status: Final
 type: Standards Track
 created: 2026-10-29
 ---
@@ -12,185 +12,171 @@ created: 2026-10-29
 
 ## Abstract
 
-This proposal defines the inspected OneAccount integration profile using [ERC-4337](https://eips.ethereum.org/EIPS/eip-4337) and [ERC-7579](https://eips.ethereum.org/EIPS/eip-7579).
-It records account variants, EntryPoint binding, validator selection, and execution differences needed by modules, wallets, and bundlers.
-It also defines the OneAccount [ERC-1271](https://eips.ethereum.org/EIPS/eip-1271) signature envelope and separates it from operation signatures.
+This proposal describes the interfaces and behavior of OneAccount proxies and their factory.
+It covers proxy deployment, [ERC-7579](https://eips.ethereum.org/EIPS/eip-7579) modules and execution modes, and validator selection for [ERC-4337](https://eips.ethereum.org/EIPS/eip-4337) UserOperations and [ERC-1271](https://eips.ethereum.org/EIPS/eip-1271) messages.
 
 ## Motivation
 
-Implementing common module methods does not make every account support the same execution modes or initialization path.
-Wallets, token contracts, and applications also need the same interpretation of a signature's validator and signed message.
-A shared profile must preserve those distinctions while giving consumers predictable account and validator identities.
+A wallet needs to predict the proxy address before deployment and identify the installed modules afterwards.
+An account can have several validators, so applications need a consistent way to select one for each operation or message.
 
 ## Specification
 
-### Upstream Surface and Deployment Identity
+### Proxy Deployment and Upgrades
 
-Adopt the referenced account/module interfaces by reference, with the OneAccount selections below.
-The upstream ERC-7579 proposal remains Draft at the time of preparation; a dependency version MUST be pinned before conformance review.
-Consumers MUST identify chain, account address, implementation or delegate, factory where applicable, EntryPoint address/version, and installed validator.
-The account's configured EntryPoint MUST match the wallet, bundler, and paymaster configuration.
+The reference proxy implementation uses `MCOPY` and EntryPoint v0.9 uses transient storage.
+[OIP-17](../OIPs/oip-17.md) enables these instructions on ONEchain.
 
-| Variant | EntryPoint | Initialization and upgrades |
-| --- | --- | --- |
-| OneAccount proxy | Each implementation is bound at construction to one supported EntryPoint, v0.8 or v0.9; changing it requires a UUPS upgrade. | Factory derives an ERC-1967 proxy address from salt, implementation and initialization data; UUPS authorization is EntryPoint-or-self. |
-| OneAccount7702 | Bound to v0.9. | Initialized through that EntryPoint's sender creator; delegation changes follow EIP-7702 authority. |
+Anyone can call either overload of `OneAccountFactory.createAccount`.
+This differs from the [ERC-4337 factory requirement](https://eips.ethereum.org/EIPS/eip-4337#factory-contracts) to accept calls only from `entryPoint.senderCreator()`.
+The factory MUST install the intended validator atomically when it deploys an ERC-1967 proxy.
+The reference ECDSA validator reads the owner from `validatorData`, independently of who calls the factory.
 
-Under [ERC-4337](https://eips.ethereum.org/EIPS/eip-4337), the bundler places each required `eip7702Auth` tuple in the authorization list of an [OIP-29 type `0x04` transaction](../OIPs/oip-29.md).
-[OIP-2](../OIPs/oip-2.md) fee delegation cannot carry that list.
-An EIP-7702 authorization signer and the account's operation validator can be different principals and MUST NOT be conflated.
-Factories MUST initialize the intended validator atomically with deployment.
-Initialization of a delegated account MUST be authorized by the delegating account's own key, not only by the contract that delivers it.
-An accepted delegation survives a revert of the initialization call.
-Changing initialization data changes the derived address; clients MUST query or reproduce the matching factory derivation.
+Both `createAccount` and `getAddress` take `(uint256 salt, address validator, bytes validatorData)` with an optional fourth argument, `address delegationManager`.
+The `CREATE2` address depends on the factory, salt, and proxy creation code, including the implementation address and encoded initializer.
+Omitting the trusted DelegationManager or passing the zero address selects `initialize`.
+A nonzero manager selects `initializeWithDelegationManager` and changes the predicted address.
+`getAddress` returns the address that `createAccount` uses for the same arguments.
+If the proxy already exists, `createAccount` returns its address without rerunning initialization.
 
-### Delegated Accounts
-
-An account delegated under EIP-7702 keeps its EOA key as an independent authority:
-
-- The EOA can send transactions to its own address, which the account accepts as self-calls, including module and trusted-executor changes.
-- Verifiers that recover an ECDSA signer accept the EOA key for the account address, while the account's `isValidSignature` routes only through installed validators.
-- Module storage is not cleared when the delegation changes; returning to the same delegate restores the earlier validators, executors, and sessions.
-
-Wallets MUST present the EOA key as full account authority, MUST NOT treat removal of a validator as revocation of that key, and MUST inspect existing module state before delegating to an account implementation.
+Each implementation binds to EntryPoint v0.8 or v0.9 at construction and exposes its address through `entryPoint()`.
+The proxy rejects `validateUserOp` calls from any other address.
+Changing the EntryPoint requires a UUPS upgrade authorized by the current EntryPoint or the account itself.
 
 ### Modules and Authority
 
-Use ERC-7579 module types: validator, executor, fallback, and hook.
-Installation and removal follow account-authorized lifecycle calls; module data is interpreted by that module's declared version.
-The reference counts installed validators and rejects removal of the last one.
-The inherited hooked account accepts at most one installed hook, so hook-based policies cannot be combined by installing several hooks.
-Consumers MUST verify installation before selecting a validator and MUST NOT treat a module address supplied by an application as account authority.
+OneAccount supports the ERC-7579 validator, executor, fallback, and hook module types.
+Only the configured EntryPoint or the account itself can call `installModule` or `uninstallModule`.
+The account rejects removal of the last validator and permits only one hook at a time.
+Only validators installed on the account can validate operations or messages.
 
-`executeFromExecutor` accepts either an installed executor or the explicitly configured trusted DelegationManager.
-The latter is an additional privileged path, not evidence that any delegation service is trusted.
-Changes to trusted executors, validators, hooks, delegates, and implementation versions require the corresponding account authorization.
-
-### Deviations from ERC-7579
-
-The reference differs from ERC-7579 as follows, and consumers MUST NOT assume the upstream behavior:
+The following differences from ERC-7579 affect integration.
 
 - `uninstallModule` completes even when the module's `onUninstall` call fails, whereas ERC-7579 requires a revert.
-- `executeFromExecutor` also accepts the trusted DelegationManager, which is not an installed executor; `isModuleInstalled` reports false for it, so clients MUST read `trustedDelegationManager()` to discover it.
-- `supportsExecutionMode` checks only the call type and execution type and ignores the mode selector and payload; static calls are not supported.
+- `executeFromExecutor` accepts installed executors and the address returned by `trustedDelegationManager()`. Setting the manager does not install it as a module.
+- `supportsExecutionMode` checks only the call type and execution type. It ignores the mode selector and payload.
 
 ### Execution Modes
 
-The inspected proxy profile supports single, batch, and delegatecall call types with default and try execution modes through its inherited implementation.
-OneAccount7702 rejects delegatecall in both capability discovery and execution.
-Clients MUST check `supportsExecutionMode` for the intended variant; module installation does not override this rejection.
-Default failure propagation and try-mode behavior MUST be disclosed to applications; a try-mode batch MUST NOT be presented as atomic execution.
+The first byte of the 32-byte mode selects the call type and the second determines how to handle a failed call.
+Append 30 zero bytes to each prefix in the table.
+
+| Call type | Default | Try |
+| --- | --- | --- |
+| Single | `0x0000` | `0x0001` |
+| Batch | `0x0100` | `0x0101` |
+| Delegatecall | `0xff00` | `0xff01` |
+
+`supportsExecutionMode` returns false for static calls (`0xfe`).
+In default mode, a failed call reverts the entire execution.
+In try mode, the account emits `ERC7579TryExecuteFail` for a failed call.
+In a batch, it continues with the remaining calls and retains earlier successes.
 Native value remains the account's obligation even when gas is sponsored.
 
 ### Nonce and Operation Signatures
 
 A conforming OneAccount MUST interpret the 32-byte operation nonce as `validatorAddress[20] || key[4] || sequence[8]` in big-endian order and validate the operation with that installed validator.
-Equivalently, the 192-bit EntryPoint nonce key is `(uint160(validator) << 32) | key`, with a 64-bit sequence supplied by EntryPoint.
-This is a OneAccount implementation choice, not a universal ERC-7579 encoding.
+For a `uint32` key, widen the address before shifting to preserve all 20 bytes.
+The 192-bit EntryPoint nonce key is `(uint192(uint160(validator)) << 32) | uint192(key)`.
+EntryPoint supplies the 64-bit sequence.
+This routing convention is specific to OneAccount.
 
-The operation signature contains the validator's signature bytes; it does not use the 20-byte message-signature prefix below.
+The operation signature contains only the validator's signature bytes.
 The selected installed validator receives the EntryPoint operation digest without an added personal-message prefix.
 Reading a nonce does not reserve it against another submission.
 
 ### Message Signatures
 
-Use `isValidSignature(bytes32,bytes)` and its success value by reference to ERC-1271.
-Only `0x1626ba7e` is successful verification; another value, malformed return, or failed call MUST NOT be accepted.
-Verification MUST use the account address and its current state, not merely recover a signer and compare it with an assumed owner.
-Consumers MUST NOT assume that a signature valid at one block remains valid after a validator or account configuration change.
+`isValidSignature(bytes32,bytes)` reads the envelope `validatorAddress[20] || validatorSignature`.
+The account MUST use the first 20 bytes as an unpadded validator address.
+It calls the installed validator's `isValidSignatureWithSender` with the caller, the supplied digest, and the remaining signature bytes.
+The validator defines the inner encoding and the account returns the validator's four-byte result.
+An envelope shorter than 20 bytes, an uninstalled validator, or a reverting validator call yields `0xffffffff`.
+Only a successful call returning an ABI-encoded `0x1626ba7e` indicates ERC-1271 validity at the queried state.
 
-A conforming OneAccount MUST accept application signatures of the form `validatorAddress[20] || validatorSignature` and pass the remaining bytes to that installed validator.
-The address is raw packed bytes without ABI padding.
-The reference account returns failure for an envelope shorter than 20 bytes, an uninstalled validator, or a reverting validator call.
-The validator defines its inner signature encoding; a 65-byte ECDSA signature is only one supported implementation choice, for which the complete envelope is 85 bytes.
-Applications MUST NOT strip, add twice, or replace the routing prefix after approval.
 The reference ECDSA validator verifies the supplied digest directly.
-The SDK's `signHash` produces the inner signature; `signMessage` hashes a personal message and adds the routing prefix.
-Token permit handling instead signs the token's typed-data digest and then adds the same prefix.
+Its 65-byte signature gives an 85-byte envelope.
+Personal messages and typed token approvals use the same routing prefix but require different digests.
 
-### Signed-Message Domains
+### Integration Guidance (Non-Normative)
 
-The consuming application MUST define the message purpose, chain, verifying contract, intended account, nonce or replay identifier, and expiry where applicable.
-[EIP-712](https://eips.ethereum.org/EIPS/eip-712) provides typed-data hashing and domain construction; replay state remains the application's responsibility.
-For an existing ERC-defined message, preserve that ERC's exact digest and fields unless signer and verifier have negotiated an extension below.
-A profile missing intended-account binding MUST NOT claim protection against replay across accounts sharing the same signer.
-Personal-message signatures, typed approvals, session authorizations, and UserOperation signatures are separate domains.
+Before deployment, call the intended factory's `getAddress` on the target chain with the same arguments planned for `createAccount`.
+For a deployed proxy, check its current implementation and `entryPoint()`.
+Use `isModuleInstalled` and `supportsExecutionMode` to check the selected validator and mode.
+Check `trustedDelegationManager()` separately when assessing execution authority.
+Wallets, bundlers, and paymasters need the same EntryPoint for a given operation.
+Bundlers can apply [ERC-7562](https://eips.ethereum.org/EIPS/eip-7562) mempool rules even when account validation succeeds.
+Wallets should make clear that a try-mode batch can succeed in part.
 
-[ERC-6492](https://eips.ethereum.org/EIPS/eip-6492) counterfactual verification and [ERC-7739](https://eips.ethereum.org/EIPS/eip-7739) defensive rehashing are optional profiles.
-Neither is implied by the baseline account envelope or established as implemented here.
-An extension MUST define how signers and verifiers negotiate it, how its encoding is distinguished, and how the underlying validator is selected.
-An undeployed address MUST NOT be accepted merely because an off-chain signer claims it will use a compatible account.
-Existing signatures MUST NOT be silently reinterpreted under a new extension.
-
-### Validation and Session Extensions
-
-Bundler acceptance requires the applicable [ERC-7562](https://eips.ethereum.org/EIPS/eip-7562) validation rules and supported EntryPoint behavior, in addition to contract-level validation.
-Module support alone does not prove that a validator is admissible in a public mempool.
-[ORC-41](orc-41.md) separately defines restricted session authority and its coverage limits.
+For message verification, preserve the complete envelope and call the intended account with the exact digest at the relevant block.
+Removing a validator or changing its signer can invalidate a previously accepted signature.
+[ORC-41](orc-41.md) covers additional restrictions on session authority.
 
 ## Rationale
 
-A variant matrix keeps one shared interface while exposing the delegated account's different authority and storage model.
-Explicit nonce routing avoids ambiguity between account operation signatures and application message signatures.
-Explicit message routing allows different validators to coexist without imposing a universal signature length, while digest rules stay with the consuming application.
+UserOperations carry a nonce that can identify the validator without changing its signature format.
+ERC-1271 messages lack that nonce, so the account reads the validator address from the signature itself.
+Each validator can then define its own signature length and encoding.
 
 ## Backwards Compatibility
 
-Existing account addresses, validators, and delegated EOAs are not migrated by publication.
-Consumers that assume a universal owner getter, identical delegatecall support, or a 65-byte account signature need explicit adaptation.
-An implementation upgrade that changes EntryPoint or routing must be treated as an integration change.
-Adding defensive rehashing or counterfactual support requires coordinated signer and verifier changes.
+Existing proxies retain their addresses and installed modules.
+If a UserOperation includes valid factory `initCode` for an already deployed proxy, EntryPoint v0.8 rejects it with `AA10`.
+EntryPoint v0.9 emits `IgnoredInitCode`, skips the factory call, and continues validation against the existing proxy.
+Consumers that assume a universal owner getter or a 65-byte account signature need explicit adaptation.
+An upgrade can change the expected EntryPoint or signature routing without changing the proxy address.
+
+[ERC-6492](https://eips.ethereum.org/EIPS/eip-6492) counterfactual verification and [ERC-7739](https://eips.ethereum.org/EIPS/eip-7739) defensive rehashing are outside the baseline envelope.
+Using either extension requires matching support for its encoding and verification rules on both sides.
 
 ## Test Cases
 
 | Case | Expected result |
 | --- | --- |
-| Factory and client use identical salt and initialization data | Predict the same account address. |
+| Call `getAddress` and `createAccount` on the same factory with identical arguments | Return the same proxy address. |
+| A caller other than the encoded ECDSA owner calls `createAccount` directly | Deploy the predicted proxy with the encoded owner. |
+| Omit the manager or pass the zero address with otherwise identical inputs | Predict the same address. |
 | Change validator initialization data | Derive the corresponding different deployment address. |
+| Repeat the original deployment after changing the trusted manager | Return the original proxy and preserve the updated manager. |
+| Middle call of a three-call batch reverts | Default mode rolls back the batch. Try mode reports the failure and runs the last call. |
 | Last installed validator is removed | Reject. |
 | Uninstalled executor without trusted-manager status | Reject. |
-| Delegatecall requested from OneAccount7702 | Report unsupported and reject execution. |
-| Validator address, key, and sequence encoded into nonce | Recover exactly the original three fields. |
+| Query delegatecall and static-call modes | Report support for both delegatecall modes and reject the static-call mode. |
+| Encode a validator with nonzero high bytes, key `0xffffffff`, and sequence zero | Recover all 20 address bytes, the full key, and sequence zero. |
 | Second hook installation | Reject. |
-| Query `isModuleInstalled` for the trusted DelegationManager | Return false; discover it through `trustedDelegationManager()`. |
-| Wallet and account EntryPoints differ | Reject preparation or submission. |
-| Installed ECDSA validator with 65-byte inner signature | Verify the 85-byte envelope against the intended digest. |
-| Envelope shorter than 20 bytes or uninstalled validator | Reject. |
-| Validator reverts or returns the wrong magic value | Reject. |
-| Validator is removed or its signer changes | Re-evaluate against current account state. |
-| Token permit is signed as a personal message instead | Do not accept it as the original typed approval. |
-| Application digest without account binding | Do not claim protection against replay across accounts. |
-| Counterfactual wrapper without an advertised verifier profile | Report unsupported verification. |
-
-These cases require factory, module, signature, and real EntryPoint tests; this Draft reports no new runtime run.
+| Configure a trusted DelegationManager without installing it as an executor | `isModuleInstalled` returns false for the executor role. `trustedDelegationManager()` returns the manager. |
+| Call `validateUserOp` from an address other than `entryPoint()` | Revert. |
+| Nonce selects a removed validator | Return signature validation failure. |
+| Installed ECDSA validator with a valid 65-byte inner signature | Return `0x1626ba7e` for the 85-byte envelope. |
+| ECDSA signature from a different key | Return `0xffffffff`. |
+| Envelope shorter than 20 bytes, removed validator, or reverting validator | Return `0xffffffff`. |
+| Validator returns `0x01020304` | Return `0x01020304` unchanged. ERC-1271 verification fails. |
 
 ## Reference Implementation
 
-References to `to-nexus/cross-account-contracts` and `to-nexus/one-account-sdk` are [internal verification sources](../README.md#verification-sources) and require access to the cited repositories.
-
-- [OneAccountBase](https://github.com/to-nexus/cross-account-contracts/blob/1da203bda9dc3f6cd53b74ef0b7b330c80f8833a/src/OneAccountBase.sol), [proxy implementation](https://github.com/to-nexus/cross-account-contracts/blob/1da203bda9dc3f6cd53b74ef0b7b330c80f8833a/src/OneAccount.sol), [factory](https://github.com/to-nexus/cross-account-contracts/blob/1da203bda9dc3f6cd53b74ef0b7b330c80f8833a/src/OneAccountFactory.sol), and [7702 variant](https://github.com/to-nexus/cross-account-contracts/blob/1da203bda9dc3f6cd53b74ef0b7b330c80f8833a/src/OneAccount7702.sol).
-- [ECDSA validator](https://github.com/to-nexus/cross-account-contracts/blob/1da203bda9dc3f6cd53b74ef0b7b330c80f8833a/src/modules/ECDSAValidator.sol).
-- [SDK account methods](https://github.com/to-nexus/one-account-sdk/blob/21b0565b21eb7d7ee2496049b981c4bbfbdb29c0/src/account/accountMethods.ts), [nonce encoding](https://github.com/to-nexus/one-account-sdk/blob/21b0565b21eb7d7ee2496049b981c4bbfbdb29c0/src/utils/userOp.ts), and [permit routing](https://github.com/to-nexus/one-account-sdk/blob/21b0565b21eb7d7ee2496049b981c4bbfbdb29c0/src/client/tokenPaymaster.ts).
-
-Inherited behavior, including the account's ERC-1271 dispatch, was inspected in the repository's OpenZeppelin 5.6.0 dependency selected by its remappings.
-Implementation checks and their scope are recorded in the separate [verification record](../assets/orc-40/verification.md).
+The [verification record](../assets/orc-40/verification.md) identifies the factory, proxy implementation, and ECDSA validator used for the checks.
 
 ## Implementation and Activation
 
-This proposal is intended for Final registration under [OIP-1's retrospective path](../OIPs/oip-1.md#documenting-existing-deployed-behavior); requirements that the referenced implementations do not meet must be implemented or moved to a separate proposal before then.
-Before that registration, publish supported implementation/factory/delegate addresses and code revisions for each EntryPoint variant.
-Validate module discovery, nonce routing, initialization, upgrade authorization, supported execution modes, and supported validator signature encodings with the intended bundler and at least one consuming application and permit token.
-Choose any optional signature extension through a separate compatibility review.
-The contracts are compiled for the Prague EVM target and use transient storage; on ONEchain they require the instructions enabled by [OIP-17](../OIPs/oip-17.md), and OneAccount7702 also requires OIP-29.
-The Draft deploys no account and does not establish production compatibility.
+[ZoneZero checks](../assets/orc-40/verification.md#zonezero-proxy) confirmed proxy creation and a successful UserOperation through EntryPoint v0.9.
+[Local tests](../assets/orc-40/verification.md#factory-and-entrypoint-behavior) cover existing proxies on both EntryPoint versions.
+Live v0.8 use and mainnet deployment remain unverified.
+This proposal schedules no deployment or upgrade.
 
 ## Security Considerations
 
 Executors, hooks, validators, and trusted managers can exercise significant account authority.
-Initialization races, mismatched EntryPoints, unsafe delegatecall, and upgrades can compromise that authority.
-Operation validation and successful simulation do not replace explicit user authorization for module and delegation changes.
-A validator prefix routes a request but does not prove its intended use.
-Applications must verify the exact account and digest at the state relevant to execution.
+Anyone with the deployment inputs can deploy the proxy before the wallet submits its first operation.
+Deployment alone does not prove owner approval.
+The predicted address alone does not establish the current implementation, installed modules, or trusted manager.
+Delegatecall targets can write account storage.
+Operation validation and successful simulation do not replace explicit user authorization for module changes or upgrades.
+
+The validator prefix selects a module and provides no replay protection.
+Accounts sharing a signer can accept the same signature if the digest omits the intended account.
+For new message formats, applications should bind the purpose, chain, verifying contract, and intended account, track used nonces, and enforce any expiry.
+For existing formats, preserve the specified fields and digest, including the [EIP-712](https://eips.ethereum.org/EIPS/eip-712) domain where applicable.
+An off-chain signature alone cannot establish the validation policy of an undeployed account.
 
 ## Copyright
 

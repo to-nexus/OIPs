@@ -11,7 +11,7 @@ Start a proposal with the [ORC template](../templates/orc-template.md).
 | Number | Title | Type | Status |
 | --- | --- | --- | --- |
 | [ORC-20](orc-20.md) | Fungible Token Standard | Standards Track | Final |
-| [ORC-40](orc-40.md) | Modular Smart Account Interoperability | Standards Track | Draft |
+| [ORC-40](orc-40.md) | Modular Smart Account Interoperability | Standards Track | Final |
 | [ORC-41](orc-41.md) | Session Permissions and Spending Policies | Standards Track | Draft |
 | [ORC-42](orc-42.md) | Signed Token Approvals | Standards Track | Draft |
 | [ORC-43](orc-43.md) | Token-Denominated Gas Payment | Standards Track | Draft |
@@ -24,3 +24,4 @@ Start a proposal with the [ORC template](../templates/orc-template.md).
 | [ORC-50](orc-50.md) | Soulbound Token Standard | Standards Track | Draft |
 | [ORC-51](orc-51.md) | AI Character Registry | Standards Track | Draft |
 | [ORC-52](orc-52.md) | Native Asset Vaults | Standards Track | Draft |
+| [ORC-63](orc-63.md) | OneAccount7702 Delegation and Initialization | Standards Track | Draft |
