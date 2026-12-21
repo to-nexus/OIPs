@@ -28,17 +28,18 @@ A single exchange bounds the work per session and lets validators restrict anony
 ### Session Establishment
 
 The reference server advertises its QUIC port in the `quic` entry of its Ethereum Node Record (ENR).
-The `qh` entry holds two 32-byte SHA-256 digests of DER-encoded TLS certificates, ordered current then next.
+The `qh` entry concatenates two 32-byte SHA-256 digests of DER-encoded TLS certificates, current then next.
 Clients using these hashes MUST authenticate the record for the intended node and match the server certificate against one of the two digests.
 
 1. Open a WebTransport session over HTTP/3 at `https://<host>:<port>/devp2p`.
-   Offer `"webtx/1"` as a quoted string in the CONNECT request's `WT-Available-Protocols` list.
+   Set the browser's `protocols` option to include `webtx/1` so the CONNECT request offers `"webtx/1"` in `WT-Available-Protocols`.
+   The reference server returns HTTP 400 if this header is absent or cannot be parsed as a list of strings.
 2. The server opens a bidirectional stream and writes one uncompressed RLP list of selected capability strings, without a frame header.
    It selects only protocols enabled for browsers, keeping the highest common version per name and sorting the selected strings.
-3. The client MUST check that the list contains `webtx/1` before submitting.
+3. The client MUST read the complete RLP list and check that it contains `webtx/1` before submitting.
    With the reference client's protocol set, offering `"eth/68", "webtx/1", "istanbul/100"` selects only `["webtx/1"]`.
 
-The server assigns a random 32-byte ID without a devp2p identity exchange, Hello, [OIP-12 Status](oip-12.md#status-handshake) or consensus messages.
+The server assigns a random 32-byte ID without a devp2p identity exchange, Hello, Status or consensus messages.
 Clients MUST select the network before signing because the capability list omits the chain ID, genesis hash and fork ID.
 
 ### Browser Admission
@@ -54,11 +55,12 @@ Static and trusted peer exceptions do not apply.
 
 A lookup error blocks browser access even when the [authenticated peer policy](oip-28.md#admission-decision) permits synchronization.
 A missing current header returns ineligible without error.
-Both checks share the [eligibility caches](oip-28.md#reference-timing).
-A node can remain eligible and refuse submissions during [OIP-56 maintenance](oip-56.md#rewards-and-peer-eligibility).
+Both checks can reuse [cached eligibility](oip-28.md#reference-timing) after the chain head changes.
+A node that remains eligible during maintenance still refuses browser submissions.
 
 ### Framing
 
+After the capability list, read frames from the same stream regardless of how the browser splits or combines reads.
 Each frame carries a one-byte code, a three-byte unsigned big-endian length and that many bytes of Snappy block data.
 Compress only the RLP payload.
 Both compressed and decompressed sizes MUST fit in 24 bits.
@@ -83,9 +85,9 @@ Reject an unexpected `TxResult`, a limit violation, a decoding failure or a time
 These cases receive no result.
 An empty list receives an empty list (`0xc0`).
 
-After decoding every item and repeating the admission check, pass the batch to the ordinary pool.
+If the second admission check succeeds, pass the entire decoded batch to the ordinary pool.
 Earlier items can affect later decisions, but a rejection cannot roll back an accepted item.
-This path skips [OIP-13 raw submission](oip-13.md#raw-submission-and-optional-sponsorship) and [OIP-16 sponsorship](oip-16.md#node-eligibility-and-submission).
+The node does not add a fee payer or request sponsorship.
 
 ### Transaction Results
 
@@ -121,7 +123,9 @@ The reference server sends a base protocol Disconnect frame (code `0x01`) when p
 | `DiscReadTimeout` | `0x0b` | Submission read timed out. |
 | `DiscSubprotocolError` | `0x10` | Any other nonzero result, including `1` and ordinary pool errors mapped to `7`. |
 
-Use `TxResult` to determine which transactions the node accepted, since one disconnect reason covers the entire batch.
+Use `TxResult` to determine which transactions the node accepted.
+Code `7` alone cannot distinguish a failed role check from a pool rejection.
+When present, the Disconnect frame distinguishes these cases for the batch.
 
 For non-LAN sources the reference server normally limits inbound attempts from one IP address to one per 30 seconds.
 It records a five-minute cooldown for `DiscProtocolError`, `DiscReadTimeout` and `DiscSubprotocolError`.
@@ -147,7 +151,7 @@ Let `W` be the 205 bytes of `raw_transaction` in the [OIP-2 fixture](../assets/o
 | Case | Expected bytes or outcome |
 | --- | --- |
 | Select only `webtx/1` | Unframed capability list `c88777656274782f31`. |
-| Submit `W` | The uncompressed list starts with `f8cfb8cd` followed by `W`, 209 bytes in total. |
+| Submit `W` | The uncompressed list is `f8cfb8cd` followed by `W`, 209 bytes in total. One valid frame is `100000d5d101f0d0f8cfb8cd` followed by `W`. |
 | Accept `W` | Result `c2c180`. One valid complete frame is `110000050308c2c180`. |
 | Submit `S` while `W` is already in the pool | Result `c2c101`. The original wrapper remains in the pool. |
 | Submit `[W, S]` with a funded sender and an unfunded payer to an empty pool | Result `c4c105c180`. The pool retains `S`. |
@@ -156,22 +160,20 @@ Let `W` be the 205 bytes of `raw_transaction` in the [OIP-2 fixture](../assets/o
 
 ## Reference Implementation
 
-The reference is go-cross development revision [1c8d07292](https://github.com/to-nexus/go-cross/commit/1c8d072921ba5b1b12e88857f20f2d95926fa9a3).
-
-- [WebTransport listener](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/p2p/quic.go), [capability selection](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/p2p/transport_quic.go) and [stream framing](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/p2p/quic/conn.go)
-- [Browser eligibility](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/eth/protocols/eth/permission.go) and [protocol registration and second check](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/eth/backend.go)
-- [Submission handler and result mapping](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/eth/protocols/webtx/webtx.go) and [transaction pool](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/core/txpool/txpool.go)
-
-The [verification record](../assets/oip-59/verification.md) covers the revision, test vectors, local WebTransport sessions and permission checks.
+The [go-cross development implementation](../assets/oip-59/verification.md#source-revisions) registers `webtx/1` for browser peers only.
+The verification record includes [Go tests](../assets/oip-59/verification.md#local-webtransport-checks) and a [browser example](../assets/oip-59/verification.md#browser-exchange).
 
 ## Implementation and Activation
 
-go-cross v1.5.0 lacks `webtx/1`.
-The development revision enables WebTransport through `ListenQUICAddr` or an explicit `--quic.port`, with zero selecting an available port.
+Local tests confirmed browser submission to a development node.
+Use on a live network, service or application remains unverified.
+This proposal schedules no network activation.
+
+The reference listener is off by default.
+Set `ListenQUICAddr` or pass `--quic.port` explicitly to enable it, with port zero selecting an available port.
 The default browser budget is 100 connections, with up to eight per non-LAN source IP, separate from `MaxPeers`.
 Setting `MaxBrowserPeers` to zero disables browser peers.
 Setting `MaxBrowserPeersPerIP` to zero removes only the per-IP count limit.
-This Draft schedules no network activation.
 
 ## Security Considerations
 

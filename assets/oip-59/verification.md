@@ -1,26 +1,28 @@
 # OIP-59 Implementation Verification
 
-Checks for [OIP-59](../../OIPs/oip-59.md) ran on 2026-12-17.
+Checks on 2026-12-21 compared [OIP-59](../../OIPs/oip-59.md) with a local go-cross development build.
+Both a Go client and Chrome submitted signed transactions to an isolated node.
+These checks establish local interoperability only.
 
 ## Source Revisions
 
-The checks used go-cross [1c8d07292](https://github.com/to-nexus/go-cross/commit/1c8d072921ba5b1b12e88857f20f2d95926fa9a3) on the local `feature/upstream-v1.17.11` branch.
-No local release tag or remote-tracking branch contained this commit at verification time.
-The source links identify the checked Git objects and may require access to that development history.
-[go-cross v1.5.0](https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9) has neither `eth/protocols/webtx` nor the WebTransport listener.
+The checks used go-cross `1c8d072921ba5b1b12e88857f20f2d95926fa9a3` from the local `feature/upstream-v1.17.11` branch.
+No local release tag or remote-tracking branch contained that revision at verification time.
+The checked [main and v1.5.0](https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9) and [dev](https://github.com/to-nexus/go-cross/commit/fa9f14e715f79df0f56ef8fc3272f2f32ba421bf) revisions lacked both `eth/protocols/webtx` and `p2p/quic.go`.
 
-| Sources at the development revision | Finding |
+| Source at the development revision | Finding |
 | --- | --- |
-| [Flags](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/cmd/utils/flags.go), [node defaults](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/node/defaults.go), [P2P configuration](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/p2p/config.go) and [server](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/p2p/server.go) | Explicit QUIC listener configuration, separate connection budgets, inbound attempt history and source-IP cooldown. |
-| [Certificates](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/p2p/quic/cert.go), [listener](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/p2p/quic.go), [transport](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/p2p/transport_quic.go) and [stream](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/p2p/quic/conn.go) | Certificate hashes in `qh`, unrestricted origin check, capability selection, random browser ID, unframed RLP handshake and Snappy frames. |
-| [Protocol filtering](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/p2p/protocol.go), [peer](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/p2p/peer.go) and [disconnect reasons](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/p2p/peer_error.go) | Browser sessions select browser-enabled handlers only. A normal handler return maps to `DiscQuitting`. |
-| [Handler setup](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/eth/handler.go), [permission checker](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/eth/protocols/eth/permission.go), [Istanbul backend](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/consensus/istanbul/backend/backend.go) and [eligibility cache](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/consensus/istanbul/engine/consensus.go) | The adapter queries the current header. A nil header yields `(false, nil)`. Snapshot members qualify directly. PoSA lookups for nonmembers can reuse a positive or negative result for one minute across heads. |
-| [Protocol registration](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/eth/backend.go) and [webtx handler](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/eth/protocols/webtx/webtx.go) | The first denial returns `DiscUselessPeer`. A denial at submission returns `ErrNotAccepted` for every item without calling the underlying pool. |
-| [Raw lists](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/rlp/raw.go), [transaction encoding](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/core/types/transaction.go), [pool](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/core/txpool/txpool.go) and [validation](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/core/txpool/validation.go) | The handler decodes all transactions before calling `Add(txs, false)`. The pool preserves input order when collecting errors from subpools. Type and fee payer checks still apply. |
+| `cmd/utils/flags.go`, `node/defaults.go`, `p2p/server.go` | QUIC requires an explicit listener. Browser peers have separate connection limits. Non-LAN attempts and penalties use the source IP. |
+| `p2p/quic/cert.go`, `p2p/quic.go` | The ENR includes current and next certificate hashes. The listener accepts any origin and parses the CONNECT header before upgrading. |
+| `p2p/transport_quic.go`, `p2p/quic/conn.go`, `p2p/protocol.go`, `p2p/peer.go` | Only browser-enabled protocols participate. The server sends an unframed RLP list, assigns a random ID and enables Snappy for subsequent frames. |
+| `eth/handler.go`, `eth/protocols/eth/permission.go` | The checker queries the local node's status at the current header. A missing header yields `(false, nil)`. A lookup error denies browser access. |
+| `consensus/istanbul/backend/backend.go`, `consensus/istanbul/engine/consensus.go` | Snapshot members qualify directly. For nonmembers the PoSA cache can reuse a positive or negative result by address for one minute across heads. |
+| `eth/backend.go`, `eth/protocols/webtx/webtx.go` | The handler checks eligibility before reading. Only a fully decoded batch reaches the second check. A late denial bypasses the pool and returns `ErrNotAccepted` for each item. |
+| `core/types/transaction.go`, `core/txpool/txpool.go`, `core/txpool/validation.go` | The ordinary pool checks the signed transaction and payer balance. `Add(txs, false)` returns errors in input order. |
 
-The [preceding handler](https://github.com/to-nexus/go-cross/blob/aa3bc8d01d8d204dee05658d92a5a9e3733f177a/eth/protocols/webtx/webtx.go) treated a submission-time policy refusal as an unmapped error, code `8`.
-Revision `1c8d07292` maps that refusal to `7` and exempts it from the longer cooldown.
-Ordinary pool errors with code `7` and already-known transactions still trigger the subprotocol error path.
+The preceding revision `aa3bc8d01` reported a submission-time policy refusal as code `8`.
+The tested revision reports `7` and exempts that refusal from the five-minute cooldown.
+Ordinary pool errors mapped to `7` and already-known transactions still trigger `DiscSubprotocolError`.
 
 ## Reference Tests
 
@@ -36,23 +38,39 @@ go test -mod=readonly -count=1 -v \
 All 13 top-level tests passed with Go 1.27.1 on darwin/arm64.
 The three QUIC tests passed unchanged with loopback access after the sandbox blocked UDP binding.
 
-| Tests | Coverage |
-| --- | --- |
-| Four [webtx tests](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/eth/protocols/webtx/webtx_test.go) | Successful and invalid transactions, wrapped payer errors and refusal without a penalty. |
-| [BrowserAllowed](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/eth/protocols/eth/permission_test.go) and [BrowserTxPoolRechecksRole](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/eth/handler_permission_test.go) | Absent checker, nonvalidator, validator, failed lookup and role change before insertion. |
-| [Backend eligibility](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/consensus/istanbul/backend/backend_test.go) and [contract queries](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/consensus/istanbul/engine/consensus_test.go) | Snapshot membership, unknown address, missing snapshot, direct StakeHub result and fallback lookups. |
-| Five [P2P tests](https://github.com/to-nexus/go-cross/blob/1c8d072921ba5b1b12e88857f20f2d95926fa9a3/p2p/quic_test.go) | Listener, ENR entries, browser capability filtering, synthetic identity and disconnects that warrant a cooldown. |
+The tests cover submission and result mapping, both browser access checks, Istanbul eligibility, QUIC transport, synthetic identity and cooldown selection.
 
 ## Local WebTransport Checks
 
-A temporary Go test started a go-cross node with discovery and outbound dialing disabled on `127.0.0.1`.
-It used a fresh synthetic genesis with chain ID `612055`, Adventure enabled at genesis, a funded sender and no Istanbul permission checker.
-A Go WebTransport client checked the server certificate against the first digest in `qh` and opened a new session for each case.
+Run the [Go overlay](webtx_test.go) from the OIPs repository root with `GO_CROSS` pointing to the development source tree above.
+It uses the existing [OIP-2 vector](../oip-2/fee-delegation.json) and requires loopback UDP.
+The command runs both the WebTransport and in-process tests without changing the source tree.
+
+```sh
+(
+  set -eu
+  base="$PWD/assets"
+  export OIP2_VECTOR="$base/oip-2/fee-delegation.json"
+  cd "$GO_CROSS"
+  overlay=$(mktemp)
+  trap 'rm -f "$overlay"' EXIT
+  printf '{"Replace":{"%s/eth/oip59_test.go":"%s/oip-59/webtx_test.go"}}\n' \
+    "$PWD" "$base" > "$overlay"
+  go test -mod=readonly -race -count=1 -v -overlay="$overlay" ./eth -run '^TestOIP59_'
+)
+```
+
+`TestOIP59_WebTransport` starts a node on `127.0.0.1` with discovery and outbound dialing disabled.
+It uses a synthetic genesis with chain ID `612055`, Adventure enabled at genesis, a funded sender and no Istanbul permission checker.
+The Go client pins the first digest in `qh`.
+CONNECT requests without `WT-Available-Protocols` or with a numeric member (`42`) both returned HTTP 400.
 Offering `"eth/68", "webtx/1", "istanbul/100"` selected only `webtx/1`.
 
-All nine cases passed with the [OIP-2 wrapper `W` and sender transaction `S`](../oip-2/fee-delegation.json).
-The first seven used a funded payer and the last two a fresh node with no payer funds.
-Disconnect values are reason codes.
+All nine exchanges below passed in fresh sessions.
+The first seven used one node with a funded payer.
+The last two used a fresh node with no payer funds.
+`W` is the signed wrapper and `S` is the signed sender transaction from the vector.
+The last column shows the reason in the Disconnect frame.
 
 | Submission | Observed result payload and pool state | Disconnect |
 | --- | --- | --- |
@@ -66,9 +84,53 @@ Disconnect values are reason codes.
 | `[W]` with no payer funds | `c2c105`. The pool had no entry at the shared hash. | `0x10` |
 | `[W, S]` with no payer funds | `c4c105c180`. The pool held exactly `S` at the shared hash. | `0x10` |
 
+### Browser Exchange
+
+A separate check used headless Chrome 159.0.8154.108 with a fresh profile and a page served from loopback.
+On a fresh funded node, use its loopback port, the 64 bytes of `qh` as a `Uint8Array` and the fixture's `raw_transaction` string as `W`.
+This example uses a single Snappy literal and fixed lengths specific to the test vector.
+The reader preserves any bytes following the current message.
+
+```js
+async function check(port, qh, W) {
+  const session = new WebTransport("https://127.0.0.1:" + port + "/devp2p", {
+    protocols: ["eth/68", "webtx/1", "istanbul/100"],
+    serverCertificateHashes: [qh.slice(0, 32), qh.slice(32)].map(value => ({
+      algorithm: "sha-256", value
+    }))
+  })
+  try {
+    await session.ready
+    const { value: stream } = await session.incomingBidirectionalStreams.getReader().read()
+    const reader = stream.readable.getReader()
+    let buffered = ""
+    async function expect(hex) {
+      while (buffered.length < hex.length) {
+        const { value, done } = await reader.read()
+        if (done) throw Error("Unexpected end of stream")
+        buffered += value.toHex()
+      }
+      if (!buffered.startsWith(hex)) throw Error("Unexpected bytes " + buffered)
+      buffered = buffered.slice(hex.length)
+    }
+    await expect("c88777656274782f31")
+    const request = Uint8Array.fromHex("100000d5d101f0d0f8cfb8cd" + W.slice(2))
+    await stream.writable.getWriter().write(request)
+    await expect("110000050308c2c180")
+    await expect("010000040204c108")
+  } finally {
+    session.close()
+  }
+}
+```
+
+Chrome received the selected capability, the success result and the `0x08` disconnect in order.
+The node retained the signed wrapper under the shared hash.
+The browser check used a temporary harness separate from the Go overlay.
+
 ## In-Process Protocol Checks
 
-A separate temporary test exercised the handler from `Ethereum.Protocols()` over `p2p.MsgPipe` with a controlled local eligibility checker and a recording pool.
+`TestOIP59_Submit` exercises the handler returned by `Ethereum.Protocols()` over `p2p.MsgPipe` with a controlled eligibility checker and a recording pool.
 All eleven cases passed.
 
 - Initial eligibility and an initial lookup error each returned `DiscUselessPeer` before reading a submission.
@@ -80,7 +142,9 @@ All eleven cases passed.
 
 ## Verification Limits
 
-The reference command excludes both temporary Go overlay suites.
+The Go overlay passed with the race detector enabled.
 The size checks measure protocol decoding independently of the pool's per-transaction limits.
-The loopback tests used a Go client and synthetic state without live validator transitions, block production or propagation.
-Browser APIs, public endpoints, non-LAN throttling, certificate rotation and cache expiry were not exercised end to end.
+The browser used a signed fixture and a fixed frame prefix. It did not test wallet signing or a general-purpose encoder.
+The tests used synthetic state without live validator transitions, block production or propagation.
+They did not exercise public endpoints, non-LAN throttling, certificate rotation or cache expiry end to end.
+Use of `webtx/1` on a live network, service or application remains unverified.
