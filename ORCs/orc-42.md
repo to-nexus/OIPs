@@ -1,7 +1,7 @@
 ---
 orc: 42
 title: Signed Token Approvals
-description: Explicit permit profiles for EOA and smart-account token owners on ONEchain.
+description: Signed allowances for externally owned accounts and contract wallets on ONEchain.
 author: ONEchain Contributors
 status: Draft
 type: Standards Track
@@ -13,107 +13,119 @@ requires: 20, 40
 
 ## Abstract
 
-This proposal extends [ORC-20](orc-20.md) with explicitly identified signed-approval profiles.
-It distinguishes [ERC-2612](https://eips.ethereum.org/EIPS/eip-2612) from [ERC-7597](https://eips.ethereum.org/EIPS/eip-7597), and defines the integration checks needed by ONEchain wallets and token paymasters.
+This proposal extends [ORC-20](orc-20.md) with two signed approval interfaces.
+It specifies how a token verifies a permit from an externally owned account (EOA) or a contract wallet and how both interfaces share the owner's nonce.
 
 ## Motivation
 
-A token exposing one permit selector cannot automatically accept another selector or a smart-account signature.
-Wallets need to discover the supported profile before requesting approval, and users need to see the exact spending authority being granted.
+A wallet needs to know which signature format a token accepts before it asks the owner to sign.
+A valid contract signature is useful only when the token calls the owner's verification method.
 
 ## Specification
 
-### Profiles and Compatibility
+### Permit Interfaces
 
-Conforming tokens MUST satisfy ORC-20 and declare which of the following profiles they implement.
-Unchanged behavior is adopted from the referenced ERC; this Draft does not redefine its selectors.
+An ORC-42 token MUST satisfy ORC-20, implement at least one of the following interfaces, and declare which it supports.
+Both `permit` overloads take `address owner`, `address spender`, `uint256 value`, and `uint256 deadline` as their first four arguments.
 
-| Profile | Signature arguments | Intended owner support |
-| --- | --- | --- |
-| ERC-2612 | `uint8 v, bytes32 r, bytes32 s` | EOA verification defined by that ERC. |
-| ERC-7597 | `bytes signature` | EOA and [ERC-1271](https://eips.ethereum.org/EIPS/eip-1271) contract verification. |
+| Profile | Selector | Remaining arguments | Verification |
+| --- | --- | --- | --- |
+| [ERC-2612](https://eips.ethereum.org/EIPS/eip-2612) | `0xd505accf` | `uint8 v, bytes32 r, bytes32 s` | Recover the owner's ECDSA address. |
+| [ERC-7597](https://eips.ethereum.org/EIPS/eip-7597) | `0x9fd5a6cf` | `bytes signature` | Verify `abi.encodePacked(r, s, v)` for an EOA or call [ERC-1271](https://eips.ethereum.org/EIPS/eip-1271) for a contract owner. |
 
-At least one profile MUST be identified; supporting both is optional.
-A deployment advertising smart-account permits MUST implement the byte-signature profile and actually invoke the owner's contract verification path.
-Both overloads MUST use and increment the same `nonces(owner)` value, as ERC-7597 requires, so a signed approval cannot be applied twice through different selectors.
-ERC-7597 was Draft when consulted; deployments MUST pin the adopted revision.
+Both profiles expose `nonces(address)` returning `uint256` and `DOMAIN_SEPARATOR()` returning `bytes32`.
 
-### Signed Authority
+Contract-wallet permits require the byte-signature interface.
+For a contract owner, the token MUST pass the permit digest and the complete signature to the owner's `isValidSignature(bytes32,bytes)`.
+The signature is valid only if the call succeeds and returns the ABI-encoded value `0x1626ba7e`.
 
-The signed approval binds owner, spender, raw token amount, current owner nonce, and deadline through the token's [EIP-712](https://eips.ethereum.org/EIPS/eip-712) domain.
-Conforming tokens MUST include `chainId` and `verifyingContract` in that domain and MUST expose it through [ERC-5267](https://eips.ethereum.org/EIPS/eip-5267) `eip712Domain()`.
-Applications MUST rebuild the domain separator from those fields, compare it with `DOMAIN_SEPARATOR()`, and verify the owner and trusted spender before signing.
-Wallets MUST display the amount that will actually be signed; an estimated gas charge is not the approved allowance.
-An expired, invalid, or consumed approval MUST revert without changing the allowance or nonce.
-Permit execution changes an allowance; it does not transfer tokens, reserve payment capacity, or provide native gas.
+### Signed Data and State Changes
 
-### OneAccount Signature Routing
+Both interfaces verify signatures over the same [EIP-712](https://eips.ethereum.org/EIPS/eip-712) type.
 
-For the byte-signature profile, smart-account owners MUST use the message-signature envelope of [ORC-40](orc-40.md).
-The account verifies the token's typed-data digest, and integrations MUST NOT add a personal-message prefix.
-A defensive-rehash profile such as [ERC-7739](https://eips.ethereum.org/EIPS/eip-7739) MAY be used when both the account and the verifier support it, as described in ORC-40.
-Validator signatures can have different lengths; the complete envelope MUST NOT be restricted to 65 bytes.
-For an owner with an [OIP-29 delegation](../OIPs/oip-29.md), ERC-2612 verification recovers the EOA key.
-An ERC-7597 verifier that checks code size sees the 23-byte indicator and calls the account's ERC-1271 path.
-Applications MUST NOT assume that a signature valid under one profile is valid under the other for such an owner.
-Deploying or initializing an account before verification remains a separate requirement; this baseline does not include counterfactual verification.
+```text
+Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)
+```
 
-### Discovery and Fallback
+The token MUST include the chain ID and its own address as `chainId` and `verifyingContract` in the domain.
+Its [ERC-5267](https://eips.ethereum.org/EIPS/eip-5267) `eip712Domain()` fields MUST describe the separator returned by `DOMAIN_SEPARATOR()`.
+The digest is `keccak256(0x1901 || DOMAIN_SEPARATOR() || hashStruct(permit))`.
+The token reads the current `nonces(owner)` when constructing the digest.
 
-Wallets MUST select the overload from a published deployment profile that names the token, chain, supported permit profiles, and EIP-712 domain, or from a verified ABI and tested behavior.
-There is no new ERC-165 identifier, and a token name or the existence of `nonces()` alone proves no permit profile.
-If permit is unavailable, request an explicit `approve` transaction or an account batch according to [ORC-43](orc-43.md).
-A stale nonce requires a new approval decision and signature; clients MUST NOT silently increase an amount, change a spender, or reuse another chain's domain.
+Any caller can submit the permit.
+The owner MUST be nonzero, the signature MUST be valid for the digest, and `block.timestamp` MUST be at most `deadline`.
+Success replaces `allowance(owner, spender)` with the signed value in raw token units, increments the owner's nonce once, and emits `Approval(owner, spender, value)`.
+An invalid, expired, or consumed permit MUST revert without changing the nonce or allowance.
+
+A token that implements both interfaces MUST share one nonce sequence per owner across the two selectors.
+Consuming a permit through either selector invalidates the same signed approval through both.
+
+### OneAccount Signatures
+
+For an initialized OneAccount proxy, the signed `owner` is the proxy address.
+The signature uses the [ORC-40](orc-40.md) envelope `validatorAddress[20] || validatorSignature`.
+The installed ECDSA validator verifies the permit digest directly, without a personal-message prefix.
+Its 65-byte signature produces an 85-byte envelope.
+Other validators can use different lengths.
+Counterfactual verification and defensive rehashing are outside this profile.
+
+### Integration Guidance (Non-Normative)
+
+Confirm the supported selector and owner type using the deployment's documented interface and tested behavior.
+The presence of `nonces(address)` alone cannot identify a permit profile.
+Rebuild the separator from the published domain fields, check the chain and token address, and stop if the separator differs from `DOMAIN_SEPARATOR()`.
+
+Show the owner, spender, exact allowance, and deadline before signing.
+A buffered approval can exceed the estimated gas charge.
+If the nonce changes, request a fresh signature.
+If the token lacks a compatible permit, offer a separate `approve` call with explicit consent.
 
 ## Rationale
 
-Separate profiles preserve existing ERC-2612 callers while making smart-account support explicit.
-Routing is shared with other OneAccount messages, but each signature retains its own purpose and digest.
+Both interfaces authorize the same allowance change.
+A shared nonce prevents a second submission through a different selector.
+The byte-signature interface lets the owner contract choose its validator and signature encoding.
 
 ## Backwards Compatibility
 
-ORC-20 tokens do not automatically gain permit support.
-The inspected bridge token exposes ERC-2612, whereas the inspected paymaster calls ERC-7597.
-Connecting those components requires a compatible token implementation or an approval fallback; byte packing cannot convert one selector into the other.
+Existing ORC-20 tokens can continue to use `approve`.
+The byte-signature call used by the token paymaster cannot be sent to a token that exposes only ERC-2612.
+A pre-operation charge needs sufficient allowance or a compatible permit before account execution.
+
+An [OIP-29](../OIPs/oip-29.md) delegation preserves the EOA key and installs a 23-byte code indicator.
+A byte-signature verifier that checks code length calls ERC-1271 for that address, while ERC-2612 still recovers the EOA signer.
+The two paths can recognize different signers.
 
 ## Test Cases
 
 | Case | Expected result |
 | --- | --- |
-| Valid EOA permit on the declared profile | Set allowance, consume the owner nonce, and emit the upstream approval event. |
-| Change spender, chain, token, amount, or nonce | Signature verification fails. |
-| `DOMAIN_SEPARATOR()` differs from the separator rebuilt from `eip712Domain()` | Refuse to sign. |
-| Submit after the deadline or reuse a consumed nonce | Reject without changing approval state. |
-| Both overloads enabled; replay through the other selector | Reject after the shared nonce is consumed. |
-| Valid variable-length validator signature | Route it without imposing a 65-byte account envelope. |
-| ERC-2612-only token selected for byte-signature sponsorship | Select an explicit fallback or report incompatibility. |
-
-These are required verification cases, not a report of passing contract tests.
+| Valid permit submitted by a third party at the deadline | Replace the allowance, increment the nonce once, and emit `Approval`. Token balances stay unchanged. |
+| Change the spender, amount, chain ID, or verifying contract | Revert and preserve the allowance and nonce. |
+| Submit after the deadline or repeat a consumed permit | Revert and preserve the allowance and nonce. |
+| Use the other selector after one succeeds on a dual-interface token | Reject the consumed approval in either order. |
+| Submit the complete OneAccount ECDSA envelope to a compatible token | Verify the digest through the proxy and set the proxy's allowance. |
+| Omit the validator prefix or sign a personal message instead | Reject the OneAccount permit. |
 
 ## Reference Implementation
 
-References to `to-nexus/one-account-sdk` and `to-nexus/one-paymaster-contracts` are [internal verification sources](../README.md#verification-sources) and require access to the cited repositories.
-
-- [Bridge token interface](https://github.com/to-nexus/bridge-contracts/blob/b6be3278ae793ce448a29bec1a9bff005438792b/src/token/ICrossMintableERC20.sol) and [implementation](https://github.com/to-nexus/bridge-contracts/blob/b6be3278ae793ce448a29bec1a9bff005438792b/src/token/CrossMintableERC20V2.sol) expose the existing ERC-2612 path.
-- [TokenPaymaster](https://github.com/to-nexus/one-paymaster-contracts/blob/18b7fbd60f4dfd7202ed7d5459fb2b20469a3676/src/TokenPaymaster.sol) calls the byte-signature permit in pre-operation payment mode.
-- [SDK authorization handling](https://github.com/to-nexus/one-account-sdk/blob/21b0565b21eb7d7ee2496049b981c4bbfbdb29c0/src/client/tokenPaymaster.ts) validates request fields, adds rounded-up 1% approval headroom, and prefixes the validator address.
-
-These are integration starting points, not evidence that the combined profile is implemented end to end.
-Implementation checks and their scope are recorded in the separate [verification record](../assets/orc-42/verification.md).
+The [verification record](../assets/orc-42/verification.md#source-revisions) identifies the ERC-7597 draft revision, contract sources, and test configurations.
 
 ## Implementation and Activation
 
-This Draft activates no contract change.
-This proposal is intended for Final registration under [OIP-1's retrospective path](../OIPs/oip-1.md#documenting-existing-deployed-behavior); requirements that the referenced implementations do not meet must be implemented or moved to a separate proposal before then.
-Before that registration, select the supported token implementations, verify both overloads and contract-owner signatures, and record account initialization and fallback behavior.
-Pin the adopted upstream revisions and consumer versions; deployed compatibility remains unverified.
+[Local forks](../assets/orc-42/verification.md#deployed-token-forks) confirmed ERC-2612 approvals on mainnet USDTx and GHUBx and ZoneZero ONEUSD.
+All three rejected the tested byte-signature calls.
+[Local integration tests](../assets/orc-42/verification.md#oneaccount-and-paymaster) exercised ERC-7597 with a test token, OneAccount, and TokenPaymaster.
+Live use of a signed permit remains unverified.
+This proposal schedules no token upgrade or network activation.
 
 ## Security Considerations
 
-Permit messages authorize spending and can be submitted by another party.
-A routing prefix is not replay protection; the signed domain and owner binding must be checked.
-Unlimited or buffered allowances can outlive the intended operation, and a permit may be consumed even if a later action fails.
-Contract signature validity can change when the owner's validator configuration changes.
+A permit changes spending authority and moves no tokens by itself.
+The deadline limits when the permit can be submitted.
+An allowance established before the deadline can persist after it expires or after a later operation fails.
+A change to the owner's validator configuration can invalidate an outstanding signature.
+A validator prefix alone provides no replay protection.
 
 ## Copyright
 
