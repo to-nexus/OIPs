@@ -20,7 +20,7 @@ The draft specifies how to evaluate both algorithms before ONEchain selects addr
 ## Motivation
 
 Smart accounts need a predictable way to verify post-quantum signatures within a transaction's gas budget.
-The proposed OneAccount pilot would use ML-DSA-65 alongside ECDSA.
+The proposed OneAccount pilot in [ORC-62](../ORCs/orc-62.md) would use ML-DSA-65 alongside ECDSA.
 SLH-DSA-SHA2-128s offers a stateless hash-based alternative with a different balance of key size, signature size, and verification cost.
 Clients need to agree on the exact bytes being verified, the cost of rejecting bad inputs, and the result a contract can safely accept.
 

@@ -152,13 +152,13 @@ Verify synchronization and checkpoint consumers across both transitions.
 
 ### Follow-up proposals
 
-The roadmap comes first in the drafting order.
-The remaining positions below reserve no proposal numbers.
+This roadmap comes first in the drafting order.
+The order of the remaining candidates does not reserve proposal numbers.
 
-| Order | Candidate | Type | Scope and dependencies |
+| Order | Proposal | Type | Scope and dependencies |
 | --- | --- | --- | --- |
-| 2 | Post-Quantum Signature Verification Precompiles | Core OIP | Verification and metering based on the Phase 0 inventory and Phase 1 benchmarks. |
-| 3 | Post-Quantum Smart Account Validator | ORC | Hybrid authorization, recovery, and sponsorship using the Phase 1 interface and ORC-40. |
+| 2 | [OIP-61](oip-61.md) Post-Quantum Signature Verification Precompiles | Core OIP | Verification and metering based on the Phase 0 inventory and Phase 1 benchmarks. |
+| 3 | [ORC-62](../ORCs/orc-62.md) Post-Quantum Smart Account Validator | ORC | Hybrid authorization, recovery, and sponsorship using the Phase 1 interface and ORC-40. |
 | 4 | Hybrid Post-Quantum P2P Key Exchange | Networking OIP | RLPx negotiation and downgrade handling based on the transport inventory. |
 | 5 | Frame Transactions for ONEchain | Core OIP | Frame validity, payment, and replay in coordination with the EOA migration rules. |
 | 6 | Quantum-Resistant EOA Migration | Core OIP | Opt-in retirement across OIP-29, both OIP-2 roles, contract signatures, and frames. |
