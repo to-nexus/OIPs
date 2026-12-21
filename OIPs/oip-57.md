@@ -3,7 +3,7 @@ oip: 57
 title: Delegation Pool Staking and Reward Accounting
 description: How the delegation pool credits native stake, allocates rewards and settles withdrawals, transfers and penalties.
 author: ONEchain Contributors
-status: Draft
+status: Final
 type: Standards Track
 category: Core
 created: 2026-12-17
@@ -36,7 +36,7 @@ Read all values at the same block in integer wei.
 | `getUnbondingInfo(account)` | `getUnbondingInfo` | Ordered payout amounts and maturity timestamps. |
 | `totalStaked()` or `totalSupply()` | `getTotalStaked` | Sum `S` of all staked balances, excluding unbonding payouts and uncompounded rewards. |
 
-Only `B` counts for [OIP-55 registration](oip-55.md#registration), [OIP-22 election power](oip-22.md#activation-and-state-inputs), [OIP-56 release from jail](oip-56.md#jail-and-release) and [OIP-28 peer eligibility](oip-28.md#identity-and-eligibility).
+Only `B` counts toward the stake requirements for validator registration, election, release from jail and peer eligibility.
 
 ### Callers and Deposits
 
@@ -50,7 +50,7 @@ The pool checks its immediate caller and authorizes StakeHub (`0x1002`) independ
 | `distributeReward` | The configured `rewardDistributor`, initially RewardHub at `0x1003` |
 | `slash` | StakeHub only |
 
-StakeHub requires an unpaused contract and a caller outside the blacklist.
+StakeHub's user-facing staking operations require an unpaused contract and a caller outside the blacklist.
 `stake()` credits the caller and `stakeFor(account)` credits the designated account.
 Both require `msg.value >= minStake`.
 The designated account must also be outside the blacklist.
@@ -72,7 +72,8 @@ allocated = ceil(delta * S / P)
 dust      = Q - allocated
 ```
 
-Add `dust` to `undistributedRewards`, retaining any fraction that could fund a later payout.
+Add only `dust` to `undistributedRewards`.
+Rounding down individual accounts' rewards does not increase this counter.
 The owner may sweep the counter to ProtocolReserve as unpaid rewards and reset it to zero.
 
 Compute earned rewards from the stored amount `R` and last paid index `J`.
@@ -86,8 +87,9 @@ Checkpoint an account before changing its stake so its new balance earns only su
 
 ### Transition to PoSA
 
-The pool activates PoSA when `A != 0` and `block.number >= A`, independently of [OIP-22](oip-22.md#activation-and-state-inputs).
-Until activation the owner can set `A` to a future height.
+Let `A` be the pool's `posaActivation()` height.
+The pool activates PoSA when `A != 0` and `block.number >= A`, independently of council selection.
+The owner can set `A` to a future height only before activation.
 
 Initialize `lastRewardBlock` to `startBlock - 1` if the start block is in the future, otherwise to the initialization block.
 For a pool update at height `h`, let `L` be the previous `lastRewardBlock`.
@@ -100,7 +102,7 @@ For a pool update at height `h`, let `L` be the previous `lastRewardBlock`.
    Skip a zero request and revert on an incomplete withdrawal.
    Advance `lastRewardBlock` to `h` and allocate the amount received through the reward index.
 
-The initial rate is `9.5129376 * 10^18` wei per block.
+The initial pre-activation rate is `9.5129376 * 10^18` wei per block.
 The owner can set a rate up to `100 * 10^18` wei per block.
 A rate change updates the pool before storing the new rate.
 Before activation, `previewEarned` includes an estimate for pending blocks when supply is positive.
@@ -108,7 +110,7 @@ From activation it returns `earned`, even if the next state update still needs t
 
 ### Block Reward Settlement
 
-Under [OIP-25](oip-25.md), RewardHub passes scheduled reward `W` and commission `C`, which includes tip `T` sent as call value.
+[RewardHub](oip-25.md) passes scheduled reward `W` and commission `C`, which includes tip `T` sent as call value.
 RewardHub skips the call when `W + T == 0`.
 
 Settle outstanding pre-activation rewards first, then apply these steps in order.
@@ -116,14 +118,14 @@ Settle outstanding pre-activation rewards first, then apply these steps in order
 1. If PoSA is inactive or `S == 0`, send `T` to ProtocolReserve as unpaid and return failure without drawing `W`.
 2. Withdraw positive `W` from CrossReserve.
    If `W + T == 0` or `C > W + T`, send the available total to ProtocolReserve as unpaid and return failure.
-3. Allocate `Q = W + T - C` through the index before crediting commission.
-   For positive `C`, checkpoint the beneficiary at the new index and credit `C` as stake, or send `C` to ProtocolReserve as unpaid for a zero beneficiary.
-   Zero commission requires no checkpoint.
+3. For a zero beneficiary, send any positive `C` to ProtocolReserve as unpaid.
+4. Allocate `Q = W + T - C` through the index.
+   If both `C` and the beneficiary are nonzero, checkpoint the beneficiary at the new index and credit `C` as stake.
    Return success.
 
 Return `(pooled, commissionPaid, unpaid, success)`.
 On success the first three values sum to `W + T`, including rounding dust in `pooled`.
-[OIP-25](oip-25.md#pool-settlement-in-v2012) covers reverts and malformed results.
+If the pool reverts or returns undecodable data, RewardHub rolls back the call and retains the tip.
 
 ### Unbonding, Cancellation and Claim
 
@@ -131,7 +133,7 @@ On success the first three values sum to `W + T`, including rounding dust in `po
 Require `0 < x <= B` and room for another request.
 Read each parameter from StakeHub, falling back to the router if StakeHub has no code or the call reverts.
 
-| Parameter | StakeHub v2.0.12 default | Setter range |
+| Parameter | StakeHub default | Setter range |
 | --- | --- | --- |
 | `maxUnbondingCount` | 10 requests | 1 to 100. A returned zero disables the pool's count check. |
 | `unbondingPeriod` | 14 days | Positive, up to 30 days. |
@@ -152,8 +154,9 @@ A jail failure reverts the withdrawal.
 - **Before maturity**, `cancelUnstake(index, expectedAmount, expectedUnbondTime)` requires an exact match at the current index.
   Remove the request and redeposit the entire payout under the deposit checkpoint rules.
   Jail status stays unchanged.
-- **At or after maturity**, `claimUnstake` pays all matured requests in one transfer.
-  StakeHub defaults a missing or zero recipient to the caller and checks the recipient against the blacklist.
+- **At or after maturity**, `claimUnstake` pays all matured requests in one transfer without updating the reward index.
+  The no-argument call passes the caller as recipient.
+  StakeHub checks the supplied recipient against the blacklist before replacing a zero address with the caller.
   Revert for an empty queue, no matured request or a failed transfer.
 
 Both operations preserve the relative order of remaining requests.
@@ -164,7 +167,8 @@ Both operations preserve the relative order of remaining requests.
 Explicit compounding requires active PoSA and a positive reward after checkpointing.
 Clear the reward and redeposit it as stake.
 
-The longer `compoundFor` overload can assign up to the full reward as commission.
+Both `compoundFor` overloads record the supplied `executor` in the event and authorize the immediate caller.
+The longer overload can assign up to the full reward as commission.
 Deposit the remainder for the account.
 For a positive commission, require a nonzero beneficiary and checkpoint it before crediting its stake.
 The pool returns the gross reward.
@@ -175,11 +179,12 @@ The pool returns the gross reward.
 | `StakeHub.transferStake(recipient, amount)` | The nonzero `stakeTransferAccount` must be the caller or recipient. The recipient must be outside the blacklist. A registered, unrevoked sender must retain `minValidatorStake` or the call reverts. |
 | Pool `stakeTransferor` | Reject senders with a nonzero `StakeHub.getValidatorAddress`, even after revocation. |
 
+Setting either transfer address to zero disables only its own path.
 Require distinct nonzero accounts and update the pool.
-Checkpoint the sender, compound any sender reward, then checkpoint the recipient.
+Checkpoint the sender, compound any sender reward into both `B` and `S`, then checkpoint the recipient.
 Before PoSA a positive reward reverts the transfer and zero requires no compounding.
 Resolve `type(uint256).max` to the full post-compounding balance.
-Move a positive amount up to that balance, preserving `S` and the unbonding queues.
+Move a positive amount up to that balance, preserving the post-compounding `S` and both unbonding queues.
 Return the reward compounded, which may differ from the transfer amount.
 
 ### Slashing
@@ -201,9 +206,13 @@ Matching the stored payout and time on cancellation protects callers when a slas
 
 ## Backwards Compatibility
 
-The [OIP-21 Breakpoint initialization](oip-21.md) supplies a pool address without selecting its implementation.
-The pool source at `373dfdd` used a different dust calculation, allowed the router to slash and lacked `cancelUnbonding`, `transferStake` and `compoundFor`.
-Use the ABI and accounting rules of the implementation active at the queried block.
+The [Breakpoint initialization](oip-21.md) supplies a pool address without selecting its implementation.
+Use the pool and StakeHub implementations active at the queried block.
+
+At mainnet block 52,350,400, the pool computed `allocated` as `floor(I_new * S / P) - floor(I_old * S / P)`.
+Only StakeHub and the router could call `compoundFor`.
+Transfers required an explicit amount, with no designated StakeHub transfer account or operator exclusion on the separate pool path.
+StakeHub still enforced the minimum stake for unrevoked validators.
 
 ## Test Cases
 
@@ -223,24 +232,26 @@ Shorten the period before the second request so it matures first.
 At its maturity, a slash of 85 takes 30 staked, the first 40 and 15 from the second request.
 The account can claim the remaining 15 immediately.
 
+For rounding, distribute 2 wei twice to a single staker with 1.5 ONE and no intervening checkpoint.
+Each allocation raises the index by 1 and adds zero dust.
+The staker earns 1 wei after the first allocation and 3 wei in total after the second.
+
 ## Reference Implementation
 
-References to `to-nexus/cross-contracts` are [internal verification sources](../README.md#verification-sources) and require repository access.
-
-- [DelegationPool](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/DelegationPool.sol) and [StakeHub](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/StakeHub.sol)
-- [Delegated restaking and commission checks](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/utils/RestakeManager.sol)
-- [RewardHub](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/RewardHub.sol), [CrossReserve](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/CrossReserve.sol) and [ProtocolReserve](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/ProtocolReserve.sol)
-- [Breakpoint initialization](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/contracts/upgrade.go) and [client reward calls](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/consensus.go)
-
-The [verification record](../assets/oip-57/verification.md) includes release tests and additional accounting examples.
+The [reference implementations](../assets/oip-57/verification.md#source-revisions) are the ZoneZero pool and system contracts with go-cross v1.5.0.
+The [accounting tests](../assets/oip-57/verification.md#additional-accounting-checks) reproduce the examples above.
 
 ## Implementation and Activation
 
-This Draft describes cross-contracts v2.0.12 alongside the system calls in go-cross v1.5.0.
-It schedules no network upgrade.
-[OIP-25](oip-25.md#implementation-and-activation) records the earlier pool implementation and its activation on mainnet and ZoneZero.
-At ZoneZero block 48,127,083, the [pool runtime](../assets/oip-26/verification.md#contract-versions) matched both `2b51dea` and v2.0.12.
-Verify the pool address, implementation, activation height, reward distributor and reserve permissions at the execution block before applying these rules to a network.
+OIP-57 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
+The [ZoneZero pool](../assets/oip-57/verification.md#deployed-contracts) began rounding up each allocation and accepting `type(uint256).max` for full transfers at block 44,747,824.
+StakeHub added its designated transfer account check at block 44,747,849.
+[Archived transactions](../assets/oip-57/verification.md#accounting-on-chain) show deposits and delegated restaking before block reward settlement.
+At block 48,373,287 the StakeHub transfer path was disabled and the pool had a separate transferor.
+
+At the sampled heights, both networks allowed 100 outstanding requests per account, with a three-hour wait on ZoneZero and 14 days on mainnet.
+Activation of the later rules on mainnet remains unverified.
+This registration schedules no upgrade.
 
 ## Security Considerations
 
