@@ -3,7 +3,7 @@ oip: 58
 title: Istanbul Validator Suspension RPC
 description: An administrative RPC sets or clears validator maintenance by signing a StakeHub transaction with the local node key.
 author: ONEchain Contributors
-status: Draft
+status: Final
 type: Standards Track
 category: Interface
 created: 2026-12-17
@@ -14,8 +14,8 @@ requires: 14, 19, 55, 56
 
 ## Abstract
 
-`admin_suspendIstanbulValidator` sets, changes or clears an [OIP-56](oip-56.md) maintenance window.
-The node signs a StakeHub transaction with its local key and returns the hash after successful inclusion.
+`admin_suspendIstanbulValidator` sets, changes or clears a validator's maintenance window.
+The node signs a StakeHub transaction with its local key and returns the hash once the transaction succeeds on the canonical chain.
 
 ## Motivation
 
@@ -30,9 +30,9 @@ The node key also signs system transactions, so the RPC must distinguish a nonce
 admin_suspendIstanbulValidator(endTime) -> transactionHash
 ```
 
-The `admin` method takes one positional argument.
-`endTime` MUST be an unsigned JSON integer in Unix seconds from `0` through `2^64 - 1`.
-Reject missing or extra arguments, `null`, strings, fractions and out-of-range values with `-32602`.
+Callers MUST supply one positional argument, an unsigned JSON integer in Unix seconds from `0` through `2^64 - 1`.
+Missing or extra arguments, strings, fractions and out-of-range values return `-32602`.
+[Older clients](#backwards-compatibility) can interpret `null` as a request to clear maintenance.
 
 This request sets a deadline if executed before `2000000000`.
 
@@ -66,8 +66,8 @@ The address must be the operator's current validator address and must be able to
 | Gas and fees | Estimate gas against the latest block and use the node's fee defaults |
 | Signature | Sign for the local chain ID with the node key |
 
-Submit through the ordinary transaction pool.
-After London, the dynamic-fee transaction falls outside [OIP-19](oip-19.md#classification) even when signed by the block producer.
+After London, the node submits a dynamic-fee transaction (`0x02`) through the transaction pool.
+[OIP-19](oip-19.md#classification) classifies it as an ordinary transaction even when the block producer signs it.
 
 ### Execution Time
 
@@ -82,21 +82,23 @@ A delayed transaction can therefore clear the suspension it was meant to extend.
 ### Inclusion and Retry
 
 Subscribe to chain heads before sending.
-The reference client allows three submissions in total under one 30-second deadline, subject to earlier caller cancellation.
+Allow up to three attempts under one 30-second deadline, subject to earlier caller cancellation.
 
-1. Fill, sign and submit.
-   Continue on a nonce-too-low error and stop on any other submission error.
+1. Fill the fee fields, estimate gas, sign and submit the transaction.
+   On acceptance or a nonce-too-low error, proceed to step 2.
+   Stop on any other error.
 2. Read chain state before looking up the signed hash on the canonical chain.
    If present, check the receipt at its transaction index.
    Return the hash only for a successful receipt.
    A missing or failed receipt ends the call.
 3. If the hash is absent and the chain nonce exceeds the signed nonce, another transaction took that nonce.
-   Read a fresh chain nonce and repeat step 1 with unchanged calldata, failing on the third conflict.
-4. Otherwise wait for a new head and repeat step 2.
+   After the third conflict, return an error.
+   Otherwise read a fresh chain nonce and repeat step 1 with unchanged calldata.
+4. If the hash is absent and the chain nonce is at most the signed nonce, wait for a new head and repeat step 2.
    Stop on cancellation or timeout.
 
 Pool eviction alone never triggers a retry.
-A retry may return a different hash.
+Only the hash of the successful attempt appears in `result`.
 
 ### Errors
 
@@ -122,21 +124,26 @@ A failed receipt remains a failure even when replay cannot reconstruct the reaso
 
 ### Operator Checks
 
-After inclusion, confirm the deadline and suspension flag with `getValidatorSuspendInfo(operator)`.
-Compare `istanbul_nodeAddress` with the latest `istanbul_getValidators` snapshot under [OIP-14](oip-14.md#istanbul-inspection-methods).
-Keep signing while the snapshot assigns [OIP-56 duties](oip-56.md#council-updates-and-signing-duties) to the key.
+After inclusion, read the deadline and suspension flag with `getValidatorSuspendInfo(operator)` on StakeHub.
+Compare `istanbul_nodeAddress` with the latest [`istanbul_getValidators` snapshot](oip-14.md#istanbul-inspection-methods).
+Keep signing while the key remains in that snapshot.
 
 ## Rationale
 
 A receipt confirms execution beyond pool acceptance.
 A system transaction can consume a nonce while the pool still holds the original request.
-Retrying with the chain nonce and original deadline preserves the requested window.
+Using the chain nonce avoids relying on a stale pool entry.
+Keeping the original deadline prevents a retry from extending the requested window.
 
 ## Backwards Compatibility
 
-go-cross v1.4.2 added this `admin` method without changing [OIP-14](oip-14.md).
-Code at the proxy alone cannot establish support for `suspendByValidator`.
-The [OIP-21 Breakpoint installation](oip-21.md) lacks that entry point.
+go-cross v1.4.2 added the method to `admin`.
+In v1.4.2 and v1.4.3, `"params":[null]` decodes to zero and can submit a signed transaction that clears maintenance.
+In v1.5.0 the same input returns `-32602` before signing.
+An omitted argument fails on all three versions.
+
+The [Breakpoint installation](oip-21.md) lacks `suspendByValidator`.
+Both StakeHub and ValidatorSet must support the maintenance call even when code is already present at the proxy.
 
 ## Test Cases
 
@@ -149,6 +156,7 @@ With `endTime = 2000000000`, the signed transaction must carry exactly these 36 
 | Case | Expected result |
 | --- | --- |
 | Supply `"0x77359400"` instead of the integer | Reject with `-32602` before signing. |
+| Pass `[null]` during maintenance | The older decoder submits a clear. The v1.5.0 decoder rejects the request and leaves the deadline unchanged. |
 | Current validator submits `2^48` with other checks satisfied | The RPC accepts the integer and estimation reports a checked-cast revert. |
 | Node address has no operator mapping | Estimation returns code `3` and `data` equal to `0x5926e0c3` for `ValidatorNotExists()`. Nothing enters the pool. |
 | Another transaction takes nonce 0, then the retry with nonce 1 succeeds | Preserve calldata and return the second hash. |
@@ -158,18 +166,20 @@ With `endTime = 2000000000`, the signed transaction must carry exactly these 36 
 
 ## Reference Implementation
 
-References to `to-nexus/cross-contracts` are [internal verification sources](../README.md#verification-sources) and require repository access.
-
-- [Admin RPC and retry loop](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/eth/api_admin.go), [namespace registration](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/eth/backend.go) and [console binding](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/internal/web3ext/web3ext.go)
-- [Transaction defaults](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/internal/ethapi/transaction_args.go) and [submission](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/internal/ethapi/api.go)
-- [StakeHub binding](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/contracts/latest/stake_hub.go) and [StakeHub v2.0.12](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/StakeHub.sol)
-
-The [verification record](../assets/oip-58/verification.md) covers the release boundary, RPC responses and local execution checks.
+The [reference implementations](../assets/oip-58/verification.md#release-boundary) are go-cross v1.4.3 and v1.5.0.
+The [local RPC tests](../assets/oip-58/verification.md#local-rpc-checks) exercise the node's registered method over IPC.
 
 ## Implementation and Activation
 
-The go-cross v1.5.0 method requires an enabled administrative endpoint, funds at the node address and a compatible StakeHub.
-No network upgrade is scheduled.
+OIP-58 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
+The [archive endpoints](../assets/oip-58/verification.md#network-support) reported go-cross v1.4.3.
+On ZoneZero, simulated requests succeeded at block 44,747,899 after the ValidatorSet upgrade.
+[Validator transactions](../assets/oip-58/verification.md#validator-transactions) later set, extended and cleared maintenance using the RPC's transaction format.
+The submitting tool is unknown.
+
+Mainnet StakeHub still lacked the entry point at block 52,350,400.
+Access to the method depends on local `admin` configuration.
+This registration schedules no upgrade.
 
 ## Security Considerations
 
