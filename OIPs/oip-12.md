@@ -86,7 +86,8 @@ Block-numbered forks at block `0` and timestamp-scheduled forks at or before the
 `terminalTotalDifficulty` and the block-numbered Istanbul `transitions` overrides are not fork activation fields and do not affect the fork identifier.
 
 As a result, a ONEchain fork scheduled after genesis changes the fork identifier at its activation.
-After that point, peers whose identifiers do not announce the fork are rejected by the EIP-2124 filter.
+After that point, the EIP-2124 filter rejects a peer with the preceding checksum if it omits the expected next activation or announces a different value.
+When several forks share a timestamp, the identifier cannot distinguish which of their rules a peer implements.
 A fork activated at or before genesis, such as Adventure in the reference presets, does not appear in the identifier.
 
 ### Block Propagation
@@ -213,7 +214,8 @@ Before blob transactions are admitted on a network, every client on that network
 
 ### Fork Identifiers
 
-The following identifiers were computed with the reference client's fork identifier implementation and default network configurations.
+These vectors use the [original reference presets](#reference-implementation), before the later fork timestamps were configured.
+See the [BreakpointBravo vectors](../assets/oip-37/verification.md#fork-identifiers) for the shared Bravo and Osaka timestamp.
 
 | Network | Genesis hash | Genesis time | Initial identifier | After the next scheduled fork |
 | --- | --- | --- | --- | --- |
