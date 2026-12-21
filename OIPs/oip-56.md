@@ -3,7 +3,7 @@ oip: 56
 title: Validator Lifecycle and Maintenance
 description: How suspension, jail and revocation affect validator activity, council membership and signing duties.
 author: ONEchain Contributors
-status: Draft
+status: Final
 type: Standards Track
 category: Core
 created: 2026-12-17
@@ -14,15 +14,18 @@ requires: 22, 25, 26, 28, 55
 
 ## Abstract
 
-StakeHub and ValidatorSet enforce different checks on suspension, jail and revocation.
-This proposal defines how each transition affects election power, council membership and signing duties.
+StakeHub determines election power, ValidatorSet tracks council membership and the consensus snapshot assigns signing duties.
+Suspension, jail and revocation can change these at different times.
 
 ## Motivation
 
-A suspended validator may still have to sign, while one returning from maintenance may need reelection.
-Operators need to know when they can stop signing and when to resume.
+Starting maintenance removes election power immediately.
+Operators need to know when they can stop signing and whether their node will return automatically.
 
 ## Specification
+
+These rules describe the [ZoneZero contracts](../assets/oip-56/verification.md#deployed-contracts) at block 48,373,287.
+[Backwards Compatibility](#backwards-compatibility) covers other versions.
 
 ### Activity and Membership
 
@@ -53,7 +56,7 @@ Use `getValidatorJailInfo`, `getValidatorSuspendInfo` and `getValidatorRevokeInf
 
 ### Last Active Validator
 
-Use the state immediately before the transition.
+Check both contracts immediately before the transition.
 
 - `H = StakeHub.getActiveValidatorCount()` counts active operators regardless of stake.
 - `L` is true if the current address is active in ValidatorSet and `ValidatorSet.hasActiveValidators(2)` is false.
@@ -65,7 +68,8 @@ Use the state immediately before the transition.
 | Rotate the validator address or signer under OIP-55 | `L` |
 
 Revocation checks `H` even for an already suspended operator.
-Shortening, extending or clearing an existing suspension skips both checks.
+Changing an effective deadline or clearing maintenance skips both checks.
+Setting a future deadline after expiry starts a new suspension.
 
 ### Maintenance
 
@@ -74,7 +78,7 @@ Both entry points require an unpaused StakeHub, a caller outside the blacklist a
 | Caller | Entry point |
 | --- | --- |
 | Operator | `suspend(uint256 endTime)`. A validator manager can forward this call, `unjail` and `revokeValidator` through the operator's ValidatorAccount. |
-| Current validator address | `suspendByValidator(uint256 endTime)`, including via [OIP-58](oip-58.md) `admin_suspendIstanbulValidator` signed by the node key. Old address mappings grant no authority. |
+| Current validator address | `suspendByValidator(uint256 endTime)`. A previous address loses this authority on rotation. |
 
 If `endTime > t`, store the new deadline as a checked `uint48`.
 For `endTime <= t`, store zero to clear maintenance immediately.
@@ -82,6 +86,7 @@ For `endTime <= t`, store zero to clear maintenance immediately.
 For every change, including a clear, StakeHub calls `ValidatorSet.suspend` with the current address and stored deadline and emits `ValidatorSuspended`.
 ValidatorSet records the deadline even for nonmembers and preserves the active flag.
 A nonzero deadline `T` remains effective at `t == T` and expires automatically at `t > T`.
+Expiry leaves the stored timestamp intact.
 
 ### Jail and Release
 
@@ -96,7 +101,7 @@ The following operations request jail.
 | ValidatorSlash calls `penalizeOffline` for a mapped, unrevoked operator | `t + offlineJailDuration` |
 
 A failed jail check reverts the triggering withdrawal, blacklist addition or penalty call.
-A [stake transfer under OIP-57](oip-57.md#compounding-and-transfers) that would leave a registered, unrevoked sender below the minimum instead reverts with `NotEnoughAmount`.
+An otherwise valid `transferStake` that would leave an unrevoked validator below the minimum reverts with `NotEnoughAmount` without requesting jail.
 
 Only ValidatorSlash can call `penalizeOffline`.
 StakeHub slashes the pool before checking jail eligibility.
@@ -106,7 +111,7 @@ Jail persists until the registered, unrevoked operator calls `unjail()`.
 StakeHub must be unpaused and the operator outside the blacklist.
 Require `jailUntil != 0`, `t >= jailUntil` and at least `minValidatorStake`.
 Clear only `jailUntil` and emit `ValidatorUnjailed`.
-[OIP-57 cancellation](oip-57.md#unbonding-cancellation-and-claim) can restore stake but cannot release the operator.
+Restoring stake alone leaves the operator jailed.
 
 ### Revocation
 
@@ -117,27 +122,36 @@ An offline report against a previously mapped address can still trigger a pool s
 
 ### Council Updates and Signing Duties
 
-The [OIP-22 election](oip-22.md#council-algorithm) rejects an empty selection.
-At a coincident epoch and council transition, the header reflects this parent-state election even if the installed result changes during execution.
+The [OIP-22 election](oip-22.md#council-algorithm) selects winners from the parent state.
+At a coincident epoch and council transition, the header publishes those winners even if execution changes the installed council.
 
-1. `ValidatorSet.updateValidators` requires nonempty arrays of equal length, nonzero addresses and 48-byte keys.
-   Sort pairs by address, skip duplicates and omit suspended winners without backfilling seats.
-2. Deactivation clears the active flag and records the block number even for nonmembers.
-   Keep winners deactivated in this block inactive.
-3. If no winner can serve, emit `ValidatorSetUpdateDeferred` and preserve membership and all earlier state changes.
-   Otherwise install the remaining pairs, activate those without same-block deactivation and emit `ValidatorsUpdated`.
+Deactivation clears the address's active flag and records the block number even for nonmembers.
+The system call to `ValidatorSet.updateValidators` applies the following rules.
 
-When maintenance ends, a retained member with a valid active flag and signer key resumes immediately.
-An omitted or deactivated member needs reelection and successful activation.
+1. Require nonempty arrays of equal length, nonzero addresses and 48-byte keys.
+   Sort pairs by ascending address, skip duplicates and omit suspended winners without backfilling seats.
+2. If every winner is suspended or was deactivated in this block, emit `ValidatorSetUpdateDeferred`.
+   Preserve the existing membership and earlier state changes.
+3. Otherwise replace the council with the remaining pairs.
+   Activate each member unless it was deactivated in this block, then emit `ValidatorsUpdated`.
+
+When maintenance ends, a retained member with its active flag set and a valid signer key immediately reappears in `getActiveValidators()`.
+An omitted or deactivated member needs reelection and activation.
+The outgoing snapshot authorizes the epoch block, and the new snapshot applies to its child.
 Operators MUST keep signing while their address and key remain in the consensus snapshot.
 
 ### Rewards and Peer Eligibility
 
-| Check | Effect of suspension |
-| --- | --- |
-| [OIP-25 rewards](oip-25.md) | `validatorToRewardOperator` preserves commission and tip. It returns zero for unknown, revoked, jailed or blacklisted operators. `validatorToActiveOperator` also excludes suspended operators. |
-| [OIP-28 peers](oip-28.md#identity-and-eligibility) | For snapshot nonmembers, StakeHub v2.0.12 checks the current address, blacklist and minimum stake. Suspension, jail or revocation alone does not disqualify the address. |
-| [OIP-59 browser submissions](oip-59.md#browser-admission) | An eligible node continues to refuse anonymous submissions during maintenance. |
+Under [OIP-25](oip-25.md#producer-eligibility-during-maintenance), RewardHub calls `validatorToActiveOperator` for the producer address.
+It receives zero for an unknown address or a suspended, jailed, revoked or blacklisted operator.
+On successful pool settlement, the commission and tip then go to ProtocolReserve as unpaid rewards.
+
+The [v2.0.12 release](oip-25.md#pool-settlement-in-v2012) changes this lookup to `validatorToRewardOperator`.
+Suspension alone preserves commission and tip in that release.
+Jail, revocation and blacklisting still prevent payment.
+
+For [OIP-28 peer admission](oip-28.md#identity-and-eligibility) outside the snapshot, StakeHub checks the current address, blacklist and minimum stake.
+Suspension, jail or revocation alone does not disqualify the address.
 
 ## Rationale
 
@@ -147,10 +161,14 @@ Checking both active counts protects the sole serving member even when other ope
 
 ## Backwards Compatibility
 
-At the [OIP-21 Breakpoint installation](oip-21.md), `suspend` deactivates the address and clearing the deadline cannot restore it.
-RewardHub uses `validatorToActiveOperator` and ValidatorSlash propagates penalty failures.
-The [v2.0.8 and v2.0.10 checks](oip-26.md#penalties-and-recovery) show an intermediate rule that keeps the count at the threshold after a failed penalty.
-Apply synchronized deadlines and deferred penalties only where the installed contracts support them.
+| Contract version | Behavior |
+| --- | --- |
+| Breakpoint and v2.0.8 | `suspend` deactivates the address. Clearing the deadline cannot restore it. The validator address cannot call `suspendByValidator`. |
+| v2.0.10 | Both entry points synchronize deadlines. A council update retains suspended incumbents whose active flag is set, even when omitted from the election. |
+| v2.0.11 | Council replacement filters suspended winners and defers an update with no usable winner. ValidatorSlash supports [pending penalties](oip-26.md#pending-penalties). |
+
+StakeHub and ValidatorSet upgrade independently.
+A StakeHub that forwards deadlines requires a ValidatorSet that supports `suspend(address,uint48)`.
 
 ## Test Cases
 
@@ -162,24 +180,23 @@ Apply synchronized deadlines and deferred penalties only where the installed con
 | Suspended operator is blacklisted, then removed from the blacklist | Status changes from `4` to `0` to `3`. Unjailing during maintenance restores `4`. |
 | A council update omits a suspended winner | Expiry restores candidate power if sufficiently staked. The omitted address still needs election. |
 | Every winner is suspended or deactivated in the update block | Defer replacement and retain earlier changes. |
-| A suspended producer becomes jailed | The reward lookup changes from its operator to zero. |
+| A suspended validator produces a block before the next epoch | The reward beneficiary is zero even though the snapshot still authorizes the producer. |
 
 ## Reference Implementation
 
-References to `to-nexus/cross-contracts` are [internal verification sources](../README.md#verification-sources) and require repository access.
-
-- [StakeHub lifecycle and status views](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/StakeHub.sol) and [ValidatorAccount forwarding](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/utils/ValidatorAccount.sol)
-- [ValidatorSet membership and updates](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/ValidatorSet.sol)
-- [Offline penalties](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/ValidatorSlash.sol) and [reward distribution](https://github.com/to-nexus/cross-contracts/blob/180efbbbf54838097759aa245c21b1a15451bfa9/src/RewardHub.sol)
-- [Council selection and header verification](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/consensus.go) and [snapshot updates](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/backend/engine.go)
-
-The [verification record](../assets/oip-56/verification.md) includes the release tests and additional transition checks.
+The [reference implementations](../assets/oip-56/verification.md#source-revisions) are the ZoneZero system contracts and go-cross v1.5.0.
+The [fork tests](../assets/oip-56/verification.md#additional-transition-checks) exercise the deployed proxies across upgrades.
 
 ## Implementation and Activation
 
-This Draft covers cross-contracts v2.0.12 and go-cross v1.5.0.
-At ZoneZero block 48,127,083, [ValidatorSet and ValidatorSlash](../assets/oip-26/verification.md#contract-versions) matched v2.0.12, while StakeHub matched `2b51dea`.
-Deployment of the full v2.0.12 profile remains unverified and no upgrade is scheduled.
+OIP-56 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
+On ZoneZero, [both maintenance calls](../assets/oip-56/verification.md#upgrade-boundaries) succeeded in simulations at block 44,747,899 after the ValidatorSet upgrade.
+The ValidatorSet upgrade at block 46,914,698 changed how council updates handle suspended members.
+[Archived transactions](../assets/oip-56/verification.md#maintenance-on-zonezero) show both operator and validator requests and a suspended producer still signing.
+
+Mainnet block 52,350,400 still used the v2.0.8 rules.
+Mainnet activation of synchronized maintenance and deployment of the v2.0.12 reward change remain unverified.
+This registration schedules no upgrade.
 
 ## Security Considerations
 
