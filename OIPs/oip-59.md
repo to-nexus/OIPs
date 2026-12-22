@@ -53,7 +53,7 @@ Static and trusted peer exceptions do not apply.
 | Permission checker absent or local node ineligible | Read one submission. | Pass the batch to the pool. |
 | Local node eligible or lookup returns an error | Disconnect with `DiscUselessPeer` and no result. | Return code `7` for every item and leave the pool untouched. |
 
-A lookup error blocks browser access even when the [authenticated peer policy](oip-28.md#admission-decision) permits synchronization.
+A lookup error blocks browser access even when the authenticated peer policy permits synchronization.
 A missing current header returns ineligible without error.
 Both checks can reuse [cached eligibility](oip-28.md#reference-timing) after the chain head changes.
 A node that remains eligible during maintenance still refuses browser submissions.
@@ -102,7 +102,7 @@ Each holds only a canonical RLP unsigned integer, with zero encoded as `0x80`.
 | 3 | Invalid fee | Tip above fee cap, oversized cap or tip, or underpriced replacement. |
 | 4 | Gas price too low | The transaction fails the minimum price check (`ErrTxGasPriceTooLow`). |
 | 5 | Insufficient funds | Insufficient sender or fee payer balance, or negative value. |
-| 6 | Invalid gas limit | Gas exceeds a limit or falls below intrinsic gas or the [calldata gas floor](oip-30.md). |
+| 6 | Invalid gas limit | Gas exceeds a limit or falls below intrinsic gas or the [OIP-30 calldata gas floor](oip-30.md). |
 | 7 | Pool or policy rejection | Pool capacity, `ErrUnderpriced`, account restrictions, blob conversion queue errors or a failed second admission check. |
 | 8 | Other transaction error | Invalid signature, unsupported type at pool admission or another unmapped error. |
 
@@ -161,19 +161,23 @@ Let `W` be the 205 bytes of `raw_transaction` in the [OIP-2 fixture](../assets/o
 ## Reference Implementation
 
 The [go-cross development implementation](../assets/oip-59/verification.md#source-revisions) registers `webtx/1` for browser peers only.
-The verification record includes [Go tests](../assets/oip-59/verification.md#local-webtransport-checks) and a [browser example](../assets/oip-59/verification.md#browser-exchange).
+The [browser example](../assets/oip-59/verification.md#browser-exchange) shows the exchange with a local node.
 
 ## Implementation and Activation
 
-Local tests confirmed browser submission to a development node.
+A Go client and Chrome each submitted signed transactions to an isolated development node.
 Use on a live network, service or application remains unverified.
 This proposal schedules no network activation.
 
 The reference listener is off by default.
-Set `ListenQUICAddr` or pass `--quic.port` explicitly to enable it, with port zero selecting an available port.
-The default browser budget is 100 connections, with up to eight per non-LAN source IP, separate from `MaxPeers`.
-Setting `MaxBrowserPeers` to zero disables browser peers.
-Setting `MaxBrowserPeersPerIP` to zero removes only the per-IP count limit.
+Set `ListenQUICAddr` or pass `--quic.port` to enable it.
+Port zero selects an available port.
+Browser connection limits are separate from `MaxPeers`.
+
+| Setting | Default | Effect of zero |
+| --- | --- | --- |
+| `MaxBrowserPeers` | 100 connections | Disable browser peers. |
+| `MaxBrowserPeersPerIP` | 8 connections per non-LAN source IP | Remove only the per-IP count limit. |
 
 ## Security Considerations
 

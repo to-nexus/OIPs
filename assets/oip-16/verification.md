@@ -17,6 +17,10 @@ The service checkout was detached at an older revision, so its default-branch sn
 The local `origin/master` revision `d7318268aa1de25cb71b64037be658bc6fefc15d` differs from the chosen service baseline only by a production SQL migration.
 No deployed release or remote branch freshness was established by these local snapshots.
 
+- [Node service client and cached eligibility checks](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/internal/ethapi/gasabs/client.go).
+- [Service RPC handlers, policy, simulation, and signing](https://github.com/to-nexus/gasabs/blob/f5e0af72bf0ce283015974011783df62f57dd8a0/internal/gasabs/api.go).
+- [Destination method and approval-spender filtering](https://github.com/to-nexus/gasabs/blob/f5e0af72bf0ce283015974011783df62f57dd8a0/internal/gasabs/filter/filter.go).
+
 ## Existing Tests
 
 The following commands passed against the service baseline:

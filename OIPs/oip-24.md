@@ -41,7 +41,7 @@ For mainnet's first PoSA block (34,808,968, chain ID 612055), the payload is `0x
 Store the 96-byte compressed BLS signature in `randomReveal`, the sixth element of the Istanbul extra data.
 
 Resolve the header's `coinbase` in the parent snapshot.
-The outgoing set authorizes an [epoch block](oip-22.md#periods-and-epochs), including its reveal.
+The outgoing set authorizes an [OIP-22 epoch block](oip-22.md#periods-and-epochs), including its reveal.
 Reject an unauthorized proposer, a missing or invalid key, a malformed signature or a signature that fails verification over the payload under the [OIP-23 ciphersuite](oip-23.md#commit-verification).
 
 ### Digest Construction
@@ -60,7 +60,7 @@ Select the 16-byte prefix for the current block.
 | Block | Prefix |
 | --- | --- |
 | Before BreakpointBravo | `0x43726f737320497374616e62756c2e20` |
-| From [BreakpointBravo](oip-35.md#activation) | `0x43726f737320497374616e62756c2e32` |
+| From BreakpointBravo ([OIP-35](oip-35.md#activation)) | `0x43726f737320497374616e62756c2e32` |
 
 The first PoSA block uses its parent's tail even when the parent used ECDSA.
 A prefix change leaves the mixing rule intact.
@@ -94,7 +94,6 @@ The [verification record](../assets/oip-24/verification.md) includes [archived v
 
 ## Implementation and Activation
 
-OIP-24 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 [Header and opcode checks](../assets/oip-24/verification.md#archive-checks) confirmed the following transitions.
 
 | Network | Last ECDSA reveal | First BLS reveal | First version 2 digest |
@@ -103,7 +102,6 @@ OIP-24 records existing behavior under [OIP-1's retrospective registration proce
 | ZoneZero | 29,365,581 | 29,365,582 | 44,834,406 |
 
 Deployed client versions remain unverified.
-Registration schedules no new activation.
 
 ## Security Considerations
 
@@ -113,7 +111,7 @@ The variable-length fields can yield the [same payload for different block and c
 Reveals, commit seals and registration proofs share the same BLS domain tag and rely on their message encodings for separation.
 
 [Initial keys](../assets/oip-24/verification.md#signer-registration) come from the network configuration.
-StakeHub checks [proof of possession](oip-55.md#bls-proof-of-possession) on subsequent registrations and key changes.
+StakeHub checks the [OIP-55 proof of possession](oip-55.md#bls-proof-of-possession) on subsequent registrations and key changes.
 Only the active snapshot grants signing authority.
 
 ## Copyright

@@ -3,6 +3,13 @@
 The original [OIP-15](../../OIPs/oip-15.md) checks used [go-cross revision 4c0838f][baseline].
 The proof vectors were computed on 2026-10-28, and the test below was run on 2026-10-29.
 
+## Implementation Sources
+
+- [Method, range checks, tree, and proof](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/internal/ethapi/crossapi.go).
+- [Namespace registration](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/internal/ethapi/backend.go).
+- [Console binding](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/internal/web3ext/web3ext.go).
+- [Merkle library `github.com/xsleonard/go-merkle` v1.1.0](https://github.com/xsleonard/go-merkle/blob/v1.1.0/merkle.go), used with hash sorting enabled and leaf hashing disabled.
+
 ## Format Change
 
 On 2026-12-17, the method and test files at `4c0838f` matched those in [go-cross v1.4.2](https://github.com/to-nexus/go-cross/commit/68428b46ce976235eef9000a1b84f7ed1e03e43e) byte for byte.

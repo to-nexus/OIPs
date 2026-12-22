@@ -39,7 +39,8 @@ A nonzero manager selects `initializeWithDelegationManager` and changes the pred
 `getAddress` returns the address that `createAccount` uses for the same arguments.
 If the proxy already exists, `createAccount` returns its address without rerunning initialization.
 
-Each implementation binds to EntryPoint v0.8 or v0.9 at construction and exposes its address through `entryPoint()`.
+Each implementation binds to EntryPoint v0.8 or v0.9 at construction.
+`entryPoint()` returns the configured EntryPoint address.
 The proxy rejects `validateUserOp` calls from any other address.
 Changing the EntryPoint requires a UUPS upgrade authorized by the current EntryPoint or the account itself.
 
@@ -100,13 +101,12 @@ Personal messages and typed token approvals use the same routing prefix but requ
 
 ### Integration Guidance (Non-Normative)
 
-Before deployment, call the intended factory's `getAddress` on the target chain with the same arguments planned for `createAccount`.
-For a deployed proxy, check its current implementation and `entryPoint()`.
-Use `isModuleInstalled` and `supportsExecutionMode` to check the selected validator and mode.
-Check `trustedDelegationManager()` separately when assessing execution authority.
-Wallets, bundlers, and paymasters need the same EntryPoint for a given operation.
-Bundlers can apply [ERC-7562](https://eips.ethereum.org/EIPS/eip-7562) mempool rules even when account validation succeeds.
-Wallets should make clear that a try-mode batch can succeed in part.
+| Stage | What to check |
+| --- | --- |
+| Predict the proxy address | Call the intended factory's `getAddress` on the target chain with the arguments planned for `createAccount`. |
+| Inspect a deployed proxy | Verify the current implementation and `entryPoint()`. Check the validator with `isModuleInstalled` and the trusted manager separately with `trustedDelegationManager()`. |
+| Prepare a call | Check `supportsExecutionMode`. Wallets should explain that a try-mode batch can succeed in part. |
+| Submit a UserOperation | Use the same EntryPoint across the wallet, bundler, and paymaster. Bundlers can apply [ERC-7562](https://eips.ethereum.org/EIPS/eip-7562) mempool rules even when account validation succeeds. |
 
 For message verification, preserve the complete envelope and call the intended account with the exact digest at the relevant block.
 Removing a validator or changing its signer can invalidate a previously accepted signature.
@@ -167,8 +167,8 @@ This proposal schedules no deployment or upgrade.
 
 Executors, hooks, validators, and trusted managers can exercise significant account authority.
 Anyone with the deployment inputs can deploy the proxy before the wallet submits its first operation.
-Deployment alone does not prove owner approval.
-The predicted address alone does not establish the current implementation, installed modules, or trusted manager.
+Deployment alone cannot establish owner approval.
+Verify the current implementation, installed modules, and trusted manager even when the address matches the prediction.
 Delegatecall targets can write account storage.
 Operation validation and successful simulation do not replace explicit user authorization for module changes or upgrades.
 

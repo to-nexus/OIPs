@@ -47,7 +47,7 @@ Other lookup errors propagate to the admission decision.
    The [OIP-57 pool](oip-57.md#account-balances) excludes pending withdrawals.
 
 The direct query in StakeHub v2.0.8 checks the operator mapping, blacklist and stake but omits the current-address comparison.
-After [rotation](oip-55.md#key-rotation), the retained mapping can therefore keep the previous address eligible.
+After [OIP-55 key rotation](oip-55.md#key-rotation), the retained mapping can keep the previous address eligible.
 [StakeHub v2.0.10 and the later revisions checked](../assets/oip-28/verification.md#address-rotation) require the current address too.
 [OIP-56 suspension, jail or revocation](oip-56.md#activity-and-membership) alone does not disqualify an otherwise eligible address.
 
@@ -105,12 +105,10 @@ The [verification record](../assets/oip-28/verification.md) links the client and
 
 ## Implementation and Activation
 
-OIP-28 records existing node policy under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 The handler enables it when the Istanbul engine exposes `IsValidatorAt`.
 Mainnet and ZoneZero archive endpoints reported go-cross v1.4.3 with connected peers.
 The [corresponding sources](../assets/oip-28/verification.md#implementation-review) match v1.5.0 on the admission decision and sweep.
 Individual operators' settings, deployed binaries and the first rollout remain unverified.
-Registration schedules no network activation.
 
 ## Security Considerations
 

@@ -236,7 +236,7 @@ The reference service also exposes a deprecated `gasabs_whitelist` method with o
 An unchanged-version response must not erase the client's cached lists.
 Clients must accept a successful original-transaction response without mislabeling it as sponsored.
 Existing independently signed wrappers remain valid without GasAbs, subject to OIP-2 and the receiving node's admission policy.
-The [OIP-59 browser protocol](oip-59.md#transaction-submission) submits signed transactions directly to the pool without GasAbs.
+The proposed [OIP-59 browser protocol](oip-59.md#transaction-submission) submits signed transactions directly to the pool without GasAbs.
 No new transaction type, receipt field, or consensus fork is introduced.
 
 ## Test Cases
@@ -269,22 +269,13 @@ Testing must distinguish mock-backed policy execution from actual pool admission
 
 ## Reference Implementation
 
-References to `to-nexus/gasabs` are [internal verification sources](../README.md#verification-sources) and require access to the cited repositories.
-
-The reference revisions are [go-cross `4c0838f`](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156) and [gasabs `f5e0af7`](https://github.com/to-nexus/gasabs/commit/f5e0af72bf0ce283015974011783df62f57dd8a0).
-
-- [Node service client and cached eligibility checks](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/internal/ethapi/gasabs/client.go).
-- [Service RPC handlers, policy, simulation, and signing](https://github.com/to-nexus/gasabs/blob/f5e0af72bf0ce283015974011783df62f57dd8a0/internal/gasabs/api.go).
-- [Destination method and approval-spender filtering](https://github.com/to-nexus/gasabs/blob/f5e0af72bf0ce283015974011783df62f57dd8a0/internal/gasabs/filter/filter.go).
-
-Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-16/verification.md).
+The [verification record](../assets/oip-16/verification.md) identifies the go-cross submission client, the GasAbs signing service, and the policy checks on each side.
 
 ## Implementation and Activation
 
-The reviewed node revision is the local `go-cross/main` snapshot; the service revision is the local snapshot of its default branch, `origin/dev`.
-The service's `origin/master` snapshot adds a production SQL migration but has the same signing and filter code.
-The reviewed service depends on go-cross `v1.1.2`; it is not built against the newer node revision cited above.
-These source snapshots are not proof of the versions deployed at any endpoint.
+The service uses go-cross `v1.1.2` for transaction handling.
+The submission node uses a later revision.
+The deployed versions remain unverified.
 
 Node integration is enabled through `GasAbsURL`.
 The reference node starts policy synchronization asynchronously, then refreshes about every 30 seconds, retaining the last cached snapshot on refresh errors.

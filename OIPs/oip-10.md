@@ -191,14 +191,7 @@ These are required compatibility cases; they are not claims of executed KZG, con
 
 ## Reference Implementation
 
-Reference implementation: [go-cross revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
-
-- [Blob header and fee rules](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/misc/eip4844/eip4844.go).
-- [Availability validation](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/data_availability.go).
-- [Pool admission restriction](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/txpool/validation.go).
-- [Sidecar RPC methods](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/internal/ethapi/api.go).
-
-Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-10/verification.md).
+The [go-cross implementation review](../assets/oip-10/verification.md#source-inspection) covers blob fees, sidecar checks, pool admission, and RPC retrieval.
 
 ## Implementation and Activation
 

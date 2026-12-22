@@ -98,4 +98,3 @@ The optional slash fixture uses mock headers and contract code and stops at fina
 The [OIP-26 replay](../oip-26/verification.md#historical-replay) verified the signed report and mitigation transactions against archived state and receipt roots on both networks.
 The [OIP-31 replay](../oip-31/verification.md#historical-replay) later reproduced the boundary and child state and receipt roots with each network's original initializers.
 The initializer tests did not verify validator seals, deployed binaries or minimum releases.
-The transition pull request must record the implementation review, verification limits and author and editor accuracy checks.

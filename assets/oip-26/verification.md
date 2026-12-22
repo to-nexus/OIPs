@@ -172,6 +172,5 @@ The contract tests isolated threshold and failure paths from historical proxy st
 Mainnet Bravo activation, exact upgrade dates, deployed client binaries and independent-client agreement remain unverified.
 
 The archived state roots, signed selection cases and contract tests support [retrospective registration](../../OIPs/oip-1.md#documenting-existing-deployed-behavior).
-The transition pull request must record the evidence, limits and author and editor accuracy checks.
 
 [release]: https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9

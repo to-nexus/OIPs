@@ -125,7 +125,7 @@ A failed receipt remains a failure even when replay cannot reconstruct the reaso
 ### Operator Checks
 
 After inclusion, read the deadline and suspension flag with `getValidatorSuspendInfo(operator)` on StakeHub.
-Compare `istanbul_nodeAddress` with the latest [`istanbul_getValidators` snapshot](oip-14.md#istanbul-inspection-methods).
+Compare `istanbul_nodeAddress` with the latest `istanbul_getValidators` snapshot from [OIP-14](oip-14.md#istanbul-inspection-methods).
 Keep signing while the key remains in that snapshot.
 
 ## Rationale
@@ -137,12 +137,15 @@ Keeping the original deadline prevents a retry from extending the requested wind
 
 ## Backwards Compatibility
 
-go-cross v1.4.2 added the method to `admin`.
-In v1.4.2 and v1.4.3, `"params":[null]` decodes to zero and can submit a signed transaction that clears maintenance.
-In v1.5.0 the same input returns `-32602` before signing.
-An omitted argument fails on all three versions.
+go-cross added the method to `admin` in v1.4.2.
+Omitting the argument fails in all three tested versions, but passing an explicit `null` has different effects.
 
-The [Breakpoint installation](oip-21.md) lacks `suspendByValidator`.
+| go-cross version | Result of `"params":[null]` |
+| --- | --- |
+| v1.4.2 and v1.4.3 | Decode the input as zero and attempt to clear maintenance with a signed transaction. |
+| v1.5.0 | Return `-32602` before signing. |
+
+The [OIP-21 Breakpoint installation](oip-21.md) lacks `suspendByValidator`.
 Both StakeHub and ValidatorSet must support the maintenance call even when code is already present at the proxy.
 
 ## Test Cases
@@ -171,7 +174,6 @@ The [local RPC tests](../assets/oip-58/verification.md#local-rpc-checks) exercis
 
 ## Implementation and Activation
 
-OIP-58 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 The [archive endpoints](../assets/oip-58/verification.md#network-support) reported go-cross v1.4.3.
 On ZoneZero, simulated requests succeeded at block 44,747,899 after the ValidatorSet upgrade.
 [Validator transactions](../assets/oip-58/verification.md#validator-transactions) later set, extended and cleared maintenance using the RPC's transaction format.
@@ -179,7 +181,6 @@ The submitting tool is unknown.
 
 Mainnet StakeHub still lacked the entry point at block 52,350,400.
 Access to the method depends on local `admin` configuration.
-This registration schedules no upgrade.
 
 ## Security Considerations
 

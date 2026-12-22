@@ -128,7 +128,6 @@ The Solidity builds checked bytecode identity only.
 Foundry lint warnings were outside the scope of these checks.
 The [v1.5.0 replay warning][warning] still applies to a fresh ZoneZero sync.
 Deployed binaries and minimum compatible releases remain unverified.
-The transition pull request must record the implementation review, limits and author and editor accuracy checks.
 
 [registry]: https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/contracts/upgrade.go
 [alpha]: https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/contracts/upgrade.go#L238-L287

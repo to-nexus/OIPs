@@ -39,12 +39,9 @@ The *sequence* `s` is the number of the block being decided, and the *round* `r`
 For `N = |V(s)|`, the quorum is `Q = ceil(2N / 3)` and the fault bound is `F = ceil(N / 3) - 1`.
 A *validator address* is the Ethereum address derived from the secp256k1 public key of the node's devp2p identity.
 
-This proposal does not define the following, which are linked where relevant:
-
-- Block header and extra-data layout, block hash, committed-seal hash, and committed-seal validity inside blocks, in [OIP-5](oip-5.md).
-- The `eth` wire protocol that carries finalized blocks to all nodes, in [OIP-12](oip-12.md).
-- Blob sidecar contents and availability rules, defined by [OIP-10](oip-10.md).
-- Validator peer admission.
+[OIP-12](oip-12.md) covers propagation of finalized blocks over `eth`.
+[OIP-10](oip-10.md) defines blob sidecar contents and availability.
+Validator peer admission is outside this protocol.
 
 ### Capability and Message Codes
 
@@ -89,7 +86,7 @@ The fields are:
 | `sequence`, `round`, `preparedRound` | RLP integers whose values MUST fit in 64 bits. |
 | `digest`, `preparedDigest` | 32-byte block hash. |
 | `block`, `preparedBlock` | The block encoding used by the `eth` protocol: header, transactions, uncles, and, when present, withdrawals. |
-| `signature` | 65-byte secp256k1 signature `r || s || v`, with `v` equal to `0` or `1`. |
+| `signature` | 65-byte secp256k1 signature `r \|\| s \|\| v`, with `v` equal to `0` or `1`. |
 | `commitSeal` | Byte string holding the sender's committed seal, described below. |
 | `prepareJustification` | List of complete PREPARE messages; the empty list when there are none. |
 | `roundChangeJustification` | List of `signedRC` items, without prepared blocks or their justifications. |
@@ -104,7 +101,7 @@ An empty `prepareJustification` is likewise encoded as `0xc0`.
 
 `sidecarElement` is present only when the block in the message has blob sidecars.
 Receivers MUST accept messages with and without it.
-The sidecar encoding and its validity are outside this proposal.
+OIP-10 governs sidecar encoding and validation.
 
 The sender signs the 32-byte committed-seal hash for the proposal and round directly.
 `commitSeal` carries a 65-byte secp256k1 signature under [OIP-5](oip-5.md) or a 96-byte BLS signature under [OIP-23](oip-23.md#commit-messages).
@@ -218,7 +215,7 @@ When block `s - 1` becomes the head, a validator moves to sequence `s` and round
 2. On accepting a valid PRE-PREPARE, a validator restarts the round timer and broadcasts a PREPARE with the proposal hash.
 3. On holding valid PREPAREs from at least `Q` distinct validators, a validator becomes prepared.
    It records the round, the block, and those PREPAREs as its prepared certificate, then broadcasts a COMMIT with its committed seal.
-4. On holding valid COMMITs from at least `Q` distinct validators, a validator assembles the [individual seals](oip-5.md) or the [PoSA aggregate and bitset](oip-23.md#commit-verification) and imports the block.
+4. On holding valid COMMITs from at least `Q` distinct validators, a validator assembles the individual seals or the [PoSA aggregate and bitset](oip-23.md#commit-verification) and imports the block.
    If the assembled block fails verification, the validator broadcasts a ROUND-CHANGE for round `r + 1`.
 
 #### Round Change
@@ -366,16 +363,7 @@ Reproducible client tests for the validity cases remain pending.
 
 ## Reference Implementation
 
-Reference implementation: [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
-
-- [Capability registration](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/eth/backend_istanbul.go) and [subprotocol handler](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/eth/handler_istanbul.go).
-- [Message encodings](https://github.com/to-nexus/go-cross/tree/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/protocols).
-- [Peer filtering and relay](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/backend/handler.go) and [gossip and signing](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/backend/backend.go).
-- [Message handling and justification checks](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/core/handler.go), [view and buffer rules](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/core/backlog.go), and [justification predicates](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/core/justification.go).
-- [Round state and timers](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/core/core.go) and [round changes](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/core/roundchange.go).
-- [Quorum and proposer selection](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/validator/default.go).
-
-Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-7/verification.md).
+The [go-cross verification record](../assets/oip-7/verification.md) covers message encoding, relay, and round changes.
 
 ## Implementation and Activation
 

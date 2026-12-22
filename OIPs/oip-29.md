@@ -104,11 +104,9 @@ The [verification record](../assets/oip-29/verification.md) covers signed block 
 
 ## Implementation and Activation
 
-OIP-29 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 [Archive simulations](../assets/oip-29/verification.md#archive-checks) reproduced delegated execution starting at mainnet block 34,808,967 and ZoneZero block 29,365,581.
-The timestamps of these blocks match the [Prague and Breakpoint presets](oip-34.md#reference-source-presets).
+Both timestamps match the Prague and Breakpoint presets in [OIP-34](oip-34.md#reference-source-presets).
 The first mined set-code transactions and deployed client versions remain unverified.
-Registration schedules no new activation.
 
 ## Security Considerations
 

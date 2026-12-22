@@ -1,7 +1,6 @@
 # OIP-11 Implementation Verification
 
-This record describes checks performed against [go-cross revision 4c0838f][baseline].
-It is supporting evidence for [OIP-11](../../OIPs/oip-11.md), not a definition of protocol requirements or proof of network activation.
+The [OIP-11](../../OIPs/oip-11.md) checks used [go-cross revision 4c0838f][baseline].
 Source inspection was performed on 2026-10-28, and the test below was run on 2026-10-29.
 
 ## Source Inspection
@@ -9,7 +8,7 @@ Source inspection was performed on 2026-10-28, and the test below was run on 202
 | Source | Inspected behavior |
 | --- | --- |
 | [core/state_transition.go][state-transition] | Crediting the full effective gas price on Istanbul chains, the configured recipient with `coinbase` fallback, the blob fee credit, and the simulation exception. |
-| [params/config_istanbul.go][istanbul-config] | Beneficiary lookup from the base configuration and block-keyed transitions. |
+| [params/config_istanbul.go][istanbul-config], [params/cross_params.go](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/cross_params.go) | Preset beneficiaries and lookup from the base configuration and block-keyed transitions. |
 | [consensus/istanbul/engine/engine.go][engine] | Block author and finalization without a block reward. |
 | [internal/ethapi/api.go][eth-api] | The `eth_beneficiary` query. |
 

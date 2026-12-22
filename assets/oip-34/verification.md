@@ -135,15 +135,10 @@ EOF
 
 ## Verification Limits
 
+The finalized dependencies, historical replay, epoch checks and execution tests support [retrospective registration](../../OIPs/oip-1.md#documenting-existing-deployed-behavior).
 The archive simulations show how the responding nodes executed calls at the selected heights.
 The signed header tests used synthetic snapshots and did not import a public block that skipped `T`.
 The fixture comparisons exclude Istanbul fee distribution and full receipt equality.
 The checks leave independent-client agreement, deployed binaries, original operator configuration files and minimum releases unverified.
-
-## Registration Review
-
-The finalized dependencies, historical replay, epoch checks and execution tests support [retrospective registration](../../OIPs/oip-1.md#documenting-existing-deployed-behavior).
-The transition pull request must identify this path and summarize the evidence and limits.
-Before merge, the author and editor must confirm accuracy and the pull request must record [agreement from the responsible maintainers or participants](../../OIPs/oip-1.md#final-and-living).
 
 [release]: https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9

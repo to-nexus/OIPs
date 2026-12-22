@@ -27,7 +27,7 @@ Indexers need the settlement result and the destination of each payment to recon
 
 ### Execution Fee Collection
 
-Apply these rules when [Istanbul PoSA is active](oip-19.md#implementation-and-activation).
+These rules apply when Istanbul PoSA is active under [OIP-19](oip-19.md#implementation-and-activation).
 Otherwise use [OIP-11](oip-11.md).
 [OIP-2](oip-2.md) determines who pays for a fee-delegated transaction.
 
@@ -49,7 +49,7 @@ A missing, mismatched or reverting call invalidates the block.
 
 ### RewardHub at Breakpoint Installation
 
-The [Breakpoint initializer](oip-21.md#initialization) sets the pool, administrator and reward start height `S`.
+The [OIP-21 Breakpoint initializer](oip-21.md#initialization) sets the pool, administrator and reward start height `S`.
 It sets `lastDistributedBlock` to `max(S - 1, 0)`.
 Only the block coinbase can call `distributeReward`, and the gas price must be zero.
 Reject a second distribution at the same height.
@@ -118,7 +118,8 @@ Use the implementations and parameters in effect at the execution block.
 
 This comparison describes a later contract release outside the Breakpoint rules above.
 RewardHub resolves `StakeHub.delegationPool()` and uses `validatorToRewardOperator`.
-[Suspension alone](oip-56.md#rewards-and-peer-eligibility) permits payment, while revocation, jail and blacklisting still prevent it.
+Under [OIP-56](oip-56.md#rewards-and-peer-eligibility), suspension alone permits payment.
+Revocation, jail and blacklisting still prevent it.
 
 RewardHub calls `distributeToPool` on itself.
 A pool revert or undecodable return rolls back that self-call and leaves the tip in RewardHub.
@@ -144,7 +145,6 @@ The [verification record](../assets/oip-25/verification.md) identifies the insta
 
 ## Implementation and Activation
 
-OIP-25 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 [Archive checks](../assets/oip-25/verification.md#archive-checks) confirmed three distinct heights on each network.
 
 | Network | First reward tier (`S`) | First PoSA distribution call | Pool activation |
@@ -155,7 +155,6 @@ OIP-25 records existing behavior under [OIP-1's retrospective registration proce
 The first tier predates RewardHub installation on both networks.
 Both networks used the same pool implementation and began paying PoSA rewards at their respective pool activation heights.
 Later upgrades, including deployment of v2.0.12, and the exact client binaries remain unverified.
-Registration schedules no new activation.
 
 ## Security Considerations
 

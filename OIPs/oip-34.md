@@ -26,7 +26,7 @@ The installation block and the first PoSA block have different activation condit
 
 ### Included Specifications
 
-Breakpoint extends [Adventure](oip-17.md) on [Istanbul chains without the Merge](oip-4.md).
+Breakpoint extends Adventure ([OIP-17](oip-17.md)) on Istanbul chains that retain the consensus rules of [OIP-4](oip-4.md).
 The profile adopts EIP-6780 and EIP-2537 by reference.
 
 | Execution rules | Scope |
@@ -46,12 +46,12 @@ The profile adopts EIP-6780 and EIP-2537 by reference.
 | [OIP-25](oip-25.md) and [OIP-26](oip-26.md) | Reward settlement, offline penalties and mitigation. |
 
 [OIP-28](oip-28.md) governs local peer admission independently of block validity.
-[BreakpointBravo](oip-37.md) separately changes the digest, parent certificates, penalty selection and optional system call checks.
+BreakpointBravo ([OIP-37](oip-37.md)) later changes the digest, parent certificates, penalty selection and optional system call checks.
 
 ### Execution Rules
 
 Cancun, Prague and Breakpoint each require active London rules and a configured timestamp that the block has reached.
-The schedule MUST activate Cancun by Prague and Prague by Breakpoint under [OIP-33](oip-33.md) and [OIP-29](oip-29.md).
+Under OIP-33 and OIP-29, the schedule MUST activate Cancun by Prague and Prague by Breakpoint.
 
 The Breakpoint predicate selects a Prague-derived instruction table, the precompile map with `0xc0`, a signer accepting types `0x03` and `0x04`, the Prague blob schedule and an active contract list including history storage.
 This selection leaves the separate Cancun and Prague predicates unchanged.
@@ -68,7 +68,7 @@ The boundary is the first block where Breakpoint is active for the child and ina
 PoSA additionally requires a non-genesis block, an `istanbul.posa` section and a timestamp of at least `T + 1`.
 The predicate checks the presence of that section without validating its contents.
 
-| Stage | go-cross v1.5.0 behavior with PoSA configured |
+| Stage | Reference behavior with PoSA configured |
 | --- | --- |
 | Boundary at `T` | Execute ordinary transactions under the new rules. Retain ECDSA and the earlier fee rules. Install and initialize the network's contracts during finalization. |
 | Applying the boundary snapshot | The outgoing set authorizes the block. Clear pending votes and install the configured pairs as specified in [OIP-22](oip-22.md#breakpoint-boundary). This takes precedence over epoch replacement. |
@@ -76,9 +76,9 @@ The predicate checks the presence of that section without validating its content
 
 If the boundary lands after `T`, the same block can satisfy both predicates.
 Its proposer still needs a BLS key in the parent snapshot.
-With an ECDSA-only snapshot, [header verification fails](../assets/oip-34/verification.md#boundary-tests) before the new keys can take effect.
+With an ECDSA-only snapshot, header verification fails before the new keys can take effect.
 
-Without `istanbul.posa`, go-cross v1.5.0 skips the Breakpoint registry entry, including CrossEx, and retains pre-PoSA consensus.
+Without `istanbul.posa`, the reference client skips the Breakpoint registry entry, including CrossEx, and retains pre-PoSA consensus.
 The boundary still clears pending votes, and block assembly reserves system transaction gas from Breakpoint onward.
 Prague history installation remains independent.
 
@@ -100,7 +100,7 @@ The profile links each component to its own specification so clients can reprodu
 
 Replay requires the [historical registry](oip-21.md#installed-state).
 Mainnet installed four proxies, while ZoneZero initially installed ValidatorSet and ValidatorSlash directly.
-The original ZoneZero client also predates [explicit vote clearing at Breakpoint](../assets/oip-34/verification.md#historical-replay).
+The original ZoneZero client also predates explicit vote clearing at Breakpoint.
 A [custom Breakpoint genesis](../assets/oip-34/verification.md#boundary-tests) starts with initialized contracts and has no installation block to replay.
 
 ## Test Cases
@@ -119,7 +119,6 @@ The [verification record](../assets/oip-34/verification.md) identifies the revis
 
 ## Implementation and Activation
 
-OIP-34 records the existing upgrade under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 On both networks, the [archived boundary](../assets/oip-34/verification.md#historical-replay) landed at `T` and its child at `T + 1`.
 
 | Network | Breakpoint block | First PoSA block | First PoSA epoch |
@@ -128,7 +127,6 @@ On both networks, the [archived boundary](../assets/oip-34/verification.md#histo
 | ZoneZero | 29,365,581 | 29,365,582 | 29,365,800 |
 
 The exact deployed binaries and minimum compatible releases remain unverified.
-Registration schedules no activation.
 
 ## Security Considerations
 

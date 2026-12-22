@@ -107,7 +107,4 @@ The archive checks trust the starting epoch.
 The local chains use the client's BLS implementation and seed the replacement set directly, so they do not test the election process.
 Mainnet activation, deployed binaries, minimum releases and independent-client agreement remain unverified.
 
-The transition pull request must identify this path, summarize the evidence and limits and record affected client maintainers' review.
-The author and editor must confirm accuracy before merge.
-
 [release]: https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9

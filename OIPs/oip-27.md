@@ -25,7 +25,7 @@ Contracts need to distinguish that outcome from a valid signature and an executi
 
 ### Availability and Input
 
-The [Breakpoint](oip-34.md) precompile map extends Prague with `0xc0`.
+At Breakpoint, [OIP-34](oip-34.md) extends the Prague precompile map with `0xc0`.
 The Osaka map includes `0xc0` independently of Breakpoint and takes precedence when both are active.
 Ordinary Prague omits it.
 Availability follows the active map even before the first PoSA block.
@@ -70,7 +70,7 @@ An execution error consumes all gas forwarded to the call.
 | Osaka | 150,500 | 154,000 | 157,500 |
 
 These amounts exclude transaction and caller costs.
-The [StakeHub proof of possession](oip-55.md#bls-proof-of-possession) uses one key.
+StakeHub verifies the [OIP-55 proof of possession](oip-55.md#bls-proof-of-possession) with one key.
 Applications using aggregate authorization MUST enforce membership, key uniqueness and proof of possession themselves.
 
 ## Rationale
@@ -83,8 +83,8 @@ Keeping authorization in the caller lets different applications define their own
 The [EIP-2537 operations](oip-34.md#included-specifications) at `0x0b` through `0x11` use uncompressed field and point encodings.
 Their inputs cannot be passed directly to this verifier.
 
-[Revision `4c0838f`](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/vm/contracts.go#L177-L201) used the Breakpoint price in its Osaka map.
-The [v1.5.0 Osaka map](oip-39.md#precompile-map) preserves the interface and increases the base charge.
+[An earlier client revision](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/vm/contracts.go#L177-L201) used the Breakpoint price in its Osaka map.
+The Osaka map in go-cross v1.5.0 preserves the interface and increases the base charge under [OIP-39](oip-39.md#precompile-map).
 A caller forwarding only 4,500 gas for a single key runs out of gas under the new schedule.
 
 ## Test Cases
@@ -109,7 +109,6 @@ The [verification record](../assets/oip-27/verification.md) includes the impleme
 
 ## Implementation and Activation
 
-OIP-27 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 [Archive calls](../assets/oip-27/verification.md#archive-checks) on 2026-12-18 confirmed the following changes at consecutive block heights.
 
 | Network | First block with `0xc0` | First block with Osaka pricing |
@@ -120,7 +119,6 @@ OIP-27 records existing behavior under [OIP-1's retrospective registration proce
 The [mainnet preset](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/config_cross.go#L33-L37) sets Osaka to timestamp `1797919200` (2026-12-22 06:00 UTC).
 Mainnet block 52,083,441 still used Breakpoint pricing.
 The exact deployed binaries and minimum compatible releases remain unverified.
-Registration schedules no new activation.
 
 ## Security Considerations
 

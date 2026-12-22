@@ -119,6 +119,5 @@ Together with the implementation review they support [retrospective registration
 
 No public transaction was submitted.
 The checks did not identify the first mined set-code transaction or deployed binaries, or test production wallets, multiple validators or independent clients.
-The transition pull request must record the evidence, limits and author and editor accuracy checks.
 
 [release]: https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9

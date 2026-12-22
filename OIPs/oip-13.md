@@ -14,10 +14,8 @@ requires: 2
 
 ## Abstract
 
-This proposal specifies the JSON-RPC representation and submission of fee-delegated dynamic fee transactions defined by [OIP-2](oip-2.md).
-It defines the sender and payer fields exposed by transaction and receipt queries, raw-submission behavior, and the boundary between optional sponsorship services and transaction validity.
-It also records the reference client's current transaction-construction and gas-estimation limitations.
-This proposal documents go-cross at commit `4c0838f828f3a6300a1bd09fc70fec474a07a156` and does not change consensus rules.
+This proposal defines how JSON-RPC clients submit [OIP-2](oip-2.md) transactions and identify the sender and fee payer in transactions and receipts.
+It also describes the limits of payer support in transaction construction and gas estimation.
 
 ## Motivation
 
@@ -25,16 +23,11 @@ Wallets, sponsoring services, and indexers need to distinguish the sender who au
 They also need consistent transaction identity across submission, pending queries, and inclusion receipts.
 A shared RPC specification avoids treating payer fields in responses as supported signing or simulation inputs.
 
-The interface can evolve independently of the transaction encoding and block-validity rules.
-Keeping it separate allows RPC additions to be reviewed without redefining the transaction format.
-Service-specific sponsorship eligibility remains an implementation policy rather than a network validity requirement.
-
 ## Specification
 
 ### Scope and Notation
 
 OIP-2 defines the transaction type, signed inner transaction `S`, authorization rules, transaction hash, gas payment, and consensus receipt encoding.
-Those rules are referenced rather than redefined here.
 The symbols `K`, `RLP`, and `||` use the notation defined in OIP-2.
 In this document, `c` denotes the inner transaction's maximum fee per gas and `p` denotes its effective execution gas price at the inclusion block.
 JSON-RPC fields do not add fields to the consensus transaction or receipt encodings.
@@ -52,7 +45,7 @@ Thus the JSON transaction type is `"0x7"`, while the first byte of a raw transac
 | JSON field | Required meaning for type `0x7` |
 | --- | --- |
 | `type` | `"0x7"`. |
-| `hash` | The shared transaction hash `K(0x02 || RLP(S))`. |
+| `hash` | The shared transaction hash `K(0x02 \|\| RLP(S))`. |
 | `from` | The recovered sender, not the fee payer. |
 | `chainId`, `maxFeePerGas`, `maxPriorityFeePerGas` | The inner transaction's chain ID and fee caps. |
 | `v`, `r`, `s` | The sender signature; `v` is `0x0` or `0x1`, without an EIP-155 adjustment. |
@@ -147,7 +140,7 @@ The pending `gasPrice` value is a fee cap rather than a confirmed execution pric
 This proposal does not add payer-aware arguments to the reference client's construction or simulation methods.
 Any future input extension must define its authorization, balance, and failure semantics explicitly.
 RPC changes described here do not modify OIP-2's transaction encoding, signatures, or block-validity rules.
-[OIP-59](oip-59.md#transaction-results) returns ordered pool results for browser submissions without requesting sponsorship.
+The proposed [OIP-59 browser protocol](oip-59.md#transaction-results) returns pool results in submission order without requesting sponsorship.
 
 ## Test Cases
 
@@ -191,21 +184,9 @@ Other ordinary transaction fields and pending block-location fields are omitted 
 | Estimate with a sender lacking gas funds while a separate payer is funded | The pinned estimator can fail because it does not accept a payer through `TransactionArgs`. |
 | Add `feePayer` to fill, sign, call, or estimation arguments | Do not treat the extra field as supported sponsorship authorization. |
 
-During preparation of this proposal, temporary checks against the reference revision verified the response excerpt, pending and included price fields, receipt fields, raw-submission hash and payer rejection, and construction of simulation arguments without a payer.
-The submission checks used a capturing backend and did not exercise real pool admission or mining.
-The existing [TestEstimateGas](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/internal/ethapi/api_test.go#L722) also passed; it can be run with `go test ./internal/ethapi -run '^TestEstimateGas$' -count=1`.
-The optional sponsorship-service cases require separate integration tests with the configured service; the encoding vector does not verify them.
-
 ## Reference Implementation
 
-The reference revision is [go-cross `4c0838f828f3a6300a1bd09fc70fec474a07a156`](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
-
-| Area | Source |
-| --- | --- |
-| RPC submission, transaction objects, receipts, and estimation entry point | [api.go](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/internal/ethapi/api.go) |
-| Construction and simulation argument schema | [transaction_args.go](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/internal/ethapi/transaction_args.go) |
-| Sender-balance limits during gas estimation | [gasestimator.go](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/eth/gasestimator/gasestimator.go) |
-| Optional sponsorship-service client and eligibility checks | [gasabs/client.go](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/internal/ethapi/gasabs/client.go) |
+The [go-cross verification record](../assets/oip-13/verification.md) covers transaction and receipt fields, raw submission, and gas estimation.
 
 ## Implementation and Activation
 
@@ -220,21 +201,14 @@ Future interface additions require client coordination and separate verification
 
 ## Security Considerations
 
-RPC clients should compare the submission result with the signed inner transaction's hash and inspect the included transaction or receipt for the actual payer.
-An estimation result does not authenticate a sponsor or establish that its funds are available.
-Optional sponsorship-service policies and failures must remain distinct from consensus authorization and validity.
+The ordinary inner transaction and its sponsored wrapper share a hash.
+RPC clients should compare the submission result with the signed inner transaction's hash and inspect the included transaction or receipt to identify the payer.
+Raw transaction and receipt queries must reflect the stored or included variant.
 
-The same transaction hash can identify the ordinary inner transaction or a sponsored wrapper.
-A matching hash alone does not prove which account paid for inclusion.
-Raw transaction and receipt queries must remain consistent with the stored or included variant.
-
-Optional signing services are external integrations with their own availability and authorization policies.
-Applications should not treat an estimation result, sponsorship eligibility, or an RPC acceptance hash as a guarantee of successful execution.
-Service integration and live endpoint behavior have not been verified by the recorded serializer and submission-handler checks.
-
-## References
-
-- [OIP-2: Fee-Delegated Dynamic Fee Transactions](oip-2.md).
+Optional signing services have their own availability and authorization policies.
+Clients must distinguish sponsorship policy and service failures from consensus authorization and validity.
+An estimate cannot authenticate a sponsor or establish that it has sufficient funds.
+Applications should treat estimates, eligibility, and RPC acceptance as preliminary results until execution is confirmed.
 
 ## Copyright
 

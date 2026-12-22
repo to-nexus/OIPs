@@ -84,11 +84,9 @@ The [verification record](../assets/oip-33/verification.md) includes exact value
 
 ## Implementation and Activation
 
-OIP-33 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 [Archive checks](../assets/oip-33/verification.md#archive-checks) confirmed the transition at mainnet block 34,808,967 and ZoneZero block 29,365,581.
 In the [historical replay](../assets/oip-33/verification.md#implementation-review), earlier clients called the empty BeaconRoots address at activation.
 The deployed binaries and the date clients began skipping that call remain unverified.
-Registration schedules no new activation.
 
 ## Security Considerations
 

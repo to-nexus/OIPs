@@ -38,30 +38,22 @@ For a header `H`, let `n` be its number, `t` its timestamp, and `P` its parent h
 `Q = ceil(2N / 3)` denotes the quorum size.
 `RLP(x)` denotes canonical Recursive Length Prefix encoding, and `keccak256` denotes Keccak-256.
 
-Related specifications define the following behavior:
-
-- How `V` evolves through validator voting, in [OIP-6](oip-6.md).
-- The reveal and digest tail under [OIP-8](oip-8.md) for ECDSA and [OIP-24](oip-24.md) for PoSA.
-- Gas limit and base fee rules, in [OIP-9](oip-9.md).
-- Consensus messages, proposer selection, and round flow, defined in [OIP-7](oip-7.md).
-- Block propagation, defined in [OIP-12](oip-12.md).
-
 ### Header Fields
 
 Istanbul headers use the Ethereum header fields and their RLP encoding.
-The following rules apply to every header with `n >= 1`:
+For `n >= 1`, the header follows the [OIP-9 gas limit and base fee rules](oip-9.md) and the requirements below.
 
 | Field | Requirement |
 | --- | --- |
-| `difficulty` | MUST be `1`, as specified in [OIP-4](oip-4.md). |
+| `difficulty` | MUST be `1` under OIP-4. |
 | `uncleHash` | MUST be `keccak256(RLP([]))`, and the block MUST NOT contain uncles. |
 | `coinbase` | The address of the proposing validator. It MUST be a member of `V`. |
 | `nonce` | Producers MUST set it to eight zero bytes. |
 | `timestamp` | MUST satisfy `t >= P.timestamp + blockPeriod`, where `blockPeriod` is the configured Istanbul block period at `n`, including transitions. |
-| `mixDigest` | The first 16 bytes MUST be the Istanbul prefix. The last 16 bytes are defined by [OIP-8](oip-8.md). |
+| `mixDigest` | The first 16 bytes MUST be the Istanbul prefix. The last 16 bytes follow [OIP-8](oip-8.md) for ECDSA or [OIP-24](oip-24.md) for PoSA. |
 | `extraData` | MUST decode as Istanbul extra-data under [Extra-Data Encoding](#extra-data-encoding). |
 
-The Istanbul prefix is the ASCII string:
+The original Istanbul prefix ends with an ASCII space.
 
 ```text
 "Cross Istanbul. " = 0x43726f737320497374616e62756c2e20
@@ -69,7 +61,8 @@ The Istanbul prefix is the ASCII string:
 
 Clients SHOULD defer, rather than reject, a header whose timestamp is ahead of their local clock.
 The reference client does not check `nonce` on import; the nonce value is nevertheless part of the block hash.
-The `coinbase` membership check does not require the proposer scheduled for the block's round; proposer selection is defined in [OIP-7](oip-7.md).
+The `coinbase` check establishes membership only.
+[OIP-7](oip-7.md) specifies proposer selection for each round.
 
 Fields introduced by execution upgrades follow these rules for Istanbul headers:
 
@@ -97,7 +90,7 @@ extraData = RLP([vanity, validators, vote, round, committedSeals, randomReveal])
 | `vote`           | List                    | Either the empty list `0xc0`, meaning no vote, or `[recipient, voteType]` with a 20-byte `recipient` and an integer `voteType`. |
 | `round`          | Integer                 | The consensus round at which the block was committed, at most `2^32 - 1`.                                                       |
 | `committedSeals` | List of byte strings    | At least one 65-byte committed seal, as specified in [Committed Seals](#committed-seals).                                       |
-| `randomReveal`   | Byte string             | The proposer's 65-byte secp256k1 random reveal signature, defined by [OIP-8](oip-8.md).                                         |
+| `randomReveal`   | Byte string             | The proposer's 65-byte secp256k1 reveal under OIP-8.                                         |
 
 Hardfork extensions may append fields after these six elements.
 Each extension specifies its activation condition, field types, validation rules, and effect on the block and commit seal hashes.
@@ -232,15 +225,7 @@ Reproducible client tests for these cases remain pending.
 
 ## Reference Implementation
 
-Reference implementation: [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
-
-- [Extra-data types, prefix, and filtered headers](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/types/istanbul.go).
-- [Block hash](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/types/block.go).
-- [Header, signer, and seal verification](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine.go).
-- [Validator snapshot application](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/backend/engine.go).
-- [Quorum size](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/validator/default.go).
-
-Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-5/verification.md).
+The [go-cross verification record](../assets/oip-5/verification.md) covers extra-data encoding, filtered hashes, and header validation.
 
 ## Implementation and Activation
 
@@ -264,7 +249,6 @@ Implementations decoding extra-data from untrusted peers should bound the resour
 ## References
 
 - [EIP-650: Istanbul Byzantine Fault Tolerance](https://eips.ethereum.org/EIPS/eip-650).
-- [OIP-4](oip-4.md).
 
 ## Copyright
 

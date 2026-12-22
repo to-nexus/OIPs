@@ -28,7 +28,8 @@ Clients need to agree on each boundary so a displayed quote matches the accepted
 The account pays tokens to a paymaster; the paymaster funds native gas through its EntryPoint deposit.
 This does not fund native value transferred by account calls.
 It is separate from [OIP-2](../OIPs/oip-2.md) fee delegation and the [OIP-16](../OIPs/oip-16.md) GasAbs service.
-Wallet/service negotiation belongs to [ORC-44](orc-44.md), and permits follow [ORC-42](orc-42.md).
+For OneAccount proxies, [ORC-40](orc-40.md) defines how the account routes operation and message signatures.
+Token permits follow [ORC-42](orc-42.md), and [ORC-44](orc-44.md) covers negotiation between the wallet and the service.
 
 The baseline supported-asset profile MUST identify token, chain, paymaster, EntryPoint address/version, and applicable transfer restrictions.
 The paymaster MUST hold the EntryPoint stake that [ERC-7562](https://eips.ethereum.org/EIPS/eip-7562) requires for a paymaster that returns a context and reads its own storage.

@@ -107,7 +107,4 @@ The two archived blocks contained no over-limit ordinary transaction.
 Rejection of such blocks was tested locally.
 Mainnet activation, deployed versions, minimum releases and independent-client agreement remain unverified.
 
-The transition pull request must summarize this path, evidence and limits and record affected client maintainers' review.
-The author and editor must confirm accuracy before merge.
-
 [release]: https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9

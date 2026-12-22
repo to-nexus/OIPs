@@ -15,7 +15,7 @@ created: 2026-10-28
 
 This proposal specifies ONEchain's Istanbul QBFT consensus.
 It defines the validator set that authorizes a block, quorum certificates, proposer and round rules, and changes to validator membership through header votes.
-It uses the Istanbul digest prefix and individual secp256k1 signatures.
+The base profile uses individual secp256k1 signatures.
 
 ## Motivation
 
@@ -27,16 +27,9 @@ Validator election also uses a different threshold from block commitment, which 
 
 ### Scope and Related Specifications
 
-The base Istanbul profile uses ECDSA validator addresses, individual committed seals and header-vote membership changes.
-This proposal introduces no new activation or validator-selection mechanism.
+The base profile uses [OIP-5 headers](oip-5.md), individual committed seals, and header votes to change membership.
 PoSA retains the quorum below and uses [OIP-22 councils](oip-22.md) and [OIP-23 aggregate seals](oip-23.md).
-The following proposals supply related details:
-
-- [OIP-5](oip-5.md), for the header fields, extra-data layout, block hash, and committed seals.
-- [OIP-7](oip-7.md), for the message exchange and round rules.
-- [OIP-8](oip-8.md) and [OIP-24](oip-24.md), for ECDSA and PoSA proposer authentication and digest construction.
-- [OIP-9](oip-9.md), for execution gas limits and base fees.
-- [OIP-4](oip-4.md), for the execution-engine boundary.
+Both profiles follow the Istanbul execution rules in [OIP-4](oip-4.md) and the gas limit and base fee rules in [OIP-9](oip-9.md).
 
 `K` denotes Keccak-256, and `RLP` denotes canonical Recursive Length Prefix encoding.
 
@@ -66,11 +59,11 @@ A non-genesis block must identify a known parent at height `n - 1`, use difficul
 Its timestamp must be at least the parent timestamp plus the configured block period at height `n`.
 The reference client also applies its configured local future-time allowance.
 The header's `coinbase` identifies an authorized validator.
-The base profile recovers that address from the [ECDSA reveal](oip-8.md).
-PoSA verifies the [BLS reveal](oip-24.md#reveal-authorization) with the key paired with that address in the parent snapshot.
+The base profile recovers that address from the [OIP-8 ECDSA reveal](oip-8.md).
+PoSA verifies the [OIP-24 BLS reveal](oip-24.md#reveal-authorization) with the key paired with that address in the parent snapshot.
 Each profile defines the last 16 bytes of `mixDigest`.
 
-The extra-data produced by Istanbul consensus is:
+The following encoding and individual seal checks apply to the base ECDSA profile.
 
 ```text
 RLP([vanity, validators, vote, round, committedSeals, randomReveal])
@@ -183,13 +176,7 @@ These are acceptance criteria, not a report of executed consensus or multi-node 
 
 ## Reference Implementation
 
-Reference implementation: [go-cross revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
-
-- [Header and seal verification](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine.go).
-- [Snapshot derivation and voting](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/backend/engine.go).
-- [QBFT state machine](https://github.com/to-nexus/go-cross/tree/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/core).
-
-Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-6/verification.md).
+The [go-cross implementation review](../assets/oip-6/verification.md#source-inspection) traces validator snapshots, votes, and quorum checks.
 
 ## Implementation and Activation
 
@@ -206,7 +193,7 @@ A quorum certificate proves agreement under these assumptions, not correctness o
 Validator voting grants the current set administrative control over future membership.
 Unsafe removals or unavailable additions can halt progress.
 Neither membership voting nor a valid message signature removes the need to verify the full block and its final certificate.
-Random-reveal unpredictability has separate limits described in [OIP-8](oip-8.md).
+OIP-8 describes the limits of random-reveal unpredictability.
 
 ## Copyright
 

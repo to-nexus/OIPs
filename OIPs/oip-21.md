@@ -28,15 +28,15 @@ A proxy address alone does not identify the implementation or its initialization
 
 A fork boundary occurs when the child satisfies the fork predicate and its parent does not.
 For these forks, London must be active and the timestamp must reach the configured fork time.
-If a fork is already active at genesis, its code and storage MUST come from the [genesis allocation](oip-18.md).
+If a fork is already active at genesis, its code and storage MUST come from the [OIP-18 genesis allocation](oip-18.md).
 
 Istanbul block assembly and import MUST apply the same historical registry during finalization, after ordinary transactions.
 Apply all qualifying entries in order, then execute the Breakpoint initializers before other PoSA system transactions.
-The [parent-hash call](oip-31.md) precedes ordinary transactions and therefore precedes installation.
+The [OIP-31 parent-hash call](oip-31.md) precedes ordinary transactions and therefore precedes installation.
 
 The v1.5.0 registry checks Prague, Breakpoint and BreakpointAlpha in that order.
 It selects the chain-specific entry, falls back to chain ID `0` and writes nothing if neither exists.
-Without `istanbul.posa`, v1.5.0 skips Breakpoint and BreakpointAlpha entirely, including the CrossEx replacement and initialization calls.
+Without `istanbul.posa`, this registry skips Breakpoint and BreakpointAlpha entirely, including the CrossEx replacement and initialization calls.
 The original ZoneZero Breakpoint registry used the fork predicate alone and required PoSA inputs for initialization.
 
 ### Installed State
@@ -94,9 +94,8 @@ Code installation and contract initialization are separate state transitions, so
 
 ## Backwards Compatibility
 
-The v1.5.0 fallback registry contains the mainnet Breakpoint contracts.
-Replaying ZoneZero from genesis requires its earlier Breakpoint registry.
-The v1.5.0 registry assumes an existing ZoneZero database already contains that transition.
+The v1.5.0 fallback registry contains the mainnet Breakpoint contracts and assumes ZoneZero has already passed that transition.
+Replaying ZoneZero from genesis requires its original Breakpoint registry.
 Later upgrades cannot substitute for the original runtimes, even where proxy addresses match.
 The mainnet Breakpoint StakeHub supports operator `suspend` but lacks `suspendByValidator` for [OIP-58](oip-58.md).
 
@@ -116,16 +115,15 @@ The mainnet Breakpoint StakeHub supports operator `suspend` but lacks `suspendBy
 
 ## Reference Implementation
 
-The reference registries are [go-cross v1.5.0](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/contracts/upgrade.go) for mainnet and ZoneZero BreakpointAlpha, and [revision `bbfcdb4`](https://github.com/to-nexus/go-cross/blob/bbfcdb49559801ed8a5bcefa3a312359897489aa/contracts/upgrade.go) for ZoneZero's original Breakpoint.
-The [verification record](../assets/oip-21/verification.md) includes build settings, archive observations and [reproducible tests](../assets/oip-21/verification.md#reproducing-the-tests).
+Use [go-cross v1.5.0](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/contracts/upgrade.go) for mainnet and ZoneZero BreakpointAlpha.
+Replay ZoneZero's Breakpoint with [the original registry](https://github.com/to-nexus/go-cross/blob/bbfcdb49559801ed8a5bcefa3a312359897489aa/contracts/upgrade.go).
+The [verification record](../assets/oip-21/verification.md) includes build settings, archive observations, and reproducible tests.
 
 ## Implementation and Activation
 
-OIP-21 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 [Archive checks](../assets/oip-21/verification.md#archive-rpc-checks) on 2026-12-17 confirmed Prague and Breakpoint together at ONEchain mainnet block 34,808,967 and ZoneZero block 29,365,581.
 ZoneZero switched ValidatorSet and ValidatorSlash to proxies at block 31,791,033.
 The deployed client binaries and minimum compatible releases remain unverified.
-Registration schedules no new activation.
 
 ## Security Considerations
 

@@ -135,15 +135,7 @@ Reproducible client tests for these cases remain pending.
 
 ## Reference Implementation
 
-Reference implementation: [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
-
-- [Fee crediting and refunds](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/state_transition.go).
-- [Beneficiary configuration and transitions](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/config_istanbul.go).
-- [Preset beneficiary addresses](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/cross_params.go).
-- [Istanbul author and finalization](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine.go).
-- [Beneficiary query](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/internal/ethapi/api.go).
-
-Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-11/verification.md).
+The [go-cross implementation review](../assets/oip-11/verification.md#source-inspection) traces fee credits, beneficiary selection, and the beneficiary query.
 
 ## Implementation and Activation
 

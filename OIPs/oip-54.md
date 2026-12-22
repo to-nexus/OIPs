@@ -103,7 +103,7 @@ Substituting `Z` for the missing sibling would add a hash operation and change t
 
 The RPC name and arguments cannot distinguish the two formats.
 
-| Property | [OIP-15](oip-15.md) | OIP-54 |
+| Property | OIP-15 | OIP-54 |
 | --- | --- | --- |
 | Reference release | go-cross v1.4.2 | go-cross v1.4.3 and v1.5.0 |
 | Leaf at height `n` | Raw block hash `h` | `leaf(n, h)` |
@@ -147,22 +147,16 @@ Prepending `"0x"`, dropping `Z` or replacing `Z` with `"0x"` MUST fail verificat
 
 ## Reference Implementation
 
-The reference client is [go-cross v1.5.0](https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9).
-
-- [RPC, leaf encoding, tree and proof construction](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/internal/ethapi/crossapi.go)
-- [Block number decoding](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/rpc/types.go)
-- [Request tests and proof vectors](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/internal/ethapi/crossapi_test.go)
-
-The [verification record](../assets/oip-54/verification.md) includes live RPC observations, checkpoint producer and verifier tests, and their limits.
+[go-cross v1.5.0](https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9) constructs proofs from block numbers and hashes.
+The [verification record](../assets/oip-54/verification.md) compares releases, live RPC responses, and local checkpoint producer and verifier tests.
 
 ## Implementation and Activation
 
-OIP-54 records existing RPC behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 On 2026-12-17, [RPC checks](../assets/oip-54/verification.md#live-rpc-checks) on ONEchain mainnet (`612055`) and ZoneZero (`612044`) matched this format for all five blocks in the range 100–104.
 The serving client applies its proof construction even to ranges that predate the upgrade.
 Checkpoint publishers, relayers and verifiers must coordinate the switch and preserve access to proofs for older roots.
 The first checkpoint using this format on each service remains unverified.
-Registration requires no consensus fork.
+The RPC format requires no consensus fork.
 
 ## Security Considerations
 

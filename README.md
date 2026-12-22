@@ -9,14 +9,19 @@ Publishing an OIP does not approve its technical design or activate a change on 
 
 ## Verification Sources
 
-Verification records identify the source revisions and limits of each check.
-References marked as internal verification sources require permission to the cited implementation repository.
-These citations preserve the evidence used for internal verification; publishing this repository does not make those source snapshots publicly accessible or the checks independently reproducible.
+Follow a proposal's verification links for the source revisions, test inputs, results, and limits of each check.
+Reproducing checks that use internal verification sources requires access to the cited repositories.
+
+For [retrospective registration](OIPs/oip-1.md#documenting-existing-deployed-behavior), the pull request identifies that path and summarizes the evidence and its limits.
+The author and editor confirm the specification against existing behavior before merge.
+Include the [required review or agreement](OIPs/oip-1.md#final-and-living) in the pull request.
+For consensus changes, record the affected implementation maintainers' review.
+For Meta proposals, record agreement from the responsible maintainers or participants.
 
 ## Document Validation
 
 The [documentation workflow](.github/workflows/docs.yml) runs on pull requests, pushes, and manual dispatches.
-Run the same checks locally with Python 3.10 or later:
+Use Python 3.10 or later to run the same checks locally.
 
 ```sh
 python3 -m venv .venv
@@ -25,11 +30,13 @@ python3 -m venv .venv
 .venv/bin/python -B scripts/check_docs.py
 ```
 
-The [validator](scripts/check_docs.py) checks proposal metadata, shared numbering, required section presence and order, dependency existence and cycles, dependency statuses, and index rows against [OIP-1](OIPs/oip-1.md).
-It also checks relative Markdown links, heading anchors, and labels for known internal implementation sources in tracked and non-ignored new documents.
-Unnumbered submissions must receive their assigned number and index entry before this merge check passes; templates are excluded from proposal metadata checks.
-External URLs are not fetched, and the known internal repository list in the validator must be updated when source visibility changes.
-Raw HTML links and anchors, technical correctness, review periods, and runtime conformance evidence require separate review.
+The [validator](scripts/check_docs.py) checks metadata, numbering, section order, dependencies, and index entries against OIP-1.
+Assign a number and add an index entry before merging a proposal.
+Templates are exempt from proposal metadata checks.
+
+For tracked and non-ignored new documents, the validator checks relative Markdown links, heading anchors, and labels for known internal sources.
+Update its repository list when source visibility changes.
+Review external URLs, raw HTML links and anchors, technical claims, verification evidence, and review periods separately.
 
 ## Proposals
 

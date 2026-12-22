@@ -8,7 +8,8 @@ These checks establish local interoperability only.
 
 The checks used go-cross `1c8d072921ba5b1b12e88857f20f2d95926fa9a3` from the local `feature/upstream-v1.17.11` branch.
 No local release tag or remote-tracking branch contained that revision at verification time.
-The checked [main and v1.5.0](https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9) and [dev](https://github.com/to-nexus/go-cross/commit/fa9f14e715f79df0f56ef8fc3272f2f32ba421bf) revisions lacked both `eth/protocols/webtx` and `p2p/quic.go`.
+At the time of the checks, [main and v1.5.0](https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9) pointed to the same revision.
+Neither that revision nor the [dev snapshot](https://github.com/to-nexus/go-cross/commit/fa9f14e715f79df0f56ef8fc3272f2f32ba421bf) contained `eth/protocols/webtx` or `p2p/quic.go`.
 
 | Source at the development revision | Finding |
 | --- | --- |

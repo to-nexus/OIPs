@@ -34,7 +34,7 @@ Select the round using the fork rules at `C`.
 | Block | Source of the parent round |
 | --- | --- |
 | Before BreakpointBravo | The round stored in the [OIP-23 header](oip-23.md) of `P`. |
-| From BreakpointBravo | The [parent certificate](oip-53.md) in `C`. No certificate means no targets. Header verification rejects a missing required certificate. |
+| From BreakpointBravo | The [OIP-53 parent certificate](oip-53.md) in `C`. No certificate means no targets. Header verification rejects a missing required certificate. |
 
 The selector returns no candidates for a zero round, missing `P` or `G`, genesis `G`, an empty initial set or a policy other than round robin at `P`.
 These checks do not relax header validation.
@@ -44,7 +44,7 @@ For each round `r` before the parent round, select index `(i + 1 + r) mod N`, wh
 For a nonzero author absent from the set, use `i = 0`.
 For a zero author, select `r mod N`.
 
-From [BreakpointBravo](oip-37.md#activation-and-included-rules), exclude recent signers.
+From BreakpointBravo, exclude recent signers.
 
 1. Scan at most `2N` consecutive headers backwards, starting with `C`.
    Keep the original window length across rotations.
@@ -80,7 +80,7 @@ The record stays in the tracked list until mitigation removes it.
 StakeHub accepts the call only from ValidatorSlash.
 It returns early for an unknown operator.
 At `5cbc608` it also skips revoked operators and stale addresses.
-Otherwise it requests `offlineSlashAmount` from the [delegation pool](oip-57.md#slashing).
+Otherwise it requests `offlineSlashAmount` from the [OIP-57 delegation pool](oip-57.md#slashing).
 Take stake first, then unclaimed payouts in queue order regardless of maturity, up to the available amount.
 Send positive recoveries to ProtocolReserve.
 
@@ -96,7 +96,7 @@ A jail failure rolls back the pool transfer.
 | v2.0.8 and v2.0.10 | Keep the count at the threshold and continue the batch. Later mitigation may reduce it. |
 | `2b51dea` and v2.0.12 | Keep the count, mark a pending penalty, emit `OfflinePenaltyDeferred` and continue the batch. |
 
-At or after the deadline, the operator must satisfy the minimum stake and call [`unjail()`](oip-56.md#jail-and-release) while unpaused and outside the blacklist.
+At or after the deadline, the operator must satisfy the minimum stake and call `unjail()` under [OIP-56](oip-56.md#jail-and-release) while unpaused and outside the blacklist.
 Release alone does not restore council membership.
 
 ### Pending Penalties
@@ -110,7 +110,7 @@ A successful retry applies the normal reset and cannot be repeated for that pena
 
 ### Mitigation and Failure
 
-At a [council period change](oip-22.md#periods-and-epochs) with both blocks under PoSA, query `getSlashedValidators()` at the parent height.
+At a council period change with both blocks under PoSA, query `getSlashedValidators()` at the parent height.
 Only a successful, nonempty result triggers `mitigate()` (`0x8d02d4be`) after rewards and before the council update.
 The call processes the list in the current execution state.
 
@@ -120,7 +120,7 @@ The two installation versions include current-block reports.
 Operator-based versions skip them and also skip pending penalties where supported.
 Mitigation leaves the penalized flag, jail and council membership unchanged.
 
-Both calls follow [OIP-19](oip-19.md).
+Both calls follow OIP-19.
 From Bravo, [OIP-36](oip-36.md) permits omission only if the expected call would fail.
 Catching a penalty failure inside a successful batch still requires the transaction.
 
@@ -155,12 +155,10 @@ The [verification record](../assets/oip-26/verification.md) pins the contract ve
 
 ## Implementation and Activation
 
-OIP-26 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
-The [Breakpoint installations](oip-21.md) preceded the first PoSA blocks at 34,808,968 on mainnet and 29,365,582 on ZoneZero.
+The Breakpoint installations preceded the first PoSA blocks at 34,808,968 on mainnet and 29,365,582 on ZoneZero.
 
 [Historical replay](../assets/oip-26/verification.md#historical-replay) confirmed reports and mitigation on both networks and the ZoneZero certificate transition at block 44,834,406.
 Mainnet Bravo activation, deployed client binaries and the complete contract upgrade history remain unverified.
-Registration schedules no activation.
 
 ## Security Considerations
 

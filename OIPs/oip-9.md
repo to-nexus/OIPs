@@ -132,12 +132,7 @@ These vectors and requirements are not a claim that a full runtime conformance s
 
 ## Reference Implementation
 
-Reference implementation: [go-cross revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
-
-- [Header verification and fee calculation](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/misc/eip1559/eip1559.go).
-- [Parameter lookup and transitions](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/params/config_istanbul.go).
-
-Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-9/verification.md).
+The [go-cross implementation review](../assets/oip-9/verification.md#source-inspection) traces fee calculation and gas limit transitions.
 
 ## Implementation and Activation
 

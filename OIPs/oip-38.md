@@ -33,7 +33,7 @@ Block processors MUST reject any ordinary transaction whose declared gas limit e
 The limit is inclusive and applies to legacy, access-list, dynamic-fee, blob, set-code and fee-delegated transactions.
 For type `0x07`, check the sender transaction's gas limit.
 For type `0x03`, account for blob gas separately.
-Intrinsic gas, the [calldata floor](oip-30.md), available block gas and balance checks still apply.
+Intrinsic gas, the [OIP-30 calldata floor](oip-30.md), available block gas and balance checks still apply.
 
 ### Separate Execution Paths
 
@@ -46,7 +46,7 @@ Unsigned protocol calls such as history storage have no ordinary transaction gas
 
 The reference pool checks the current head and removes over-limit transactions when the head crosses into Osaka.
 The miner filters pending transactions using the candidate block's timestamp, so the first Osaka block already observes the cap.
-The [Istanbul pool restriction](oip-10.md#public-transaction-admission) on blob transactions applies independently.
+The [OIP-10 pool restriction](oip-10.md#public-transaction-admission) on blob transactions applies independently.
 
 `eth_estimateGas` limits its search to the cap under Osaka.
 `eth_call` skips the transaction gas limit check but remains subject to RPC limits.
@@ -80,13 +80,11 @@ The [verification record](../assets/oip-38/verification.md) covers all six trans
 
 ## Implementation and Activation
 
-OIP-38 records existing ZoneZero behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 [Archive checks](../assets/oip-38/verification.md#archive-checks) found the estimation cap starting at ZoneZero block 44,834,406 (timestamp `1794286800`).
 The block included a reward transaction with the system allowance.
 
-The [Osaka preset](oip-39.md#activation) for ONEchain mainnet sets `osakaTime` to `1797919200`.
+The [OIP-39 mainnet preset](oip-39.md#activation) sets `osakaTime` to `1797919200`.
 Mainnet activation and deployed client versions remain unverified.
-Registration schedules no activation.
 
 ## Security Considerations
 

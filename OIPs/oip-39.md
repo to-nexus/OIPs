@@ -27,7 +27,7 @@ Using the Ethereum precompile map would omit the ONEchain BLS verifier, and adop
 
 Osaka applies when London is active, `osakaTime` is set and the block timestamp is at least `osakaTime`.
 Istanbul requires no Merge transition.
-Both client presets place Osaka after [Breakpoint](oip-34.md) and at the same timestamp as [BreakpointBravo](oip-37.md).
+Both presets schedule Osaka after Breakpoint ([OIP-34](oip-34.md)) and at the same timestamp as BreakpointBravo ([OIP-37](oip-37.md)).
 The client checks the two upgrades independently.
 
 | Network | Chain ID | `osakaTime` preset | UTC |
@@ -103,14 +103,12 @@ The [verification record](../assets/oip-39/verification.md) covers both Istanbul
 
 ## Implementation and Activation
 
-OIP-39 records existing ZoneZero behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 [Archive calls](../assets/oip-39/verification.md#archive-checks) first showed CLZ, the MODEXP changes and P-256 at ZoneZero block 44,834,406 (timestamp `1794286800`).
 BLS pricing and the gas estimation limit changed at the same block.
 
 Mainnet block 52,108,200 still used the earlier rules.
 The mainnet timestamp above is a client preset.
 Mainnet activation and deployed client versions remain unverified.
-Registration schedules no activation.
 
 ## Security Considerations
 

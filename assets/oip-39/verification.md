@@ -125,16 +125,11 @@ Verify the [pinned checksum](https://github.com/to-nexus/go-cross/blob/496548228
 
 ## Verification Limits
 
+The four finalized dependencies, ZoneZero observations and reproducible boundary tests support [retrospective registration](../../OIPs/oip-1.md#documenting-existing-deployed-behavior).
 Archive simulations establish the responding nodes' behavior at the selected heights.
 The largest of the four sampled blocks was 5,453 bytes.
 Only the block authors' reward transactions exceeded the ordinary gas cap.
 Local tests covered rejection of oversized blocks and transactions.
 Mainnet activation, deployed binaries, minimum releases and independent-client agreement remain unverified.
-
-## Registration Review
-
-The four finalized dependencies, ZoneZero observations and reproducible boundary tests support [retrospective registration](../../OIPs/oip-1.md#documenting-existing-deployed-behavior).
-The transition pull request must summarize this evidence and its limits.
-Before merge, the author and editor must confirm accuracy and the pull request must record [agreement from the responsible maintainers or participants](../../OIPs/oip-1.md#final-and-living).
 
 [release]: https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9

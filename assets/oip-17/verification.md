@@ -99,8 +99,3 @@ The tests cover selected cases in one client and do not establish cross-client a
 The local tests checked balance snapshots and fee accounting.
 The archive checks did not replay the transactions or independently verify receipt proofs.
 The opcode calls used historical state through the responding node and cannot identify historical binaries, the first activation block or the minimum compatible release.
-
-## Registration Review
-
-The Draft-to-Final pull request must identify [OIP-1's retrospective path](../../OIPs/oip-1.md#documenting-existing-deployed-behavior) and summarize this evidence and its limits.
-Before merge, the author and editor must confirm accuracy and the pull request must record [agreement from the responsible maintainers or participants](../../OIPs/oip-1.md#final-and-living).

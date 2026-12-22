@@ -89,7 +89,6 @@ The [verification record](../assets/oip-36/verification.md) includes boundary te
 
 ## Implementation and Activation
 
-OIP-36 records existing ZoneZero behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 ZoneZero reached BreakpointBravo at block 44,834,406 (timestamp `1794286800`).
 In [historical replay](../assets/oip-36/verification.md#historical-replay), the reference client accepted three later blocks with successful mitigation and rejected local copies that omitted it.
 

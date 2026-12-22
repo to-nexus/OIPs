@@ -89,12 +89,11 @@ The [runtime tests](../assets/oip-31/history_test.go) cover genesis, query valid
 
 ## Reference Implementation
 
-go-cross v1.5.0 uses the same [pre-execution hook](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/state_processor.go#L224-L241) for [assembly](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/miner/worker.go#L394) and [import](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/state_processor.go#L118).
+go-cross v1.5.0 calls the history contract before ordinary transactions during both block assembly and import.
 The [verification record](../assets/oip-31/verification.md) identifies the historical registries and replay commands.
 
 ## Implementation and Activation
 
-OIP-31 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 [Historical replay](../assets/oip-31/verification.md#historical-replay) confirmed the first stored heights and the blocks that wrote them.
 
 | Network | First stored height | First write |
@@ -103,7 +102,6 @@ OIP-31 records existing behavior under [OIP-1's retrospective registration proce
 | ZoneZero | 29,365,581 | 29,365,582 |
 
 The deployed binaries and minimum compatible releases remain unverified.
-Registration schedules no new activation.
 
 ## Security Considerations
 

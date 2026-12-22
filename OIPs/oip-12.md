@@ -24,7 +24,7 @@ The fork identifier includes ONEchain fork timestamps, and discovery filtering b
 Ethereum execution clients stopped propagating blocks and exchanging total difficulty after the transition to proof of stake, because a beacon chain distributes blocks and directs synchronization.
 Upstream go-ethereum v1.16 sends a zero total difficulty in `eth/68` Status messages, disconnects peers that send `NewBlockHashes` or `NewBlock`, and prefers `eth/69`, which removes total difficulty from the handshake.
 
-ONEchain has no beacon chain, as described in [OIP-4](oip-4.md).
+ONEchain uses Istanbul consensus without a beacon chain.
 Its execution clients must distribute blocks among themselves and choose synchronization targets without external guidance.
 Independent implementations therefore need a shared profile of protocol versions, handshake fields, block propagation, and optional message elements.
 Without it, a client that follows upstream defaults would disconnect ONEchain peers or never select them as synchronization targets.
@@ -107,7 +107,7 @@ The advertised `td` is not authenticated and serves only to update the peer's ad
 A client MUST validate a block header under Istanbul consensus rules before relaying the block.
 It MUST NOT relay a block whose header fails that validation, including a header with a difficulty other than `1`.
 It MUST NOT propagate a full block unless its withdrawals element is either absent with no withdrawals root or an empty list with the empty-list root.
-It also MUST NOT propagate a full block whose sidecars fail the rules in [OIP-10](oip-10.md).
+It also MUST NOT propagate a full block whose sidecars fail the OIP-10 checks.
 
 After validating the header, a client sends the full block to a subset of peers that are not known to have it.
 After importing the block, it announces the block hash to the remaining peers that are not known to have it.
@@ -160,7 +160,7 @@ Which blocks must carry sidecars, how they are verified, and how long they are r
 Clients select synchronization targets by advertised `TD`.
 A peer is a target when its advertised `TD` is greater than the `TD` of the local head, and the reference client chooses the peer with the highest advertised `TD`.
 The client then retrieves headers, bodies, and receipts from the target with `eth/68`, in full synchronization or in snap synchronization, which also retrieves state with the snap protocol.
-Every retrieved header is validated as specified in [OIP-4](oip-4.md).
+Clients validate each retrieved header under OIP-4.
 
 Clients MUST NOT require a consensus-layer client, the engine API, or beacon light synchronization to follow a ONEchain network.
 The reference client does not register the engine API.
@@ -201,7 +201,7 @@ Including ONEchain forks in the fork identifier lets peers detect, at connection
 ## Backwards Compatibility
 
 This proposal records the existing networking behavior of the reference client and changes no message used by current ONEchain nodes.
-[OIP-59](oip-59.md#session-establishment) uses WebTransport without an `eth` Status exchange.
+The proposed [OIP-59 browser protocol](oip-59.md#session-establishment) uses WebTransport without an `eth` Status exchange.
 
 Clients that implement only upstream post-merge `eth` behavior cannot participate.
 They advertise a zero total difficulty and are never selected as synchronization targets, and they disconnect ONEchain peers that propagate blocks.
@@ -266,21 +266,11 @@ Reproducible client tests for the handshake and propagation cases remain pending
 
 ## Reference Implementation
 
-Reference implementation: [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
-
-- [Protocol versions, messages, and packets](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/eth/protocols/eth/protocol.go).
-- [Status handshake](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/eth/protocols/eth/handshake.go).
-- [Message handlers and body serving](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/eth/protocols/eth/handlers.go).
-- [Block propagation and fetcher integration](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/eth/handler.go).
-- [Synchronization target selection](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/eth/sync.go).
-- [Fork identifier](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/forkid/forkid.go).
-- [Node record entry and discovery filters](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/eth/protocols/eth/discovery.go).
-
-Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-12/verification.md).
+The [go-cross verification record](../assets/oip-12/verification.md) covers the handshake, fork identifier, message handling, and synchronization.
 
 ## Implementation and Activation
 
-This profile describes the reference client at the revision above and schedules no network fork.
+This profile documents the reference client and schedules no network fork.
 Changes to it require coordination among all node operators, because peers that disagree on the negotiated version or the optional elements cannot exchange blocks reliably.
 In particular, adopting a newer `eth` version or admitting blob transactions requires every client on the affected network to support the new behavior before it is used.
 
