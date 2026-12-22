@@ -148,6 +148,5 @@ Together they support [retrospective registration](../../OIPs/oip-1.md#documenti
 The archive checks did not re-execute whole blocks or reproduce state roots.
 The blob test covers fee aggregation only.
 Exact client binaries, minimum compatible releases, later contract upgrades and deployment of v2.0.12 remain unverified.
-The transition pull request must record the evidence, limits and author and editor accuracy checks.
 
 [release]: https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9

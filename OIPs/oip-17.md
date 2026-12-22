@@ -13,134 +13,103 @@ requires: 2, 3, 4, 5, 6, 7, 8, 9, 11
 
 ## Abstract
 
-This proposal collects the specifications that define ONEchain's Adventure hardfork.
-Adventure combines fee-delegated transactions and native coin transfer logs with a Shanghai-based execution environment and early adoption of transient storage and memory copying instructions.
-The profile retains ONEchain's Istanbul consensus, fee accounting, and randomness conventions.
-
-This Meta document records existing behavior and its specification dependencies.
-It does not schedule a new activation or establish that the reference configuration matches a deployed network's historical configuration.
+Adventure adds fee-delegated transactions, native coin transfer logs, transient storage, and memory copying to ONEchain's Shanghai execution baseline.
+It retains Istanbul consensus, fee accounting, and randomness.
 
 ## Motivation
 
-An Ethereum fork name alone does not describe ONEchain's execution rules.
-Adventure adopts selected execution features without adopting Ethereum Beacon consensus, and some rules have different activation predicates or ONEchain-specific behavior.
-Clients and applications need one place to identify the included specifications and inherited rules.
-
-Individual OIPs define behavior that can be reviewed independently.
-This document connects those specifications into an identifiable network upgrade without duplicating their transaction formats, execution algorithms, or service interfaces.
+An Ethereum fork name alone cannot tell clients which ONEchain rules to apply.
+Adventure combines features with different activation conditions.
+For example, Shanghai enables `PUSH0`, while Adventure enables `MCOPY`.
 
 ## Specification
 
 ### Scope and Dependencies
 
-The Adventure profile describes Istanbul networks with the earlier execution forks through London and Shanghai active, before a later execution fork supersedes the Adventure instruction table.
-It distinguishes rules enabled by Adventure from rules inherited from the configured execution and consensus baseline.
-Activating Adventure does not independently enable every rule listed below.
+This profile covers Istanbul networks with the execution forks through London and Shanghai active, until a later fork supersedes the Adventure instruction table.
+The linked instruction specifications apply subject to the activation conditions and ONEchain rules below.
 
-[OIP-2](oip-2.md) and [OIP-3](oip-3.md) define Adventure's transaction and transfer-log additions.
-The `requires` field lists the OIPs needed to define the profile's execution and consensus rules.
-The Shanghai instruction changes and Adventure opcode additions below adopt their linked upstream specifications by reference, subject to this document's activation conditions and ONEchain compatibility rules.
-[OIP-4](oip-4.md) also describes how Istanbul consensus is retained while adopting post-merge execution features.
+| Enabled by Adventure | Behavior |
+| --- | --- |
+| [OIP-2](oip-2.md) | Type `0x07` fee-delegated dynamic fee transactions, including sender and payer authorization, gas payment, and receipts. Legacy, access-list, and dynamic-fee transactions remain valid. |
+| [OIP-3](oip-3.md) | Protocol-generated logs and receipt commitments for qualifying native coin transfers across transaction types. |
+| [EIP-1153][eip1153] and [EIP-5656][eip5656] | Transient storage (`TLOAD` and `TSTORE`) and memory copying (`MCOPY`). |
 
-| Specification or feature | Included scope | Relationship to Adventure |
-| --- | --- | --- |
-| OIP-2 | Fee-delegated dynamic fee transactions, type `0x07`, sender/payer authorization, gas payment, and receipts. | Enabled by Adventure; ordinary legacy, access-list, and dynamic-fee transactions remain supported. |
-| OIP-3 | Protocol-generated native coin transfer logs and their receipt commitments. | Enabled by Adventure for qualifying transfers, independently of transaction type. |
-| [OIP-9](oip-9.md) | Base fee calculation, block gas limits, and [EIP-3198][eip3198] `BASEFEE`, with the ONEchain differences from [EIP-1559][eip1559]. | Inherited London/Istanbul behavior, including parameter heights, bounds, and transition overrides. |
-| [OIP-11](oip-11.md), execution fees | Execution fee crediting to the configured beneficiary. | Inherited Istanbul accounting. |
-| Shanghai execution changes | [EIP-3651][eip3651] warm coinbase, [EIP-3855][eip3855] `PUSH0`, and [EIP-3860][eip3860] initcode limits and metering. | Shanghai execution baseline, with its separate activation condition. |
-| Transient storage and memory copying | [EIP-1153][eip1153] `TLOAD`/`TSTORE` and [EIP-5656][eip5656] `MCOPY`. | Added to the Adventure instruction table. |
-| [OIP-8](oip-8.md) | [EIP-4399][eip4399] opcode semantics adapted to Istanbul-derived randomness. | Inherited `PREVRANDAO` instruction with ONEchain's random-reveal and Istanbul digest rules. |
-| [OIP-4](oip-4.md) and [OIP-5](oip-5.md), execution compatibility | Ethereum Merge/Beacon assumptions and [EIP-4895][eip4895] withdrawal differences. | Defines the limits of Shanghai adoption on an Istanbul network. |
-| [OIP-6](oip-6.md) | Istanbul QBFT consensus, validator authorization, seals, header commitments, and voting. | Inherited consensus baseline. |
-| [OIP-7](oip-7.md) | Istanbul consensus messages, round changes, timeouts, and proposer selection. | Inherited consensus protocol. |
-| [OIP-18](oip-18.md), informative network context | Applicable genesis predeploys and reserved addresses. | Network presets; Adventure does not itself trigger a system-contract replacement. |
+| Inherited rules | Behavior |
+| --- | --- |
+| Shanghai | [EIP-3651][eip3651] warm coinbase, [EIP-3855][eip3855] `PUSH0`, and [EIP-3860][eip3860] initcode limits and metering. |
+| [OIP-9](oip-9.md) and [OIP-11](oip-11.md) | [EIP-3198][eip3198] `BASEFEE`, ONEchain's changes to [EIP-1559][eip1559], block gas limits, and execution fee credits. |
+| [OIP-4](oip-4.md) and [OIP-5](oip-5.md) | Istanbul header and execution rules, including the differences from [EIP-4895][eip4895] withdrawals. |
+| [OIP-6](oip-6.md) and [OIP-7](oip-7.md) | QBFT validator authorization, seals, voting, proposer selection, consensus messages, timeouts, and round changes. |
+| [OIP-8](oip-8.md) | [EIP-4399][eip4399] `PREVRANDAO` with Istanbul's reveal and digest rules. |
 
 ### Activation and Fork Ordering
 
 Let `n` and `t` be the executing block's number and timestamp, and let `T` be the configured `AdventureTime`.
-The Adventure predicate is:
 
 ```text
 AdventureActive(n, t) = LondonActive(n) and T is configured and t >= T
 ```
 
-An unset `AdventureTime` disables that predicate.
-A value of `0` satisfies its timestamp condition from genesis onward; the London prerequisite still applies.
-The first block satisfying the predicate uses the Adventure rules, and earlier blocks retain their applicable historical rules.
+An unset `AdventureTime` disables Adventure.
+A value of `0` satisfies the timestamp condition from genesis, subject to London activation.
+The first block satisfying the predicate uses the new rules.
 
-A valid configuration for this profile includes the prerequisite execution forks and a configured `ShanghaiTime` no later than `AdventureTime`.
+A valid configuration must activate the prerequisite execution forks and set `ShanghaiTime` no later than `AdventureTime`.
 The Adventure predicate itself does not check `ShanghaiTime`.
-Clients must preserve the separate Shanghai checks used for coinbase warming, contract-creation transaction metering, and initcode-size validation, as well as the inherited Shanghai instruction table.
-Enabling only the Adventure opcodes is not a complete implementation of this profile.
+Clients must preserve Shanghai's instruction table and separate checks for coinbase warming, contract-creation transaction metering, and initcode size.
 
 The reference client selects Istanbul block preparation independently of Adventure.
-[OIP-4](oip-4.md#backwards-compatibility) explains why revision `4c0838f` required simultaneous Shanghai and Adventure activation for continuous block production.
+An [earlier client](oip-4.md#backwards-compatibility) required simultaneous Shanghai and Adventure activation to keep producing blocks.
 Historical execution must evaluate the complete chain configuration.
 
 ### ONEchain Compatibility Rules
 
-Adventure uses Shanghai execution semantics with EIP-1153 and EIP-5656 enabled.
-`SELFDESTRUCT` retains its legacy behavior until the [Cancun execution rules](oip-34.md#execution-rules) apply.
+`SELFDESTRUCT` retains its legacy behavior until the [OIP-34 Cancun execution rules](oip-34.md#execution-rules) apply.
 
 #### Fees and Gas Limits
 
-Adventure retains `BASEFEE` and the dynamic-fee transaction model, with Istanbul-specific base fee parameters, bounds, and block gas limit transitions.
-For Istanbul headers, the expected gas limit comes from the configured transition or, when no limit is configured, the parent header.
-[OIP-9](oip-9.md) specifies the parameter lookup, calculation, and bound application.
+OIP-9 governs the base fee parameters, bounds, and gas limit transitions.
+An Istanbul header takes its gas limit from the configured transition or, if none specifies a limit, from its parent.
 
-Execution fees include the base fee component and are credited to the configured beneficiary, falling back to the execution coinbase when no beneficiary override is configured.
-The base fee is not burned.
-Fee delegation changes which account pays under OIP-2, not the fee recipient or the applicable base fee calculation.
-[OIP-11](oip-11.md) specifies the recipient selection and accounting.
+Under OIP-11, the configured beneficiary receives the full execution fee, including the base fee.
+The execution coinbase receives it when no override is configured.
+Fee delegation changes the payer and leaves the recipient and base fee calculation unchanged.
 
 #### Randomness and Consensus
 
-The inherited instruction at `0x44` exposes `PREVRANDAO`, but its value does not come from an Ethereum Beacon Chain.
-For an Istanbul block, the reference implementation supplies the Keccak-256 hash of the header's `MixDigest` as the EVM random value.
-The Adventure profile uses [OIP-8 ECDSA reveals](oip-8.md) from [authorized validators](oip-6.md).
+Opcode `0x44` returns `PREVRANDAO`, the Keccak-256 hash of the Istanbul header's `mixDigest`.
+Adventure uses the authorized validator's ECDSA reveal under OIP-8.
 [OIP-24](oip-24.md) later changes the reveal and digest derivation under PoSA.
-
-Adventure retains Istanbul consensus and does not activate Ethereum's Merge consensus transition.
-Applications must not infer Beacon randomness properties or Beacon validator behavior from the presence of the opcode.
+The opcode provides no assurance of Beacon randomness or Beacon validator behavior.
 
 #### Shanghai and Beacon Withdrawals
 
-Shanghai adoption in this profile includes warm coinbase, `PUSH0`, and initcode limits and metering, not Ethereum Beacon withdrawal processing.
-Under the Adventure-only profile, ordinary Istanbul blocks with block number greater than zero must omit `withdrawalsRoot`, and their bodies must omit the withdrawals list.
-
-The reference genesis construction includes an empty withdrawal commitment and empty list when Shanghai is configured at genesis.
-The empty list returns at Cancun under [OIP-33](oip-33.md) without enabling Beacon withdrawals.
+Adventure does not enable Beacon withdrawals.
+In the Adventure-only profile, non-genesis Istanbul blocks must omit both the header's `withdrawalsRoot` and the body's withdrawals list.
+When Shanghai is active at genesis, the reference client includes an empty withdrawal commitment and an empty list in the genesis block.
+The empty list returns at Cancun under [OIP-33](oip-33.md).
 
 #### Precompiles and Predeployed Contracts
 
-Adventure introduces no additional precompile beyond its Berlin execution baseline, which uses addresses `0x01` through `0x09`.
-
-Genesis predeploys are part of each network's initial state, not deployments performed by the Adventure predicate.
-OIP-3 uses the reserved CrossEx address for its logs without requiring code at that address.
-The reference client's fork-upgrade registry has no Adventure-specific system-contract replacement or initialization step.
+Adventure retains the Berlin precompiles at `0x01` through `0x09`.
+[OIP-18](oip-18.md) describes the genesis predeploys and reserved addresses.
+OIP-3 uses the reserved CrossEx address for logs without requiring code there.
+The reference client performs no Adventure-specific system-contract replacement or initialization.
 
 ### Related Interfaces
 
-[OIP-13](oip-13.md) is a companion interface specification for OIP-2.
-[OIP-16](oip-16.md) describes optional sponsorship service behavior.
-Neither service availability nor a sponsorship policy is an Adventure block-validity requirement.
-OIP-13 and OIP-16 are therefore companion interfaces rather than required dependencies; OIP-18 supplies informative network context.
-Application standards remain separate ORCs.
+[OIP-13](oip-13.md) describes fee delegation over JSON-RPC and [OIP-16](oip-16.md) covers optional sponsorship.
+Block validity depends on neither service availability nor sponsorship policy.
 
 ## Rationale
 
-A fork Meta document gives implementers a stable entry point while keeping detailed specifications independently reviewable.
-The aggregation approach follows the purpose of Ethereum's [hardfork Meta documents][eip7568].
-
-Separating inherited rules from Adventure-gated changes avoids assigning new activation semantics to existing London, Shanghai, or Istanbul behavior.
-Explicit Ethereum differences are necessary because matching opcode availability does not establish matching consensus, fee distribution, withdrawals, or complete fork compatibility.
-Links to the individual proposals and upstream EIPs make their review and adoption status explicit.
+Following the [hardfork Meta document][eip7568] convention keeps each rule independently reviewable.
+Separating Adventure's additions from inherited rules lets clients reproduce blocks where Shanghai and Adventure activate at different times.
 
 ## Backwards Compatibility
 
-This document itself changes no client behavior or network configuration.
-Implementing Adventure on a network where it is not active changes accepted transaction types, opcode execution, and receipt logs at the activation boundary.
+Adventure changes accepted transaction types, opcode execution, and receipt logs at activation.
 Clients using different rules can disagree on block validity, state roots, receipt roots, and blooms.
 
 Wallets and sponsoring services need OIP-2 support to construct sponsored transactions, and receipt consumers need OIP-3 support to interpret the additional logs.
@@ -149,23 +118,22 @@ Contracts targeting additional instructions or different execution semantics may
 
 ## Test Cases
 
-The table defines acceptance criteria for the combined profile.
 The [verification record](../assets/oip-17/verification.md#reproducing-the-tests) identifies the cases exercised with the [OIP-2 vector](../assets/oip-2/fee-delegation.json) and the release tests.
 Boundary tests must use a configuration limited to the execution rules listed in this profile.
 
 | Case | Expected result |
 | --- | --- |
-| `AdventureTime` unset, or `t < T`, with Shanghai active | No Adventure fee-delegated transactions or transfer logs; `TLOAD`, `TSTORE`, and `MCOPY` are unavailable; Shanghai behavior remains active. |
+| `AdventureTime` unset, or `t < T`, with Shanghai active | Shanghai remains active. Type `0x07`, native transfer logs, `TLOAD`, `TSTORE`, and `MCOPY` remain disabled. |
 | `t = T`, with all prerequisites active | Type `0x07`, qualifying native transfer logs, transient storage, and memory copying are active in that block. |
 | London inactive | Adventure predicate is false, regardless of its timestamp setting. |
 | Missing Shanghai configuration or `ShanghaiTime > AdventureTime` | Fork-order validation rejects the configuration for this profile. |
 | Shanghai active before Adventure | Coinbase warming, `PUSH0` and initcode checks use Shanghai's predicate. The OIP-4 reference client continues to prepare Istanbul headers. |
-| Reference-client block preparation at simultaneous Shanghai/Adventure activation | Keep Istanbul preparation and nonzero difficulty; do not switch to post-merge block production. |
+| Reference-client block preparation at simultaneous Shanghai/Adventure activation | Keep Istanbul block preparation and nonzero difficulty. |
 | Transient writes, nested reverts, static calls, and consecutive transactions | EIP-1153 ownership, rollback, write restrictions, gas, and transaction-scoped lifetime are preserved. |
 | Overlapping and zero-length memory copies, with memory expansion | EIP-5656 results and gas agree with the upstream specification. |
 | Same successful execution paid by sender or separate payer | Apply OIP-2 payment rules and the same fee recipient policy, without base fee burning. |
 | Istanbul `PREVRANDAO` execution | Value agrees with the specified header-derived random value and the validated reveal path. |
-| Genesis versus ordinary Adventure block | Preserve the genesis withdrawal-commitment exception; reject withdrawal fields or bodies in ordinary Adventure-only Istanbul blocks. |
+| Genesis versus ordinary Adventure block | Preserve the genesis exception. Reject a withdrawals root or list in an ordinary Adventure-only block. |
 | Replay across the activation boundary | Independent executions agree on state, receipts, logs, blooms, and block commitments. |
 
 ## Reference Implementation
@@ -175,18 +143,17 @@ The [implementation review](../assets/oip-17/verification.md#implementation-revi
 
 ## Implementation and Activation
 
-OIP-17 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 The [go-cross presets](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/config_cross.go) for ONEchain mainnet (`612055`) and ZoneZero (`612044`) set `londonBlock`, `shanghaiTime` and `adventureTime` to zero.
 These settings enable Adventure from genesis in both presets.
 
 On 2026-12-17, [archive RPC checks](../assets/oip-17/verification.md#archive-rpc-checks) confirmed a native transfer log in a mainnet legacy receipt and a ZoneZero type `0x07` receipt with a separate payer.
 Calls at block 100 on both networks returned the expected result for `TSTORE`, `TLOAD` and `MCOPY`.
-The [local Istanbul tests](../assets/oip-17/verification.md#reproducing-the-tests) checked these features immediately before and at activation.
+Local Istanbul tests checked these features immediately before and at activation.
 
 The first activation block, minimum compatible release and deployed binaries remain unverified.
-Registration schedules no fork.
 
-For any future activation or historical deployment record, maintainers must identify the network and genesis hash, authoritative chain configuration, activation decision, compatible client release and boundary verification evidence.
+For future activations and historical deployment records, maintainers must identify the network, genesis hash, and authoritative chain configuration.
+They must also record the activation decision, compatible client release, and boundary checks.
 Node operators, validators, RPC providers, wallets and receipt consumers must coordinate any activation on a network where Adventure is inactive.
 
 ## Security Considerations
@@ -199,7 +166,6 @@ Istanbul-derived `PREVRANDAO` must not be treated as an unbiased Beacon randomne
 Shanghai-compatible execution must not enable unintended Beacon withdrawal credits or bypass Istanbul header validation.
 Native transfer logs affect receipt commitments, so they must follow OIP-3's activation and rollback rules.
 
-Source configuration and a merged proposal are not evidence that a network has adopted a rule.
 Changes to historical configuration require replay and compatibility checks before use with an existing chain database.
 
 ## Copyright

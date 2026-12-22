@@ -67,14 +67,9 @@ The recorded run used Go 1.27.1.
 
 ## Verification Limits
 
+The five finalized dependencies, ZoneZero replay and local boundary tests support [retrospective registration](../../OIPs/oip-1.md#documenting-existing-deployed-behavior).
 The archive checks trust the starting epoch and use execution witnesses from one archive.
 The local tests control the validator sets and timestamps.
 Mainnet activation, live peer behavior, deployed versions, minimum releases and independent-client agreement remain unverified.
-
-## Registration Review
-
-The five finalized dependencies, ZoneZero replay and local boundary tests support [retrospective registration](../../OIPs/oip-1.md#documenting-existing-deployed-behavior).
-The transition pull request must identify this path and summarize the evidence and limits.
-Before merge, the author and editor must confirm accuracy and the pull request must record [agreement from the responsible maintainers or participants](../../OIPs/oip-1.md#final-and-living).
 
 [release]: https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9

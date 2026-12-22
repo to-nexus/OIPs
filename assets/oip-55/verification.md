@@ -135,13 +135,8 @@ Those implementations predate the ECDSA authorization in v2.0.11.
 
 ## Verification Limits
 
+The deployed runtime matches, selector changes and local proof checks support [retrospective registration](../../OIPs/oip-1.md#documenting-existing-deployed-behavior).
 For ZoneZero blocks 46,914,854 through 48,373,287, `eth_getLogs` at StakeHub returned no `ValidatorApplied`, `ValidatorUpdated` or `SignerUpdated` events.
 The archive calls were simulations and no transaction was submitted.
 The local test used synthetic state and explicit ValidatorSet updates without block production, elections or peer connections.
 Mainnet activation of the new ABI, deployed ValidatorAccount versions and use of the signing CLI by operators remain unverified.
-
-## Registration Review
-
-The deployed runtime matches, selector changes and local proof checks support [retrospective registration](../../OIPs/oip-1.md#documenting-existing-deployed-behavior).
-The transition pull request must identify that path, summarize the evidence and limits, and record review by affected implementation maintainers.
-The author and editor must confirm accuracy before merge.

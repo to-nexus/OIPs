@@ -25,7 +25,7 @@ A valid contract signature is useful only when the token calls the owner's verif
 
 ### Permit Interfaces
 
-An ORC-42 token MUST satisfy ORC-20, implement at least one of the following interfaces, and declare which it supports.
+An ORC-42 token MUST satisfy ORC-20, support at least one permit interface, and declare each interface it supports.
 Both `permit` overloads take `address owner`, `address spender`, `uint256 value`, and `uint256 deadline` as their first four arguments.
 
 | Profile | Selector | Remaining arguments | Verification |
@@ -58,11 +58,10 @@ Success replaces `allowance(owner, spender)` with the signed value in raw token 
 An invalid, expired, or consumed permit MUST revert without changing the nonce or allowance.
 
 A token that implements both interfaces MUST share one nonce sequence per owner across the two selectors.
-Consuming a permit through either selector invalidates the same signed approval through both.
 
 ### OneAccount Signatures
 
-For an initialized OneAccount proxy, the signed `owner` is the proxy address.
+For an initialized OneAccount proxy, the permit's `owner` is the proxy address.
 The signature uses the [ORC-40](orc-40.md) envelope `validatorAddress[20] || validatorSignature`.
 The installed ECDSA validator verifies the permit digest directly, without a personal-message prefix.
 Its 65-byte signature produces an 85-byte envelope.
@@ -89,8 +88,9 @@ The byte-signature interface lets the owner contract choose its validator and si
 ## Backwards Compatibility
 
 Existing ORC-20 tokens can continue to use `approve`.
-The byte-signature call used by the token paymaster cannot be sent to a token that exposes only ERC-2612.
-A pre-operation charge needs sufficient allowance or a compatible permit before account execution.
+When the paymaster collects tokens before account execution, it needs sufficient allowance at that point.
+If the allowance is too low, the paymaster can use an ERC-7597 permit.
+For a token that supports only ERC-2612, establish the allowance separately before collection.
 
 An [OIP-29](../OIPs/oip-29.md) delegation preserves the EOA key and installs a 23-byte code indicator.
 A byte-signature verifier that checks code length calls ERC-1271 for that address, while ERC-2612 still recovers the EOA signer.
@@ -123,7 +123,7 @@ This proposal schedules no token upgrade or network activation.
 
 A permit changes spending authority and moves no tokens by itself.
 The deadline limits when the permit can be submitted.
-An allowance established before the deadline can persist after it expires or after a later operation fails.
+The allowance can persist past the deadline or survive a later operation's failure.
 A change to the owner's validator configuration can invalidate an outstanding signature.
 A validator prefix alone provides no replay protection.
 

@@ -89,7 +89,6 @@ The [verification record](../assets/oip-35/verification.md) provides hash vector
 
 ## Implementation and Activation
 
-OIP-35 records existing ZoneZero behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 [Archived headers and replay](../assets/oip-35/verification.md#archive-checks) confirm the switch at block 44,834,406 (timestamp `1794286800`).
 The first subsequent epoch, block 44,834,700, committed to its signer keys.
 

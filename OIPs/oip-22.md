@@ -26,20 +26,19 @@ Clients must agree on which state to read and which validators authorize the tra
 
 ### Activation and State Inputs
 
-These rules describe go-cross v1.5.0.
-[Backwards Compatibility](#backwards-compatibility) covers the earlier ZoneZero implementation.
+These rules describe go-cross v1.5.0, with [earlier ZoneZero behavior](#backwards-compatibility) documented separately.
 
 PoSA requires a non-genesis block, active London and Breakpoint rules, an Istanbul PoSA configuration and a timestamp of at least `breakpointTime + 1`.
-The [installation boundary](oip-21.md) and PoSA activation are separate predicates.
+The [OIP-21 installation boundary](oip-21.md) and PoSA activation use separate conditions.
 If the boundary block lands exactly at the configured time, PoSA starts with its child.
 If it lands later, both predicates can hold in the same block.
-In that case the [boundary proposer](oip-34.md#activation-conditions) already needs a BLS key in the parent snapshot.
+In that case the boundary proposer already needs a BLS key in the parent snapshot.
 
 For an election at height `H`, read `StakeHub.getValidators(0, 0)` and `maxCouncil()` at height `H - 1`.
 Use the returned voting power, validator address, BLS key and creation time for each candidate.
 At mainnet Breakpoint, StakeHub assigned zero power to revoked, jailed, suspended, blacklisted and under-staked validators.
-For eligible candidates, only the [staked balance](oip-57.md#account-balances) counts.
-[Registration or rotation](oip-55.md) alone does not change the signing snapshot.
+For eligible candidates, only the [OIP-57 staked balance](oip-57.md#account-balances) counts.
+Registration or key rotation alone does not change the signing snapshot.
 
 ### Council Algorithm
 
@@ -51,9 +50,9 @@ For eligible candidates, only the [staked balance](oip-57.md#account-balances) c
 4. Sort the winners by ascending address bytes, keeping each key with its address.
 
 When both parent and child use PoSA and a council period changes, submit these pairs to `ValidatorSet.updateValidators` during finalization as a mandatory [OIP-19 system transaction](oip-19.md).
-The contract version determines which winners become active.
+[OIP-56](oip-56.md#council-updates-and-signing-duties) describes which winners become active under each contract version.
 The original Breakpoint contracts activated the distinct submitted pairs.
-The [v2.0.12 rules](oip-56.md#council-updates-and-signing-duties) additionally filter suspended winners, preserve same-block deactivations and defer replacement if no winner can serve.
+ValidatorSet v2.0.11 and v2.0.12 filter suspended winners, preserve same-block deactivations, and defer replacement if no winner can serve.
 
 ### Breakpoint Boundary
 
@@ -78,20 +77,20 @@ On the ValidatorSet path, reject unequal list lengths, keys other than 48 bytes 
 Sort the pairs by ascending address bytes.
 When code is missing or the active list is empty, the producer copies the parent snapshot's sorted pairs.
 For a nonempty contract result or election, verification compares both lists exactly.
-On the snapshot fallback, v1.5.0 compares addresses only during epoch verification.
+When the producer falls back to the snapshot, the reference client compares only addresses during epoch verification.
 Snapshot application checks that the address and key counts agree.
 
 The outgoing snapshot authorizes the epoch block.
 The epoch header's nonempty pairs replace the snapshot for the next block.
 Other PoSA headers retain the current set and header votes have no effect.
 Changes during finalization cannot revise an already prepared header.
-[Offline reports](oip-26.md#client-target-selection) use the snapshot that authorized the parent, even when the child uses a new set.
-[Peer eligibility](oip-28.md) alone grants no signing authority.
+[OIP-26 offline reports](oip-26.md#client-target-selection) use the snapshot that authorized the parent, even when the child uses a new set.
+Peer eligibility alone grants no signing authority.
 
 ## Rationale
 
 A stable ranking resolves ties at the last seat.
-Sorting the selected pairs by address gives every client the same validator indices for [BLS commits](oip-23.md).
+Sorting the selected pairs by address gives every client the same validator indices for BLS commits.
 When both boundaries coincide, reading the parent's ValidatorSet would publish the previous council.
 
 ## Backwards Compatibility
@@ -100,7 +99,7 @@ The original ZoneZero StakeHub returned no creation times and did not apply main
 Its client ranked by power alone before sorting the selected pairs by address.
 It skipped an empty candidate list and prepared epochs from ValidatorSet without a separate rule for coincident elections.
 Use the historical implementation for those blocks.
-Neither the later client rules nor the v2.0.12 contract behavior establish when a network adopted them.
+The adoption dates of later client and contract changes require separate deployment evidence.
 
 ## Test Cases
 
@@ -117,12 +116,11 @@ Neither the later client rules nor the v2.0.12 contract behavior establish when 
 ## Reference Implementation
 
 The reference client is [go-cross v1.5.0](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/consensus.go).
-The reference for ZoneZero's first election is [revision `bbfcdb4`](https://github.com/to-nexus/go-cross/blob/bbfcdb49559801ed8a5bcefa3a312359897489aa/consensus/istanbul/engine/consensus.go).
+The checks for ZoneZero's first election use an [earlier implementation](https://github.com/to-nexus/go-cross/blob/bbfcdb49559801ed8a5bcefa3a312359897489aa/consensus/istanbul/engine/consensus.go).
 The [verification record](../assets/oip-22/verification.md) links the contract versions, implementation reviews and reproducible tests.
 
 ## Implementation and Activation
 
-OIP-22 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 [Archive checks](../assets/oip-22/verification.md#archive-checks) on 2026-12-17 confirmed the first PoSA block, first epoch and first council update on each network.
 
 | Network | First PoSA block | First PoSA epoch | First council update |
@@ -133,7 +131,6 @@ OIP-22 records existing behavior under [OIP-1's retrospective registration proce
 The first updates retained the same members.
 The [OIP-23 archive checks](../assets/oip-23/verification.md#archive-checks) verified later membership changes on both networks and the new sets' authority starting with each epoch's child.
 Deployed binaries, minimum compatible releases and the activation of later revisions remain unverified.
-Registration schedules no new activation.
 
 ## Security Considerations
 

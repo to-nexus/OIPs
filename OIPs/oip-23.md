@@ -82,7 +82,7 @@ blockHash(H)   = keccak256(RLP(F(H, 0)))
 sealHash(H, r) = keccak256(RLP(F(H, r)))
 ```
 
-From BreakpointBravo, include the [OIP-53 certificate](oip-53.md) exactly when the parent was PoSA.
+From BreakpointBravo, include the OIP-53 certificate exactly when the parent was PoSA.
 Both hashes preserve its round, signer bits and signature.
 Verify it against the parent's signing set independently of the child's seals.
 
@@ -116,7 +116,6 @@ The [verification record](../assets/oip-23/verification.md) includes a signed ro
 
 ## Implementation and Activation
 
-OIP-23 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 [Archived headers](../assets/oip-23/verification.md#archive-checks) show the transition from individual ECDSA seals to a BLS aggregate and later changes in signing authority.
 
 | Network | Last ECDSA block | First BLS block | Sampled rotation epoch | First block using the new set |
@@ -125,7 +124,6 @@ OIP-23 records existing behavior under [OIP-1's retrospective registration proce
 | ZoneZero | 29,365,581 | 29,365,582 | 31,168,500 | 31,168,501 |
 
 The checks did not identify deployed binaries or the adoption dates of later verifier changes.
-Registration schedules no new activation.
 
 ## Security Considerations
 

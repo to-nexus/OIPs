@@ -117,7 +117,7 @@ The BLS proof binds the operator and chain independently of the validator addres
 
 ## Backwards Compatibility
 
-The StakeHub versions installed at [Breakpoint](oip-21.md) already checked the BLS proof.
+The StakeHub versions installed at Breakpoint under [OIP-21](oip-21.md) already checked the BLS proof.
 Their `applyValidator(address,bytes,bytes,string)` (`0x4eb97e1b`) and `updateValidator(address)` (`0x635b2770`) omit the ECDSA authorization.
 The `updateSigner` selector is unchanged.
 Wallets and forwarding contracts must use the ABI implemented by the target proxy.
@@ -166,14 +166,13 @@ For registration, pass `validator`, `authorization`, `publicKey` and `proof` in 
 
 ## Implementation and Activation
 
-OIP-55 records deployed StakeHub behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 The [ZoneZero proxy upgrade](../assets/oip-55/verification.md#archive-checks) at block 46,914,854 introduced the authorization requirement for registration and address rotation.
 The upgrade at block 47,500,570 retained it.
 Mainnet block 52,350,400 still used the earlier ABI.
 
-The archive checks covered the deployed code and simulated calls.
-Successful registration and rotation with the new ABI were verified locally.
-Mainnet activation remains unverified and this registration schedules no upgrade.
+Archive checks covered deployed code and simulated calls.
+Local tests confirmed successful registration and rotation with the new ABI.
+Mainnet activation remains unverified.
 
 ## Security Considerations
 

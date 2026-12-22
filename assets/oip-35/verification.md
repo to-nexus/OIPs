@@ -105,7 +105,4 @@ It does not reconstruct the elections.
 The synthetic cases exercise reveal verification and the EVM only.
 Mainnet boundary headers and replay, deployed binaries, minimum releases and independent-client agreement remain unverified.
 
-The transition pull request must record the registration path, evidence, limitations and affected client maintainers' review.
-The author and editor must confirm accuracy before merge.
-
 [release]: https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9

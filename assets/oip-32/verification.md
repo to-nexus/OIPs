@@ -107,6 +107,5 @@ The configured values, implementation reviews and local boundary tests supply th
 No public transaction was submitted.
 These checks did not establish production of blocks containing blobs on either network, multi-validator delivery, historical retention or independent-client agreement.
 Deployed binaries and minimum compatible releases remain unverified.
-The transition pull request must record the evidence, limits and author and editor accuracy checks.
 
 [release]: https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9

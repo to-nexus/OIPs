@@ -37,7 +37,7 @@ minimumGasLimit = max(intrinsicGas, floorGas)
 ```
 
 Clients MUST reject a transaction if the calculation overflows or its gas limit is below `minimumGasLimit`.
-The intrinsic calculation retains the applicable creation, initcode, access list and [authorization costs](oip-29.md#execution-and-gas).
+The intrinsic calculation retains the applicable creation, initcode, access list and [OIP-29 authorization costs](oip-29.md#execution-and-gas).
 The floor adds no upfront deduction from the gas available to the EVM.
 
 The public pool evaluates the floor at its current head.
@@ -94,11 +94,9 @@ The [verification record](../assets/oip-30/verification.md) includes signed bloc
 
 ## Implementation and Activation
 
-OIP-30 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 [Archive simulations](../assets/oip-30/verification.md#archive-checks) reproduced the change at mainnet block 34,808,967 and ZoneZero block 29,365,581, matching the configured Prague timestamps.
 The sampled ordinary transactions at the boundary used more gas than their floors.
 The deployed binaries and minimum compatible releases remain unverified.
-Registration schedules no new activation.
 
 ## Security Considerations
 

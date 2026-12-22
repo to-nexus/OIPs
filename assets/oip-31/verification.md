@@ -9,7 +9,8 @@ The [installation review](https://github.com/to-nexus/go-cross/pull/53#pullreque
 The approved revisions differed from the respective merges only in `version/version.go` and `cmd/utils/flags.go`.
 [OIP-21](../oip-21/verification.md#implementation-review) records the network-specific registry reviews.
 
-In v1.5.0 the [processor](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/state_processor.go#L224-L241) runs the call before ordinary transactions.
+go-cross v1.5.0 uses the same [pre-execution hook](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/state_processor.go#L224-L241) for [assembly](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/miner/worker.go#L394) and [import](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/state_processor.go#L118).
+The [processor](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/state_processor.go#L224-L241) runs the call before ordinary transactions.
 [Istanbul finalization](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/engine.go#L1033) applies the [Prague entry](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/contracts/upgrade.go#L300-L313) afterwards.
 [Genesis construction](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/genesis_cross.go#L451-L453) supplies the runtime when Prague is active and no code was supplied.
 
@@ -109,6 +110,5 @@ Together they support [retrospective registration](../../OIPs/oip-1.md#documenti
 The checks did not validate consensus seals, run a full sync or execute the upstream conformance suite.
 The v1.5.0 ZoneZero replay limitation still applies.
 Exact deployed binaries and minimum compatible releases remain unverified.
-The transition pull request must record the evidence, limits and author and editor accuracy checks.
 
 [release]: https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9

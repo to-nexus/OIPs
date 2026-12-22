@@ -197,13 +197,7 @@ These are compatibility acceptance cases; live RPC behavior was not exercised fo
 
 ## Reference Implementation
 
-Reference implementation: [go-cross revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
-
-- [Ethereum block resolution](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/eth/api_backend.go).
-- [Fee history](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/eth/gasprice/feehistory.go).
-- [Istanbul API](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/backend/api.go).
-
-Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-14/verification.md).
+The [go-cross implementation review](../assets/oip-14/verification.md#source-inspection) covers block resolution, fee history, and Istanbul queries.
 
 ## Implementation and Activation
 

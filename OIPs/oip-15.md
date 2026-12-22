@@ -231,14 +231,7 @@ Reproducible client tests for the request cases remain pending.
 
 ## Reference Implementation
 
-Reference implementation: [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
-
-- [Method, range checks, tree, and proof](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/internal/ethapi/crossapi.go).
-- [Namespace registration](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/internal/ethapi/backend.go).
-- [Console binding](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/internal/web3ext/web3ext.go).
-- [Merkle library `github.com/xsleonard/go-merkle` v1.1.0](https://github.com/xsleonard/go-merkle/blob/v1.1.0/merkle.go), used with hash sorting enabled and leaf hashing disabled.
-
-Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-15/verification.md).
+The [go-cross verification record](../assets/oip-15/verification.md) identifies the implementation that uses raw block hashes and the release that changed the proof format.
 
 ## Implementation and Activation
 
@@ -269,7 +262,6 @@ Providers should apply request limits or restrict the `cross` namespace to trust
 
 ## References
 
-- [OIP-5](oip-5.md).
 - [`github.com/xsleonard/go-merkle` v1.1.0](https://github.com/xsleonard/go-merkle/tree/v1.1.0).
 
 ## Copyright

@@ -56,7 +56,7 @@ blobBaseFee   = fake_exponential(1, excessBlobGas, updateFraction)
 ```
 
 A parent without blob fields contributes zero to both inputs.
-Use the integer fee calculation from [OIP-10](oip-10.md#execution-and-headers).
+Use the OIP-10 integer fee calculation.
 
 Recent proposals and imported blocks MUST pass the [full sidecar checks](oip-10.md#sidecar-structure-and-validation) with the selected maximum.
 Each blob requires its commitment and one blob proof.
@@ -66,10 +66,10 @@ This profile does not enable PeerDAS.
 ### Transaction Admission
 
 The Istanbul transaction pool continues to reject type `0x03`.
-In v1.5.0, the block producer's pending filter and `eth_fillTransaction` select sidecar version `0`.
+In the reference client, the block producer's pending filter and `eth_fillTransaction` select sidecar version `0`.
 The raw submission methods leave version `0` proofs unchanged.
 Both `eth_fillTransaction` and `eth_signTransaction` limit each transaction to six blob hashes even when the block maximum is nine.
-The [Osaka profile](oip-39.md#blob-schedule-and-exclusions) describes the later signing and execution rules.
+[OIP-39](oip-39.md#blob-schedule-and-exclusions) describes the signing and execution rules from Osaka.
 
 ## Rationale
 
@@ -100,13 +100,11 @@ The [verification record](../assets/oip-32/verification.md) covers block assembl
 
 ## Implementation and Activation
 
-OIP-32 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 [Archive checks](../assets/oip-32/verification.md#archive-checks) confirmed the first blob gas fields and a working `BLOBBASEFEE` opcode at mainnet block 34,808,967 and ZoneZero block 29,365,581.
 Both endpoints reported the Prague parameters at the time of inspection.
 The sampled blocks contained no blobs.
 
 The deployed binaries, minimum compatible releases and live production of blocks containing blobs remain unverified.
-Registration schedules no new activation.
 
 ## Security Considerations
 

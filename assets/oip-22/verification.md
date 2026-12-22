@@ -117,7 +117,6 @@ The [OIP-23 checks](../oip-23/verification.md#archive-checks) verified full head
 The [OIP-24 checks](../oip-24/verification.md#signer-registration) traced two mined registrations through those epochs to subsequent proposer reveals.
 The [OIP-26 replay](../oip-26/verification.md#historical-replay) reproduced the roots at a ZoneZero epoch reporting a departing validator and at its child.
 Deployed binaries, minimum releases and the adoption dates of later revisions remain unverified.
-The transition pull request must record the evidence, limits and author and editor accuracy checks.
 
 [release]: https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9
 [legacy]: https://github.com/to-nexus/go-cross/commit/bbfcdb49559801ed8a5bcefa3a312359897489aa

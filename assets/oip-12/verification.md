@@ -3,6 +3,16 @@
 The original [OIP-12](../../OIPs/oip-12.md) checks used [go-cross revision 4c0838f][baseline].
 The fork identifier and encoding vectors were computed on 2026-10-28, and the tests below were run on 2026-10-29.
 
+## Implementation Sources
+
+- [Protocol versions, messages, and packets](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/eth/protocols/eth/protocol.go).
+- [Status handshake](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/eth/protocols/eth/handshake.go).
+- [Message handlers and body serving](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/eth/protocols/eth/handlers.go).
+- [Block propagation and fetcher integration](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/eth/handler.go).
+- [Synchronization target selection](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/eth/sync.go).
+- [Fork identifier](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/forkid/forkid.go).
+- [Node record entry and discovery filters](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/eth/protocols/eth/discovery.go).
+
 ## Existing Regression Tests
 
 The following tests passed in an isolated source snapshot of the reference revision:

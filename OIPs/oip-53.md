@@ -15,7 +15,7 @@ requires: 5, 22, 23, 26, 35
 ## Abstract
 
 From BreakpointBravo, each Istanbul block with a PoSA parent commits to the parent's round, signer set and aggregate signature.
-Verifiers use this certificate to compute the same offline penalties.
+Verifiers use this certificate to agree on which proposers missed their turns.
 
 ## Motivation
 
@@ -27,7 +27,7 @@ A certificate in the child gives both nodes the same evidence.
 
 ### Presence Rule
 
-For a non-genesis child `C` and its parent `P`, evaluate [BreakpointBravo](oip-35.md) on `C` and [PoSA](oip-22.md) on `P`.
+For a non-genesis child `C`, evaluate the [OIP-35 activation condition](oip-35.md#activation) on `C` and the [OIP-22 PoSA condition](oip-22.md#activation-and-state-inputs) on its parent `P`.
 
 | BreakpointBravo on C | PoSA on P | Required encoding |
 | --- | --- | --- |
@@ -123,10 +123,9 @@ The [verification record](../assets/oip-53/verification.md) includes a signed ve
 
 ## Implementation and Activation
 
-OIP-53 records existing ZoneZero behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 [Archived headers and replay](../assets/oip-53/verification.md#zonezero-activation) confirm that block 44,834,406 (timestamp `1794286800`) carried the first certificate, covering its pre-Bravo parent.
 
-Producers and verifiers must use the same [BreakpointBravo settings](oip-37.md#activation-and-included-rules).
+Producers and verifiers must use the same BreakpointBravo settings under [OIP-37](oip-37.md#activation-and-included-rules).
 No separate timestamp or contract upgrade is required.
 The mainnet preset sets `breakpointBravoTime` to `1797919200`.
 Mainnet activation and deployed client versions remain unverified.

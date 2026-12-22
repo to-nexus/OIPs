@@ -18,8 +18,8 @@ It distinguishes call permissions from spending limits and identifies which exec
 
 ## Motivation
 
-An expiry limits how long a key works but leaves the scope of its authority open.
-An application needs to know which calls the key can authorize, which assets a hook tracks, and whether other signers share the same budget.
+An expiry tells an application when a key stops working.
+The application also needs to know which calls the key can authorize, which assets a hook tracks, and whether other signers share the same budget.
 
 ## Specification
 
@@ -34,14 +34,13 @@ OneAccount accepts one hook at a time.
 | `SpendingLimitHook` | Hook | One budget per account and asset across all hooked executions. |
 | `SessionKeyModule` | Validator and hook | Call restrictions and a separate budget per account, session key, and asset. Requires EntryPoint v0.9. |
 
-Pairing the first two modules shares the account budget across owners and sessions.
+Pairing `SessionKeyValidator` with `SpendingLimitHook` gives owners and sessions a shared account budget.
 Per-session spending requires both roles of `SessionKeyModule` on the same account.
 Its hook occupies the slot that `SpendingLimitHook` would use.
 
 ### Session Registration and Removal
 
-Both validators accept the following ABI-encoded installation data.
-The same argument lists apply to `addSessionKey`.
+Both validators use the same argument lists for ABI-encoded installation data and `addSessionKey`.
 
 | Form | Arguments in order |
 | --- | --- |
@@ -83,7 +82,7 @@ A listed `bytes4(0)` matches any present selector.
 `isActiveSession` checks the module's validator flag and key registration.
 It can return true before the session starts or after it expires.
 `getSession` returns `(validUntil, validAfter)`.
-The pair `(0, 0)` can describe either an unbounded key or a missing key.
+The pair `(0, 0)` can describe either a key with no time limits or a missing key.
 
 For timestamp-based sessions, zero `validUntil` means no expiry and zero `validAfter` allows immediate use.
 The validators return the bounds to EntryPoint for UserOperations and check the timestamp themselves for ERC-1271 messages.
@@ -93,15 +92,23 @@ The validators return the bounds to EntryPoint for UserOperations and check the 
 | UserOperation through EntryPoint v0.8 or v0.9 | `timestamp > validAfter` | `timestamp <= validUntil` |
 | ERC-1271 message | `timestamp >= validAfter` | `timestamp <= validUntil` |
 
-Message verification uses the ORC-40 envelope and the session key's signature over the supplied digest.
-It checks registration and time bounds without applying the operation's target, selector, or spending policies.
+For ERC-1271 messages, the validator checks the session key's signature over the supplied digest, its registration, and its time bounds.
+The ORC-40 envelope routes the signature to the validator.
+Message verification skips the target, selector, and spending checks used for calls.
 
 ### Spending Limits
 
-`SpendingLimitHook` accepts an ABI-encoded pair (`uint256 nativeLimit`, `uint32 duration`) or three arrays of equal, nonzero length (`address[] assets`, `uint256[] limits`, `uint32[] durations`).
-The account configures each asset through `SpendingLimitHook.setLimit(asset, amount, duration)` or `SessionKeyModule.setSessionLimit(sessionKey, asset, amount, duration)`.
-Amounts use raw asset units, durations use seconds, and both MUST be positive.
-The native ONE asset is `address(0)`.
+`SpendingLimitHook` accepts an ABI-encoded pair (`uint256 nativeLimit`, `uint32 duration`) for a native limit.
+The asset-specific form accepts three arrays of equal, nonzero length (`address[] assets`, `uint256[] limits`, `uint32[] durations`).
+
+| Budget | Configuration call |
+| --- | --- |
+| Account-wide | `SpendingLimitHook.setLimit(asset, amount, duration)` |
+| Per session | `SessionKeyModule.setSessionLimit(sessionKey, asset, amount, duration)` |
+
+The account specifies the amount in raw asset units and the duration in seconds.
+Both MUST be positive.
+Use `address(0)` for native ONE.
 
 Both hooks account for single and batch calls in `execute` and `executeFromExecutor` during `preCheck`.
 The combined module associates the validated key with the account and UserOperation hash.
@@ -115,7 +122,7 @@ For each configured asset, the hook counts the following amounts before the call
 - The amount in a direct token `transferFrom` when the account is the source.
 
 The first period starts when the limit is set.
-The first positive accounted spend at or after `periodStart + duration` starts a new period at that call's timestamp.
+The first call that counts a positive amount at or after `periodStart + duration` starts a new period at that call's timestamp.
 Changing the amount preserves the period and spending history and requires the same duration.
 Removing and recreating the limit starts a fresh period.
 

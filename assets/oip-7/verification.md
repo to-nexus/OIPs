@@ -1,8 +1,15 @@
 # OIP-7 Implementation Verification
 
-This record describes checks performed against [go-cross revision 4c0838f][baseline].
-It is supporting evidence for [OIP-7](../../OIPs/oip-7.md), not a definition of protocol requirements or proof of network activation.
+The [OIP-7](../../OIPs/oip-7.md) checks used [go-cross revision 4c0838f][baseline].
 The message vectors were computed on 2026-10-28, and the tests below were run on 2026-10-29.
+
+## Implementation Sources
+
+- [Capability registration](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/eth/backend_istanbul.go) and [subprotocol handler](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/eth/handler_istanbul.go).
+- [Peer filtering and relay](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/backend/handler.go) and [gossip and signing](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/backend/backend.go).
+- [Message handling and justification checks](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/core/handler.go), [view and buffer rules](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/core/backlog.go), and [justification predicates](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/core/justification.go).
+- [Round state and timers](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/core/core.go) and [round changes](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/core/roundchange.go).
+- [Quorum and proposer selection](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/validator/default.go).
 
 ## Existing Regression Tests
 

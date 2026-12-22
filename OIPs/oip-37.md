@@ -25,7 +25,7 @@ They must also switch the digest used for block identity and randomness at the s
 
 ### Activation and Included Rules
 
-BreakpointBravo extends [Breakpoint](oip-34.md).
+BreakpointBravo extends the [OIP-34 Breakpoint rules](oip-34.md).
 It applies when London is active, `breakpointBravoTime` is set and the child's timestamp is at least that value.
 The reference client uses these network presets.
 
@@ -43,8 +43,8 @@ The following rules take effect together.
 | [OIP-26](oip-26.md) | Derive missed proposers from the certified round and exclude recent signers by address. |
 | [OIP-36](oip-36.md) | Reject a missing or mismatched `slashOffline` or `mitigate` transaction if the expected call succeeds in a trial. |
 
-Both presets schedule [Osaka](oip-39.md#activation) at the same time.
-The two forks have separate activation checks, but their shared timestamp enters the [fork identifier](oip-12.md#fork-identifier) only once.
+Both presets schedule Osaka ([OIP-39](oip-39.md#activation)) at the same time as BreakpointBravo.
+The two forks have separate activation checks, but their shared timestamp enters the [OIP-12 fork identifier](oip-12.md#fork-identifier) only once.
 
 ## Rationale
 
@@ -76,13 +76,11 @@ The [verification record](../assets/oip-37/verification.md) covers block replay,
 
 ## Implementation and Activation
 
-OIP-37 records the ZoneZero upgrade under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 [Archived blocks](../assets/oip-37/verification.md#zonezero-activation) show the first version 2 digest and parent certificate at block 44,834,406 (timestamp `1794286800`).
 The first subsequent epoch, block 44,834,700, committed to its signer keys.
 
 The mainnet timestamp above is a client preset.
 Mainnet activation, deployed binaries and minimum compatible releases remain unverified.
-Registration schedules no activation.
 
 ## Security Considerations
 

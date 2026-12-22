@@ -2,6 +2,12 @@
 
 The original [OIP-2](../../OIPs/oip-2.md) checks on 2026-10-28 used [go-cross revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
 
+## Implementation Sources
+
+- [Transaction payload and signing hashes](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/types/tx_feedelegate_dynamic_fee.go).
+- [Transaction encoding and identity](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/types/transaction.go).
+- [State transition and gas accounting](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/state_transition.go).
+
 ## Existing Regression Tests
 
 The following tests passed in an isolated source snapshot of the reference revision:

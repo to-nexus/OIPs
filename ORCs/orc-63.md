@@ -91,15 +91,15 @@ Any new initialization format needs coordinated support from wallets and the del
 
 ## Reference Implementation
 
-The [implementation checks](../assets/orc-63/verification.md) cover caller restrictions, module installation, and execution modes.
-The inspected implementation checks the sender creator but does not verify the EOA's approval of the initial settings.
+The [inspected initializers](../assets/orc-63/verification.md#initialization) verify the sender creator and install the selected validator and trusted manager.
+They omit the required check that the EOA approved those settings.
 
 ## Implementation and Activation
 
-The OneAccount7702 implementation was observed on ZoneZero.
-Use through a live delegated account remains unverified.
-Before Review, specify the approval format and verify initialization through EntryPoint with a consuming wallet.
-This Draft schedules no deployment or protocol activation.
+[ZoneZero queries](../assets/orc-63/verification.md#zonezero-implementation) confirmed the implementation's EntryPoint and advertised execution modes.
+Initialization and use through a live delegated account remain unverified.
+Before Review, specify the approval format and verify initialization through EntryPoint with a wallet that uses it.
+This draft schedules no deployment or protocol activation.
 
 ## Security Considerations
 

@@ -138,6 +138,5 @@ The tests trusted the starting snapshots and did not recompute the sampled elect
 The [OIP-26 replay](../oip-26/verification.md#historical-replay) separately verified state and receipt roots for the children of two ZoneZero membership changes and across the Bravo boundary.
 The separate signature check shares go-cross header types, RLP and Keccak routines.
 Mainnet Bravo activation, deployed binaries and minimum releases remain unverified.
-The transition pull request must record the evidence, limits and author and editor accuracy checks.
 
 [release]: https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9

@@ -15,7 +15,7 @@ requires: 21, 25, 26, 56
 ## Abstract
 
 DelegationPool tracks native stake, rewards and unbonding requests separately.
-This proposal defines how deposits, rewards, transfers, withdrawals and slashes change those balances across PoSA activation.
+This proposal specifies how the pool settles rewards across PoSA activation and updates each balance on deposit, transfer, withdrawal, or slashing.
 
 ## Motivation
 
@@ -110,7 +110,7 @@ From activation it returns `earned`, even if the next state update still needs t
 
 ### Block Reward Settlement
 
-[RewardHub](oip-25.md) passes scheduled reward `W` and commission `C`, which includes tip `T` sent as call value.
+Under [OIP-25](oip-25.md), RewardHub passes scheduled reward `W` and commission `C`, which includes tip `T` sent as call value.
 RewardHub skips the call when `W + T == 0`.
 
 Settle outstanding pre-activation rewards first, then apply these steps in order.
@@ -206,7 +206,7 @@ Matching the stored payout and time on cancellation protects callers when a slas
 
 ## Backwards Compatibility
 
-The [Breakpoint initialization](oip-21.md) supplies a pool address without selecting its implementation.
+The [OIP-21 Breakpoint initialization](oip-21.md#initialization) supplies a pool address without selecting its implementation.
 Use the pool and StakeHub implementations active at the queried block.
 
 At mainnet block 52,350,400, the pool computed `allocated` as `floor(I_new * S / P) - floor(I_old * S / P)`.
@@ -243,7 +243,6 @@ The [accounting tests](../assets/oip-57/verification.md#additional-accounting-ch
 
 ## Implementation and Activation
 
-OIP-57 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 The [ZoneZero pool](../assets/oip-57/verification.md#deployed-contracts) began rounding up each allocation and accepting `type(uint256).max` for full transfers at block 44,747,824.
 StakeHub added its designated transfer account check at block 44,747,849.
 [Archived transactions](../assets/oip-57/verification.md#accounting-on-chain) show deposits and delegated restaking before block reward settlement.
@@ -251,7 +250,6 @@ At block 48,373,287 the StakeHub transfer path was disabled and the pool had a s
 
 At the sampled heights, both networks allowed 100 outstanding requests per account, with a three-hour wait on ZoneZero and 14 days on mainnet.
 Activation of the later rules on mainnet remains unverified.
-This registration schedules no upgrade.
 
 ## Security Considerations
 

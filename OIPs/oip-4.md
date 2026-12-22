@@ -118,22 +118,15 @@ The [additional tests](../assets/oip-4/istanbul_test.go) run alongside the relea
 
 ## Reference Implementation
 
-The reference client is [go-cross v1.5.0](https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9).
-
-- [Engine construction](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/eth/ethconfig/config.go) and [Istanbul routing](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/beacon/consensus.go)
-- [Header validation and preparation](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/consensus/istanbul/engine/engine.go) and [block import](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/blockchain.go)
-- [Execution fork predicates](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/config.go) and [network presets](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/config_cross.go)
-- [Block context](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/evm.go) and [instruction selection](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/core/vm/evm.go)
+[go-cross v1.5.0](https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9) routes block preparation and verification through Istanbul.
+The [implementation review](../assets/oip-4/verification.md#implementation-review) traces engine selection, import checks, and execution rules.
 
 ## Implementation and Activation
 
-OIP-4 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 The ONEchain mainnet (`612055`) and ZoneZero (`612044`) presets set `londonBlock`, `shanghaiTime` and `adventureTime` to zero.
 On 2026-12-17, [live checks](../assets/oip-4/verification.md#live-rpc-checks) confirmed the expected difficulty and total difficulty at sampled heights on both networks and the `PREVRANDAO` result at one height per network.
 
-The [verification record](../assets/oip-4/verification.md) covers implementation review, release tests and their limits.
 The first deployment of each client change and the historical activation schedule remain unverified.
-Registration schedules no fork.
 
 ## Security Considerations
 

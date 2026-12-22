@@ -1,7 +1,6 @@
 # OIP-8 Implementation Verification
 
-This record describes checks performed against [go-cross revision 4c0838f][baseline].
-It is supporting evidence for [OIP-8](../../OIPs/oip-8.md), not a definition of protocol requirements or proof of network activation.
+The [OIP-8](../../OIPs/oip-8.md) checks used [go-cross revision 4c0838f][baseline].
 Source inspection was performed on 2026-10-28, and the runtime checks below were run on 2026-10-29.
 
 ## Source Inspection

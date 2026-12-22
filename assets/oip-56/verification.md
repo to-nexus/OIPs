@@ -151,17 +151,12 @@ With sufficient stake and no blacklist entry, the current address remained eligi
 
 ## Verification Limits
 
+The runtime matches, mined maintenance calls, epoch replay and fork tests support [retrospective registration](../../OIPs/oip-1.md#documenting-existing-deployed-behavior).
 The historical replay used the archive's starting snapshot and parent-state queries.
 The local forks changed state only in memory and did not run consensus or connect peers.
 The StakeHub release fixture accepts test BLS proofs at `0xc0`.
 The [OIP-55 integration test](../oip-55/verification.md#local-evm-integration) checks real proofs separately.
 The samples do not establish mainnet activation of synchronized maintenance, deployment of the v2.0.12 reward rule or the exact client binaries in use.
-
-## Registration Review
-
-The runtime matches, mined maintenance calls, epoch replay and fork tests support [retrospective registration](../../OIPs/oip-1.md#documenting-existing-deployed-behavior).
-The transition pull request must identify this path, summarize the evidence and limits, and record review by affected implementation maintainers.
-The author and editor must confirm accuracy before merge.
 
 [old]: https://github.com/to-nexus/cross-contracts/tree/b93e2c5102dc793bdc1bced34554e98e66cb9ed7
 [retained]: https://github.com/to-nexus/cross-contracts/tree/37c49824b3e990344fe8bb83b23d153e934c851c

@@ -165,7 +165,7 @@ Checking both active counts protects the sole serving member even when other ope
 | --- | --- |
 | Breakpoint and v2.0.8 | `suspend` deactivates the address. Clearing the deadline cannot restore it. The validator address cannot call `suspendByValidator`. |
 | v2.0.10 | Both entry points synchronize deadlines. A council update retains suspended incumbents whose active flag is set, even when omitted from the election. |
-| v2.0.11 | Council replacement filters suspended winners and defers an update with no usable winner. ValidatorSlash supports [pending penalties](oip-26.md#pending-penalties). |
+| v2.0.11 | Council replacement filters suspended winners and defers an update with no usable winner. ValidatorSlash supports pending penalties. |
 
 StakeHub and ValidatorSet upgrade independently.
 A StakeHub that forwards deadlines requires a ValidatorSet that supports `suspend(address,uint48)`.
@@ -189,14 +189,12 @@ The [fork tests](../assets/oip-56/verification.md#additional-transition-checks) 
 
 ## Implementation and Activation
 
-OIP-56 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 On ZoneZero, [both maintenance calls](../assets/oip-56/verification.md#upgrade-boundaries) succeeded in simulations at block 44,747,899 after the ValidatorSet upgrade.
 The ValidatorSet upgrade at block 46,914,698 changed how council updates handle suspended members.
 [Archived transactions](../assets/oip-56/verification.md#maintenance-on-zonezero) show both operator and validator requests and a suspended producer still signing.
 
 Mainnet block 52,350,400 still used the v2.0.8 rules.
 Mainnet activation of synchronized maintenance and deployment of the v2.0.12 reward change remain unverified.
-This registration schedules no upgrade.
 
 ## Security Considerations
 

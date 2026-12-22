@@ -55,7 +55,7 @@ The block's quorum certificate and other header checks remain independently requ
 ### Header Mix Digest
 
 Before BreakpointBravo, `prefix` is `0x43726f737320497374616e62756c2e20` and ends with an ASCII space.
-From BreakpointBravo, use the [version 2 prefix](oip-35.md#mix-digest-prefix).
+From BreakpointBravo, use the [OIP-35 version 2 prefix](oip-35.md#mix-digest-prefix).
 
 ```text
 seed = K(reveal)
@@ -106,7 +106,7 @@ Consumers relying on Ethereum's direct `mixHash` interpretation must use ONEchai
 | `n = 1`, `c = 1` | Message bytes `0x0101`. |
 | `n = 256`, `c = 1` | Message bytes `0x010001`; no fixed-width padding. |
 | `(n, c) = (1, 258)` and `(257, 2)` | Both encode as `0x010102`; the encoding does not delimit the integers. |
-| Valid proposer signature | Recover the header proposer and construct `prefix || K(reveal)[0:16]`. |
+| Valid proposer signature | Recover the header proposer and construct `prefix \|\| K(reveal)[0:16]`. |
 | Valid signature from another validator with unchanged `coinbase` | Reject the proposer mismatch. |
 | Correct prefix with a modified digest suffix | Reject the mix-digest mismatch. |
 | Same proposer, height, and chain ID with another round | Signed message is unchanged; round is not an input. |
@@ -118,13 +118,7 @@ These are expected results; runtime signature and execution coverage is tracked 
 
 ## Reference Implementation
 
-Reference implementation: [go-cross revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
-
-- [Reveal generation and verification](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine.go).
-- [ECDSA signing](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/backend/backend.go).
-- [EVM block context](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/evm.go).
-
-Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-8/verification.md).
+The [go-cross implementation review](../assets/oip-8/verification.md#source-inspection) follows the reveal from proposer signing to the EVM block context.
 
 ## Implementation and Activation
 

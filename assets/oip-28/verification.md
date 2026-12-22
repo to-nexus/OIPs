@@ -103,6 +103,5 @@ The archive samples do not identify operator settings, individual admission deci
 The [browser checks](../oip-59/verification.md#in-process-protocol-checks) use a separate development revision.
 
 The matching client paths, observed archive services, historical contract calls and local peer transitions support [retrospective registration](../../OIPs/oip-1.md#documenting-existing-deployed-behavior) of this networking policy.
-The transition pull request must summarize the evidence and limits and record author and editor confirmation.
 
 [release]: https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9

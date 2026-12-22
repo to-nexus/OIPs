@@ -108,7 +108,4 @@ The archive tests establish the reference client's decision on edited bodies.
 They cannot show how deployed validators would have voted on them.
 Mainnet activation, exact binaries, minimum releases and independent-client agreement remain unverified.
 
-The transition pull request must identify this path, summarize the evidence and limits and record affected implementation maintainers' review.
-The author and editor must confirm accuracy before merge.
-
 [release]: https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9

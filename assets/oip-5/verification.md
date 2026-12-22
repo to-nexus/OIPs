@@ -1,8 +1,15 @@
 # OIP-5 Implementation Verification
 
-This record describes checks performed against [go-cross revision 4c0838f][baseline].
-It is supporting evidence for [OIP-5](../../OIPs/oip-5.md), not a definition of protocol requirements or proof of network activation.
+The [OIP-5](../../OIPs/oip-5.md) checks used [go-cross revision 4c0838f][baseline].
 The encoding vectors were computed on 2026-10-28, and the tests below were run on 2026-10-29.
+
+## Implementation Sources
+
+- [Extra-data types, prefix, and filtered headers](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/types/istanbul.go).
+- [Block hash](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/types/block.go).
+- [Header, signer, and seal verification](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/engine/engine.go).
+- [Validator snapshot application](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/backend/engine.go).
+- [Quorum size](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/consensus/istanbul/validator/default.go).
 
 ## Existing Regression Tests
 

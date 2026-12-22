@@ -42,8 +42,8 @@ Use the contract registry and call inputs applicable to the network and block be
 | Order | Operation | Condition |
 | --- | --- | --- |
 | 1 | Initialize contracts in registry order | The fork upgrade specifies initialization calls. |
-| 2 | [Report missed proposers](oip-26.md#client-target-selection) at `0x1004` | PoSA is active and the target set is nonempty. |
-| 3 | [Distribute rewards](oip-25.md#execution-fee-collection) at `0x1003` | Every PoSA block, including blocks without ordinary transactions. |
+| 2 | Report missed proposers at `0x1004` ([OIP-26](oip-26.md#client-target-selection)) | PoSA is active and the target set is nonempty. |
+| 3 | Distribute rewards at `0x1003` ([OIP-25](oip-25.md#execution-fee-collection)) | Every PoSA block, including blocks without ordinary transactions. |
 | 4 | [Reduce offline counts](oip-26.md#mitigation-and-failure) at `0x1004` | Both blocks use PoSA, the council period changes and the parent query returns a nonempty list. |
 | 5 | Update the council at `0x1001` | Both parent and child use PoSA and the council period changes. |
 
@@ -113,18 +113,16 @@ At the ZoneZero Breakpoint boundary, the ValidatorSet and ValidatorSlash calls [
 ## Reference Implementation
 
 The reference client is [go-cross v1.5.0](https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9).
-The [verification record](../assets/oip-19/verification.md) links the execution paths, [reproducible tests](../assets/oip-19/verification.md#reproducing-the-tests) and their limits.
+The [verification record](../assets/oip-19/verification.md) covers execution paths, reproducible tests, and their limits.
 
 ## Implementation and Activation
 
-OIP-19 records existing behavior under [OIP-1's retrospective registration process](oip-1.md#documenting-existing-deployed-behavior).
 With PoSA configured, the Breakpoint initializers run on the first block crossing the fork boundary.
 The [PoSA predicate](https://github.com/to-nexus/go-cross/blob/49654822814fd36be7ff209c7956074eb36673d9/params/config.go#L810-L818) requires a non-genesis block, active Breakpoint rules and a timestamp at least one second after the configured Breakpoint time.
 
 [Archive checks](../assets/oip-19/verification.md#archive-rpc-checks) on 2026-12-17 found the four initialization transactions in ONEchain mainnet block 34,808,967 and ZoneZero block 29,365,581.
 On each network the next block included reward distribution.
 The deployed binaries and minimum compatible releases remain unverified.
-Registration schedules no new activation.
 
 ## Security Considerations
 

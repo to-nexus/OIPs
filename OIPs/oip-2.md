@@ -212,7 +212,7 @@ Refunding the payer returns unused prepaid gas to the account that supplied it.
 Ordinary dynamic fee transactions retain their encoding, signature, hash, and sender-funded execution.
 Clients that do not support `0x07` cannot validate or execute a block containing this type.
 Wallets and indexers must recognize that the wrapper's transaction hash is not the Keccak-256 hash of its raw bytes.
-Because the two encodings share a hash, [OIP-59](oip-59.md#transaction-results) may report either as already known when the pool holds the other.
+The proposed [OIP-59 browser protocol](oip-59.md#transaction-results) may report either encoding as already known when the pool holds the other because they share a hash.
 
 The wrapper cannot carry blob transactions or [OIP-29 set-code transactions](oip-29.md).
 Calling an account that has delegated code remains subject to the ordinary rules of the active fork; it does not add an authorization list to the wrapper.
@@ -258,13 +258,7 @@ These amounts describe gas accounting only; execution may independently transfer
 
 ## Reference Implementation
 
-Reference implementation: [go-cross at revision 4c0838f](https://github.com/to-nexus/go-cross/commit/4c0838f828f3a6300a1bd09fc70fec474a07a156).
-
-- [Transaction payload and signing hashes](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/types/tx_feedelegate_dynamic_fee.go).
-- [Transaction encoding and identity](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/types/transaction.go).
-- [State transition and gas accounting](https://github.com/to-nexus/go-cross/blob/4c0838f828f3a6300a1bd09fc70fec474a07a156/core/state_transition.go).
-
-Implementation checks and their scope are recorded in the separate [verification record](../assets/oip-2/verification.md).
+The [go-cross verification record](../assets/oip-2/verification.md) covers transaction encoding, signature checks, gas accounting, and the shared transaction hash.
 
 ## Implementation and Activation
 

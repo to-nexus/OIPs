@@ -111,6 +111,5 @@ The replay, code review and local tests cover execution, the separate fork predi
 
 The checks did not establish the deployed binaries, when operators first skipped the BeaconRoots call, or independent-client agreement.
 The announcement and downloader tests did not exercise malformed blocks over a live network.
-The transition pull request must record the evidence, limits and author and editor accuracy checks.
 
 [release]: https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9

@@ -60,11 +60,17 @@ Only the permit signature carried the validator address prefix.
 | PreOp with sufficient allowance | The counter incremented and the permit nonce stayed at zero. |
 | PostOp with an explicit `approve` during account execution | The paymaster collected the charge without a permit. |
 
-Three more local checks exercised signatures directly.
+### Signature and Replay Checks
 
-- `IntegrationToken` accepted an EOA's packed signature once and rejected a replay.
-- The token forwarded the complete 85-byte OneAccount envelope to the proxy, emitted `Approval`, and rejected a replay. A missing validator address or a personal-message prefix caused a revert without consuming the nonce.
-- A test extension forwarded the ERC-2612 arguments to the byte selector as `abi.encodePacked(r, s, v)`. At nonce 0, ERC-2612 succeeded first. At nonce 1, the byte selector succeeded first. Replaying the same approval through the other selector failed in each direction.
+Three local tests called the token directly.
+
+| Test | Result |
+| --- | --- |
+| EOA | `IntegrationToken` accepted the packed signature once and rejected a replay. |
+| OneAccount | The token forwarded the full 85-byte envelope to the proxy, emitted `Approval`, and rejected a replay. Omitting the validator address or signing with a personal-message prefix caused a revert without consuming the nonce. |
+| Both selectors | ERC-2612 succeeded first at nonce 0 and the byte selector succeeded first at nonce 1. Replaying the same approval through the other selector failed in both directions. |
+
+The last test extended `IntegrationToken` with an ERC-2612 overload that forwarded `abi.encodePacked(r, s, v)` to the byte selector.
 
 ## Verification Limits
 

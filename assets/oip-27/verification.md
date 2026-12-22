@@ -124,6 +124,5 @@ Together they support [retrospective registration](../../OIPs/oip-1.md#documenti
 Archive calls simulate execution at a selected height.
 They do not establish that these inputs were mined or that all Osaka rules were active.
 The mainnet Osaka boundary, exact client binaries and minimum releases remain unverified.
-The transition pull request must record the evidence, limits and author and editor accuracy checks.
 
 [release]: https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9

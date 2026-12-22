@@ -122,6 +122,4 @@ The registration samples predate [OIP-55's ECDSA authorization](../../OIPs/oip-5
 The checks establish neither historical proofs for the initial keys nor a mined key update.
 Mainnet Bravo activation, deployed client versions, minimum releases and independent-client agreement remain unverified.
 
-The [retrospective registration](../../OIPs/oip-1.md#documenting-existing-deployed-behavior) pull request must record the evidence, limits and author and editor accuracy checks.
-
 [release]: https://github.com/to-nexus/go-cross/commit/49654822814fd36be7ff209c7956074eb36673d9
