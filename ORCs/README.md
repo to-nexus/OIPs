@@ -25,4 +25,5 @@ Start a proposal with the [ORC template](../templates/orc-template.md).
 | [ORC-50](orc-50.md) | Soulbound Token Standard | Standards Track | Draft |
 | [ORC-51](orc-51.md) | AI Character Registry | Standards Track | Draft |
 | [ORC-52](orc-52.md) | Native Asset Vaults | Standards Track | Draft |
+| [ORC-62](orc-62.md) | Post-Quantum Smart Account Validator | Standards Track | Draft |
 | [ORC-63](orc-63.md) | OneAccount7702 Delegation and Initialization | Standards Track | Draft |

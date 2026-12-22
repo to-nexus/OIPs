@@ -89,6 +89,8 @@ OIPs and [ORCs](ORCs/README.md#proposals) share a single proposal number sequenc
 | [OIP-57](OIPs/oip-57.md) | Delegation Pool Staking and Reward Accounting | Standards Track | Core | Final |
 | [OIP-58](OIPs/oip-58.md) | Istanbul Validator Suspension RPC | Standards Track | Interface | Final |
 | [OIP-59](OIPs/oip-59.md) | Browser Transaction Submission over WebTransport | Standards Track | Networking | Draft |
+| [OIP-60](OIPs/oip-60.md) | Post-Quantum Cryptography Migration Roadmap | Meta | — | Draft |
+| [OIP-61](OIPs/oip-61.md) | Post-Quantum Signature Verification Precompiles | Standards Track | Core | Draft |
 
 ## License
 
